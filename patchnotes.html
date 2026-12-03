@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>패치 노트 | SERPENT ARSENAL</title>
+<meta name="description" content="SERPENT ARSENAL 버전별 변경 내역">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #060918; --panel: #0c1230; --panel2: #10183c; --line: #212c5e;
+    --ink: #d8e0f8; --dim: #8e9bc6; --gold: #ffe36b; --mint: #7dffe0;
+    --sting: #b4ff3c; --flame: #ff8a2e; --bolt: #ffe84d; --laser: #ff4df0; --shield: #3de8ff; --bomb: #e9ecff;
+    --down: #ff8f7a; --sky: #8fd0ff;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0; color: var(--ink); background-color: var(--bg);
+    /* 게임 아레나의 격자 */
+    background-image: linear-gradient(rgba(70, 96, 190, 0.09) 1px, transparent 1px), linear-gradient(90deg, rgba(70, 96, 190, 0.09) 1px, transparent 1px);
+    background-size: 56px 56px;
+    font-family: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    font-size: 16px; line-height: 1.7; -webkit-text-size-adjust: 100%;
+  }
+  a { color: var(--mint); }
+  a:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 800px; margin: 0 auto; padding: 44px 20px 80px; }
+
+  /* 머리: 뱀 머리에서 버전 마디들이 이어진다 */
+  .top { display: flex; gap: 20px; align-items: flex-end; flex-wrap: wrap; justify-content: space-between; padding-left: 62px; position: relative; }
+  .top .head { position: absolute; left: 0; top: 6px; width: 46px; height: 46px; }
+  .game { margin: 0; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.14em; color: var(--mint); }
+  h1 { margin: 0; font-size: clamp(2.5rem, 9vw, 4.2rem); line-height: 1.05; font-weight: 900; font-style: italic; color: var(--gold); text-shadow: 0 0 26px rgba(255, 227, 107, 0.4); letter-spacing: -0.01em; }
+  .lead { margin: 12px 0 0; color: var(--dim); max-width: 34em; }
+  .play { display: inline-block; padding: 11px 22px; border-radius: 12px; border: 2px solid var(--mint); color: var(--mint); font-weight: 800; text-decoration: none; background: rgba(125, 255, 224, 0.08); white-space: nowrap; }
+  .play:hover { background: rgba(125, 255, 224, 0.2); }
+  .jump { display: flex; flex-wrap: wrap; gap: 8px; margin: 26px 0 0; padding: 0 0 0 62px; list-style: none; }
+  .jump a { display: block; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.92rem; background: var(--panel); }
+  .jump a:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* 몸통: 버전 하나가 마디 하나 */
+  .body { position: relative; margin: 34px 0 0 21px; padding-left: 41px; border-left: 4px solid var(--line); }
+  .ver { position: relative; padding: 0 0 46px; }
+  .ver:last-child { padding-bottom: 8px; }
+  .node { position: absolute; left: -64px; top: 2px; width: 42px; height: 42px; }
+  .vh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+  h2 { margin: 0; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; font-weight: 900; font-style: italic; }
+  .v12 h2 { color: var(--gold); } .v11 h2 { color: var(--bolt); } .v10 h2 { color: var(--sting); }
+  .vname { font-size: 1.15rem; font-weight: 800; color: #fff; }
+  time { color: var(--dim); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+  .sum { margin: 8px 0 0; color: var(--ink); max-width: 38em; }
+  h3 { margin: 30px 0 10px; font-size: 1.08rem; font-weight: 800; color: #fff; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h4 { margin: 20px 0 8px; font-size: 0.98rem; font-weight: 800; color: var(--gold); }
+  p { margin: 8px 0; }
+  .chg { list-style: none; margin: 0; padding: 0; }
+  .chg li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(33, 44, 94, 0.8); }
+  .chg li:last-child { border-bottom: 0; }
+  .tag { align-self: start; margin-top: 3px; text-align: center; font-size: 0.78rem; font-weight: 800; line-height: 1.5; border-radius: 6px; padding: 1px 0; border: 1px solid currentColor; }
+  .t-new { color: var(--mint); } .t-up { color: var(--sting); } .t-down { color: var(--down); } .t-chg { color: var(--sky); } .t-foe { color: var(--flame); }
+  .chg b { color: #fff; }
+  .num { font-variant-numeric: tabular-nums; }
+  .was, .now { white-space: nowrap; }      /* 이전 값과 바뀐 값은 각각 한 덩어리로, 좁은 화면에서는 화살표에서 줄이 바뀐다 */
+  .was { color: var(--dim); }
+  td.num { white-space: nowrap; }
+  .scroll { overflow-x: auto; margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 0.93rem; }
+  th, td { text-align: left; padding: 9px 12px; vertical-align: top; border-bottom: 1px solid rgba(33, 44, 94, 0.7); }
+  thead th { color: var(--dim); font-weight: 700; font-size: 0.85rem; background: var(--panel2); }
+  tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
+  tbody th { font-weight: 800; color: #fff; white-space: nowrap; }
+  td.mat { white-space: nowrap; }
+  .w { display: inline-block; font-weight: 800; }
+  .w::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; vertical-align: 1px; }
+  .w-sting { color: var(--sting); } .w-flame { color: var(--flame); } .w-bolt { color: var(--bolt); } .w-laser { color: var(--laser); } .w-shield { color: var(--shield); } .w-bomb { color: var(--bomb); }
+  .note { margin: 14px 0 0; padding: 12px 16px; border-left: 4px solid var(--gold); background: rgba(255, 227, 107, 0.07); border-radius: 0 10px 10px 0; color: var(--ink); }
+  details { margin-top: 6px; }
+  summary { cursor: pointer; font-weight: 800; color: var(--dim); padding: 6px 0; }
+  summary:hover { color: var(--ink); }
+  .old h2 { color: var(--dim); font-size: 1.5rem; }
+  .old .ver { padding-bottom: 22px; }
+  .old .node { top: -2px; }
+  footer { margin: 40px 0 0 62px; color: var(--dim); font-size: 0.9rem; }
+  @media (max-width: 560px) {
+    .wrap { padding: 28px 14px 60px; }
+    .top { padding-left: 50px; } .top .head { width: 38px; height: 38px; }
+    .jump { padding-left: 0; }
+    .body { margin-left: 15px; padding-left: 28px; }
+    .node { left: -47px; width: 34px; height: 34px; }
+    .chg li { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; }
+    footer { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <svg class="head" viewBox="0 0 46 46" aria-hidden="true"><circle cx="23" cy="23" r="19" fill="#0d2a2a" stroke="#5dffc0" stroke-width="4"/><circle cx="16" cy="19" r="4" fill="#fff"/><circle cx="30" cy="19" r="4" fill="#fff"/><circle cx="16" cy="18" r="1.8" fill="#06131a"/><circle cx="30" cy="18" r="1.8" fill="#06131a"/></svg>
+    <div>
+      <p class="game">SERPENT ARSENAL</p>
+      <h1>패치 노트</h1>
+      <p class="lead">버전마다 무엇이 생기고 무엇이 바뀌었는지 적습니다. 가장 최근 버전이 맨 위입니다.</p>
+    </div>
+    <a class="play" href="index.html">게임 하러 가기</a>
+  </header>
+  <nav aria-label="버전 바로 가기">
+    <ul class="jump">
+      <li><a href="#v1-2">v1.2 융합·초월</a></li>
+      <li><a href="#v1-1">v1.1 밸런스</a></li>
+      <li><a href="#v1-0">v1.0 첫 공개</a></li>
+      <li><a href="#dev">공개 전 기록</a></li>
+    </ul>
+  </nav>
+
+  <main class="body">
+    <!-- 새 버전은 이 아래에 <section class="ver"> 하나를 추가한다 -->
+    <section class="ver v12" id="v1-2">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19" fill="none" stroke="#fff4c2" stroke-width="2"/><polygon points="21,6 31.6,10.4 36,21 31.6,31.6 21,36 10.4,31.6 6,21 10.4,10.4" fill="#2a2408" stroke="#ffe36b" stroke-width="3"/><circle cx="16" cy="21" r="3.2" fill="#b4ff3c"/><circle cx="26" cy="21" r="3.2" fill="#ffe84d"/></svg>
+      <div class="vh"><h2>v1.2</h2><span class="vname">융합·초월 업데이트</span><time datetime="2026-12-03">2026년 12월 3일</time></div>
+      <p class="sum">마디 둘을 하나로 합치는 융합과 초월이 생겼습니다. 랭크 모드는 9분 30초부터 적이 단계별로 강해지고, 그만큼 경험치와 점수도 늘어납니다.</p>
+
+      <h3>새로 생긴 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>융합과 초월.</b> 최대 레벨(레벨 5)인 마디가 둘 있으면 레벨업 카드에 합체 카드가 나옵니다. 서로 다른 무기는 융합, 같은 무기는 초월입니다. 나올 확률은 레벨업마다 30%이고, 세 번 연달아 안 나오면 네 번째에는 반드시 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>합친 마디의 규칙.</b> 두 마디가 앞쪽 자리의 한 마디가 됩니다. 뱀이 한 마디 짧아지므로 길이 때문에 느려지던 만큼 다시 빨라집니다. 합친 마디는 더 강화할 수 없고, 합칠 때마다 2,000점을 받습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>카드의 합체 힌트.</b> 무기 카드 아래에 지금 가진 마디와 합치면 무엇이 되는지 금색 글씨로 두 개까지 보여 줍니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>랭크 모드 강화 단계.</b> 9분 30초, 12분 30초, 18분에 적이 한 단계씩 강해집니다. 화면 위 시계 아래에 다음 단계까지 남은 시간이 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>패치 노트.</b> 타이틀 화면의 패치 노트 버튼(N 키)으로 이 페이지를 엽니다.</div></li>
+      </ul>
+
+      <h4>초월 6종 (같은 무기 둘)</h4>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">재료</th><th scope="col">이름</th><th scope="col">효과</th></tr></thead>
+        <tbody>
+          <tr><td class="mat"><span class="w w-sting">침</span> 둘</td><th scope="row">기관침</th><td>독침을 2발씩 아주 빠르게 연사. 피해 26, 2마리 관통</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염 오라</span> 둘</td><th scope="row">지옥불</th><td>머리를 중심으로 반경 215의 불 영역. 초당 피해 170</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> 둘</td><th scope="row">뇌우</th><td>18마리까지 이어지는 번개. 피해 26</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> 둘</td><th scope="row">십자 광선</th><td>앞뒤좌우 네 방향 광선. 길이 420, 피해 70</td></tr>
+          <tr><td class="mat"><span class="w w-shield">방패</span> 둘</td><th scope="row">이중 궤도</th><td>머리 주위를 두 겹으로 도는 구체 8개. 피해 55, 적 탄환 방어</td></tr>
+          <tr><td class="mat"><span class="w w-bomb">폭탄 꼬리</span> 둘</td><th scope="row">대형 탄두</th><td>폭발 반경 250, 피해 450. 보스와 엘리트에게 3배</td></tr>
+        </tbody>
+      </table></div>
+
+      <h4>융합 15종 (다른 무기 둘)</h4>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">재료</th><th scope="col">이름</th><th scope="col">효과</th></tr></thead>
+        <tbody>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-flame">화염</span></td><th scope="row">용의 숨결</th><td>가까운 적 쪽으로 부채꼴 화염. 사거리 280, 초당 피해 160</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bolt">번개</span></td><th scope="row">뇌전침</th><td>독침 2발(피해 34). 맞은 적에서 번개가 6마리까지 번짐(피해 24)</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-laser">레이저</span></td><th scope="row">레일건</th><td>보스와 엘리트를 먼저 겨누는 관통 광선. 길이 780, 피해 170</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-shield">방패</span></td><th scope="row">수호 포탑</th><td>구체 4개(피해 40)가 탄환을 막으면서 독침을 연사(피해 30)</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">벌떼 미사일</th><td>유도 미사일 3발. 피해 60, 보스와 엘리트에게 3배</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bolt">번개</span></td><th scope="row">플라스마 폭풍</th><td>반경 175, 초당 피해 80. 범위 안의 적은 45% 느려지고 번개가 8마리까지 번짐</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-laser">레이저</span></td><th scope="row">화염 장벽</th><td>양옆 광선(피해 55)이 지나간 자리에 불길이 2.6초 남음(초당 60)</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-shield">방패</span></td><th scope="row">태양 고리</th><td>큰 궤도를 도는 불덩이 5개(피해 50)가 탄환을 막고, 고리 안은 초당 80</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">네이팜</th><td>피해 130(보스와 엘리트 3배). 터진 자리에 불바다(초당 48)가 남음. 공격 속도 0~2레벨은 1개, 3~4레벨은 2개, 5레벨은 3개까지 유지</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-laser">레이저</span></td><th scope="row">회전 방전포</th><td>마디를 중심으로 도는 양방향 광선. 길이 300, 피해 30, 맞은 적에서 번개</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-shield">방패</span></td><th scope="row">피뢰 방패</th><td>구체 4개(피해 40). 탄환을 막거나 적을 벨 때마다 번개가 6마리까지(피해 30)</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">EMP 폭탄</th><td>반경 150, 피해 110(보스와 엘리트 3배). 범위 안 적 탄환을 지우고 적을 1.5초 기절(엘리트와 보스는 더 짧게)</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-shield">방패</span></td><th scope="row">광선 결계</th><td>구체 셋을 잇는 광선 삼각형이 회전. 닿는 적 피해 40, 닿는 탄환 소멸</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">궤도 포격</th><td>표식을 찍고 0.9초 뒤 광선이 떨어짐. 반경 115, 피해 360, 보스와 엘리트에게 3배</td></tr>
+          <tr><td class="mat"><span class="w w-shield">방패</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">폭뢰 고리</th><td>도는 지뢰 3개. 적이나 탄환이 닿으면 폭발(반경 95, 피해 160, 보스와 엘리트 3배), 1.8초 뒤 재생</td></tr>
+        </tbody>
+      </table></div>
+
+      <h4>랭크 모드 강화 단계</h4>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">단계</th><th scope="col">시작</th><th scope="col">적 체력</th><th scope="col">적 피해</th><th scope="col">경험치</th><th scope="col">처치 점수</th><th scope="col">엘리트 등장</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">평소</th><td class="num">0:00</td><td>1배</td><td>1배</td><td>1배</td><td class="num">10점</td><td>60초마다</td></tr>
+          <tr><th scope="row">1차 강화</th><td class="num">9:30</td><td>1.35배</td><td>1.2배</td><td>1.6배</td><td class="num">15점</td><td>45초마다</td></tr>
+          <tr><th scope="row">2차 강화</th><td class="num">12:30</td><td>1.8배</td><td>1.4배</td><td>2배</td><td class="num">20점</td><td>35초마다</td></tr>
+          <tr><th scope="row">지옥</th><td class="num">18:00</td><td>2.6배, 1분마다 20%씩 더</td><td>1.75배, 1분마다 8%씩 더</td><td>2.6배</td><td class="num">30점</td><td>20초마다 둘씩</td></tr>
+        </tbody>
+      </table></div>
+      <p>단계가 오를 때마다 적의 이동 속도도 조금씩 빨라집니다. 지옥에서는 적이 나오는 속도가 2배가 됩니다.</p>
+
+      <h3>바뀐 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-up">상향</span><div><b>방패.</b> 구체가 방패 마디가 아니라 머리를 중심으로 돕니다. 머리로 날아오는 탄환을 막을 수 있게 됐습니다. 방패가 들어간 융합·초월(이중 궤도, 수호 포탑, 태양 고리, 피뢰 방패, 광선 결계, 폭뢰 고리)도 같습니다. 방패 계열 마디가 여럿이면 궤도가 겹치지 않게 바깥으로 벌어집니다.</div></li>
+        <li><span class="tag t-up">상향</span><div><b>화염 오라.</b> 불타는 영역이 화염 마디가 아니라 머리를 중심으로 잡힙니다. 지옥불, 플라스마 폭풍, 태양 고리의 영역도 같습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>1차 강화 이후의 회복.</b> 9분 30초부터는 일반 적이 회복 아이템을 떨구지 않습니다. 회복 아이템과 보석 전체 끌어오기는 엘리트와 보스를 잡았을 때만 생깁니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>1차 강화 이후의 레벨업.</b> 최대 HP 증가를 골라도 즉시 회복되지 않습니다(최대 HP는 그대로 20 오릅니다). 응급 치료 카드 대신 점수 1,000점 카드가 나옵니다.</div></li>
+        <li><span class="tag t-up">완화</span><div><b>랭크 5분~9분 30초 구간.</b> 이 구간에서 적의 체력과 피해가 오르는 폭을 줄였습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>점수.</b> 랭크 모드의 처치 점수가 단계에 따라 10, 15, 20, 30점으로 오릅니다. 결과 화면에 융합·초월 횟수가 표시됩니다.</div></li>
+      </ul>
+      <p class="note">이전 버전에서 올린 랭킹 기록은 그대로 남아 있습니다. v1.2부터는 후반 처치 점수가 높아서 같은 시간을 버텨도 점수가 더 높게 나옵니다. 융합·초월 수치는 처음 넣은 값이라 다음 버전에서 조정될 수 있습니다.</p>
+    </section>
+
+    <section class="ver v11" id="v1-1">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,4 38,21 21,38 4,21" fill="#2a2606" stroke="#ffe84d" stroke-width="3.5" stroke-linejoin="round"/><polygon points="23,11 14,23 20,23 18,31 28,19 22,19" fill="#ffe84d"/></svg>
+      <div class="vh"><h2>v1.1</h2><span class="vname">밸런스 패치</span><time datetime="2026-12-02">2026년 12월 2일</time></div>
+      <p class="sum">번개가 다른 무기보다 너무 강했고, 엘리트와 보스는 맞으면서 싸워도 될 만큼 쉬웠습니다. 무기 사이의 차이를 줄이고 적을 더 위협적으로 만들었습니다.</p>
+
+      <h3>무기</h3>
+      <ul class="chg">
+        <li><span class="tag t-down">하향</span><div><b>번개.</b> 레벨 1~5 피해 <span class="num"><span class="was">15 / 19 / 23 / 28 / 35</span> → <span class="now">7 / 9 / 12 / 15 / 19</span></span>, 연쇄 수 <span class="num"><span class="was">4 / 5 / 7 / 9 / 12</span> → <span class="now">3 / 4 / 6 / 8 / 11</span></span></div></li>
+        <li><span class="tag t-up">상향</span><div><b>화염 오라.</b> 레벨 1~5 반경 <span class="num"><span class="was">58 / 68 / 80 / 94 / 112</span> → <span class="now">82 / 94 / 108 / 124 / 144</span></span>. 초당 피해는 <span class="num"><span class="was">26 / 36 / 48 / 62 / 80</span> → <span class="now">24 / 34 / 46 / 60 / 78</span></span></div></li>
+        <li><span class="tag t-up">상향</span><div><b>폭탄 꼬리.</b> 떨어뜨린 자리에서 터지던 폭탄이 가까운 적에게 굴러가 닿으면 터집니다. 보스와 엘리트를 먼저 쫓고, 보스와 엘리트에게 3배 피해를 줍니다. 레벨 1~5 피해 <span class="num"><span class="was">38 / 52 / 68 / 88 / 115</span> → <span class="now">40 / 55 / 72 / 92 / 120</span></span></div></li>
+      </ul>
+
+      <h3>적</h3>
+      <ul class="chg">
+        <li><span class="tag t-foe">강화</span><div><b>엘리트.</b> 1~4번째 체력 <span class="num"><span class="was">260 / 560 / 950 / 1,450</span> → <span class="now">330 / 700 / 1,200 / 1,850</span></span>, 5번째부터는 800씩 더(이전 650). 더 멀리, 더 자주 돌진하고 돌진이 끝나면 원형으로 탄환을 쏩니다.</div></li>
+        <li><span class="tag t-foe">강화</span><div><b>보스.</b> 체력 <span class="num"><span class="was">5,000</span> → <span class="now">6,500</span></span>. 돌진 거리 <span class="num"><span class="was">약 340</span> → <span class="now">약 500</span></span>, 연달아 4번(체력 절반 이하에서 5번) 돌진하고 돌진이 끝날 때마다 원형탄 12발(절반 이하 16발)을 쏩니다. 나선탄은 3줄기(절반 이하 4줄기)입니다.</div></li>
+        <li><span class="tag t-foe">강화</span><div><b>돌진 떼.</b> 한 줄이던 돌진이 2줄로 시작해 90초마다 한 줄씩 늘어납니다. 스토리 최대 4줄, 랭크 최대 6줄. 시간이 갈수록 체력과 피해도 오릅니다.</div></li>
+      </ul>
+
+      <h3>생존과 점수</h3>
+      <ul class="chg">
+        <li><span class="tag t-down">하향</span><div><b>회복 아이템.</b> 나올 확률을 절반으로 줄였습니다. 기본형 <span class="num"><span class="was">0.8%</span> → <span class="now">0.4%</span></span>, 돌격형 <span class="num"><span class="was">0.5%</span> → <span class="now">0.2%</span></span>, 탱커 <span class="num"><span class="was">14%</span> → <span class="now">7%</span></span>, 사격형 <span class="num"><span class="was">4%</span> → <span class="now">2%</span></span>. 한 번 나오면 8초 동안은 다시 나오지 않습니다. 엘리트는 전처럼 항상 떨굽니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>길이 페널티.</b> 세 번째 마디부터 마디 하나마다 이동 속도 1%, 회전 2%가 줄어듭니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>아슬아슬 회피 점수.</b> 한 번에 20점 고정이던 것이 2.5초 안에 이어 갈수록 20, 30, 40점으로 커져 최대 150점까지 오릅니다. 맞으면 끊깁니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>랭크 결과 화면.</b> 보스 처치 횟수와 아슬아슬 회피 기록이 표시됩니다.</div></li>
+      </ul>
+    </section>
+
+    <section class="ver v10" id="v1-0">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#16260a" stroke="#b4ff3c" stroke-width="3.5"/><polygon points="31,21 16,27.5 19.5,21 16,14.5" fill="#b4ff3c"/></svg>
+      <div class="vh"><h2>v1.0</h2><span class="vname">첫 공개</span><time datetime="2026-12-02">2026년 12월 2일</time></div>
+      <p class="sum">몸 마디 하나하나가 무기인 뱀으로 몰려오는 적을 쓸어 내는 게임입니다. 설치 없이 브라우저에서 바로 실행됩니다.</p>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>무기 6종.</b> <span class="w w-sting">침</span>, <span class="w w-flame">화염 오라</span>, <span class="w w-bolt">번개</span>, <span class="w w-laser">레이저</span>, <span class="w w-shield">방패</span>, <span class="w w-bomb">폭탄 꼬리</span>. 레벨업마다 카드 세 장 가운데 하나를 골라 마디를 늘리거나 레벨 5까지 강화합니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>패시브 5종.</b> 이동 속도, 자석 범위, 최대 HP, 공격 속도, 비늘.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>두 가지 모드.</b> 스토리 모드는 5분을 버티거나 보스를 잡으면 클리어입니다. 랭크 모드는 시간 제한 없이 쓰러질 때까지 점수를 겨룹니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>적.</b> 기본형, 돌격형, 탱커, 사격형. 60초마다 엘리트가 나오고 4분 30초에 보스가 나옵니다. 랭크 모드에서는 보스가 2분 30초마다 더 강해져서 다시 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>공유 랭킹.</b> 랭크 모드 점수가 상위 10명까지 모두에게 보입니다. 계정 없이 닉네임만 정하면 됩니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>연속 처치와 아슬아슬 회피.</b> 적을 끊기지 않게 잡으면 연속 처치가 쌓이고, 적이나 탄환을 스치듯 피하면 점수를 받습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>조작.</b> PC는 마우스나 키보드, 모바일은 터치로 방향을 정합니다. 화면보다 넓은 아레나를 카메라가 따라가고 미니맵으로 주변을 봅니다.</div></li>
+      </ul>
+    </section>
+
+    <section class="ver old" id="dev">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="9" fill="#0c1230" stroke="#8e9bc6" stroke-width="3"/></svg>
+      <details>
+        <summary>공개 전 개발 기록 보기</summary>
+        <ul class="chg">
+          <li><span class="tag t-chg">0.3</span><div><b>12월 2일.</b> 랭크 모드와 랭킹, 타이틀의 모드 선택이 생겼습니다.</div></li>
+          <li><span class="tag t-chg">0.2</span><div><b>12월 2일.</b> 아레나가 화면보다 넓어지고 카메라가 뱀을 따라가게 됐습니다. 미니맵, 연속 처치, 돌진 떼가 생겼고, 잡몹은 체력을 낮추는 대신 수를 늘렸습니다.</div></li>
+          <li><span class="tag t-chg">0.1</span><div><b>12월 1일.</b> 첫 버전. 한 화면 크기의 아레나에서 시작했습니다.</div></li>
+        </ul>
+      </details>
+    </section>
+  </main>
+  <footer>SERPENT ARSENAL 패치 노트. 버전이 바뀔 때마다 이 페이지 맨 위에 추가됩니다.</footer>
+</div>
+</body>
+</html>

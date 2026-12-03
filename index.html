@@ -4209,6 +4209,54 @@ function drawCards() {
   }
 }
 
+/* 타이틀 화면의 이벤트 안내. 집계일(12/7)이 지나면 저절로 사라진다. 내용을 바꾸거나 없애려면 EVENT만 고치면 된다 */
+const EVENT = {
+  title: '랭킹 3등까지 선물!',
+  when: '12/6까지 (00시 종료), 7일 집계',
+  prizes: [
+    ['1위', '원하는 치킨 or 피자 1개', '#ffd24a'],
+    ['2위', '배민/쿠팡/스벅 중 1만원권', '#e9ecff'],
+    ['3위', '커피 (원하는 거 1잔)', '#ff9a5c']
+  ],
+  until: new Date(2026, 11, 8).getTime()           // 12월 8일 0시(기기 시간)부터 숨긴다
+};
+function drawEventBox() {
+  TR.event = null;
+  if (!EVENT || Date.now() >= EVENT.until) return;
+  const s = uiS, pad = Math.round(12 * s), n = EVENT.prizes.length;
+  const side = TR.story.x;                          // 가운데 내용 옆에 남는 폭
+  const ph = (72 + n * 19) * s;
+  let pw, x, y;
+  if (side >= 200 * s + pad * 2) {                  // 넓은 화면: 왼쪽 아래 빈 곳
+    pw = Math.min(290 * s, side - pad * 2); x = pad; y = cssH - pad - ph;
+  } else {                                          // 좁은 화면: 버튼 아래 가운데
+    pw = Math.min(300 * s, cssW - 28); x = cssW / 2 - pw / 2;
+    y = Math.min(TR.notes.y + TR.notes.h + 16 * s, cssH - ph - 30 * s);
+  }
+  TR.event = { x: x, y: y, w: pw, h: ph };
+  rrPath(ctx, x, y, pw, ph, 10 * s);
+  ctx.fillStyle = 'rgba(10,12,26,0.88)'; ctx.fill();
+  ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,227,107,0.8)'; ctx.stroke();
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ix = x + 14 * s, iw = pw - 28 * s;
+  let ty = y + 21 * s;
+  fitFont(EVENT.title, iw, 15.5, 900);
+  ctx.fillStyle = '#ffe36b'; ctx.fillText(EVENT.title, ix, ty);
+  ty += 21 * s;
+  fitFont(EVENT.when, iw, 12, 600);
+  ctx.fillStyle = 'rgba(200,214,245,0.95)'; ctx.fillText(EVENT.when, ix, ty);
+  ty += 23 * s;
+  for (let i = 0; i < n; i++) {
+    const pr = EVENT.prizes[i];
+    ctx.font = F(12.5, 900);
+    ctx.fillStyle = pr[2]; ctx.fillText(pr[0], ix, ty);
+    fitFont(pr[1], iw - 34 * s, 12.5, 600);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(pr[1], ix + 34 * s, ty);
+    ty += 19 * s;
+  }
+  ctx.textAlign = 'center';
+}
+
 function drawTitle() {
   const s = uiS, cx = cssW / 2;
   ctx.fillStyle = 'rgba(4,6,16,0.62)';
@@ -4282,6 +4330,7 @@ function drawTitle() {
     ctx.fillStyle = '#ffe36b';
     ctx.fillText('내 최고 기록   스토리 ' + (best ? fmtNum(best.score) + '점' : '-') + '   랭크 ' + (rb > 0 ? fmtNum(rb) + '점' : '-'), cx, cssH - 18 * s);
   }
+  drawEventBox();
   if (titleBoard) drawTitleBoard();
 }
 

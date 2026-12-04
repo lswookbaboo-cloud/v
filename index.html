@@ -173,7 +173,7 @@ const PASSIVES = {
   magnet: { name: '자석 범위 증가', short: '자석', color: '#6fb6ff', info: (lv) => '보석을 끌어당기는 범위 +' + (lv * 30) + '%' },
   maxhp:  { name: '최대 HP 증가', short: '체력', color: '#ff7d98', info: (lv) => '최대 HP +' + (lv * 20) + ', 고르는 즉시 20 회복' },
   haste:  { name: '공격 속도 증가', short: '공속', color: '#ffd166', info: (lv) => '모든 무기의 공격 속도 +' + (lv * 10) + '%' },
-  scales: { name: '자기 몸 충돌 데미지 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '자기 몸에 부딪힐 때 데미지 ' + SELF_DMG[lv - 1] + ' → ' + SELF_DMG[lv] }
+  scales: { name: '자기 몸통 충돌 피해 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '머리가 자기 몸통에 부딪힐 때 피해 ' + SELF_DMG[lv - 1] + ' → ' + SELF_DMG[lv] + ' (적·탄환 피해는 그대로)' }
 };
 
 /* ---- 적 ---- */
@@ -269,6 +269,11 @@ function glowSprite(color) {
   }
   glowCache[color] = s;
   return s;
+}
+/* 브라우저가 백그라운드에서 캔버스 메모리를 회수하면 미리 그려 둔 배경·발광 그림이 비어 버린다. 화면으로 돌아올 때 다시 만든다 */
+function restoreCaches() {
+  buildBackground();
+  for (const k in glowCache) delete glowCache[k];
 }
 function drawGlow(x, y, r, color, alpha) {
   ctx.globalAlpha = alpha;
@@ -556,8 +561,10 @@ function newGame(demo, mode) {
     combo: 0, comboT: 0, comboPop: 0, bestCombo: 0, grazes: 0, grazeTxt: 0, evN: 0, stT: 0, stDir: 0,
     bossN: 0, bossKills: 0, nextBoss: BOSS_TIME,
     uidSeq: 0, heartCd: 0, stRows: 2, gzCombo: 0, gzComboT: 0, gzBest: 0, gzScore: 0,
-    phase: 0, nextElite: 60, killPts: 0, fusions: 0, fuseMiss: 0, bonus: 0
+    phase: 0, nextElite: 60, killPts: 0, fusions: 0, fuseMiss: 0, bonus: 0,
+    coins: 0, conts: 0, extra: false, reg: null
   };
+  G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
   if (demo) {
     const list = [['sting', 3], ['flame', 2], ['bolt', 3], ['laser', 3], ['shield', 4], ['sting', 2], ['flame', 3], ['bomb', 3]];
@@ -1983,13 +1990,58 @@ function finishRun(cleared) {
     saveBest(best);
     isNew = true;
   }
+  // 이어하기를 쓴 뒤(보너스 게임)에는 랭킹에 올릴 기록이 첫 번째 죽음의 기록(G.reg)으로 고정된다
+  const extra = rank && G.extra && !!G.reg;
+  if (extra && (LB.sub === 'done' || LB.sub === 'kept' || LB.sub === 'local')) G.reg.ok = true;
   result = { mode: G.mode, cleared: cleared, boss: G.bossKilled, bossKills: G.bossKills, time: time, kills: G.kills, level: G.level, len: G.finalLen,
-    score: score, isNew: isNew, build: G.finalBuild || [], grazes: G.grazes, combo: G.bestCombo, gzBest: G.gzBest, gzScore: G.gzScore, fusions: G.fusions };
+    score: score, isNew: isNew, build: G.finalBuild || [], grazes: G.grazes, combo: G.bestCombo, gzBest: G.gzBest, gzScore: G.gzScore, fusions: G.fusions,
+    extra: extra, reg: extra ? G.reg : null, ok: false };
   state = cleared ? 'clear' : 'over';
   stateT = 0;
   joy.active = false;
   LB.sub = 'none'; LB.subMsg = ''; LB.pending = false;
+  if (extra && G.reg.ok) { LB.sub = 'kept'; LB.subMsg = '랭킹에는 첫 기록 ' + fmtNum(G.reg.score) + '점이 반영됐습니다. 보너스 게임 점수는 올라가지 않습니다'; }
   if (!cleared) SFX.gameover();
+}
+
+/* 랭크 모드 이어하기: 죽은 자리에서 되살아나 보너스 게임을 이어 간다. 랭킹에는 첫 번째 죽음의 점수만 올라간다 */
+function continueRun() {
+  if (state !== 'over' || stateT <= 0.6 || !result || result.mode !== 'rank' || G.coins <= 0) return false;
+  if (!G.reg) G.reg = result;                       // 첫 번째 죽음의 기록
+  G.coins--;
+  G.conts++;
+  G.extra = true;
+  const build = G.finalBuild || [];
+  G.segs.length = 0;
+  for (let i = 0; i < build.length; i++) { const sg = makeSeg(build[i].type); sg.lv = build[i].lv; G.segs.push(sg); }
+  G.dead = false; G.headGone = false;
+  G.hp = G.maxHp; G.inv = 3; G.safe = 1; G.hurtFlash = 0; G.hitstop = 0; G.lvlAnim = 0;
+  G.combo = 0; G.comboT = 0; G.gzCombo = 0; G.gzComboT = 0;
+  placeSegs();
+  // 되살아난 자리 주변을 비운다: 적 탄환은 지우고, 가까운 적은 치우고, 보스·엘리트는 밀어낸다
+  ebullets.n = 0;
+  const ea = enemies.a;
+  for (let i = 0, n = enemies.n; i < n; i++) {
+    const e = ea[i];
+    if (e.dead) continue;
+    const dx = e.x - G.hx, dy = e.y - G.hy, d2 = dx * dx + dy * dy;
+    if (d2 > 340 * 340) continue;
+    if (e.r > 25) { const d = Math.sqrt(d2) || 1; e.kx += dx / d * 700; e.ky += dy / d * 700; }
+    else killEnemy(e, true);
+  }
+  ring(G.hx, G.hy, 12, 340, 0.6, '#7dffe0', 6);
+  burst(G.hx, G.hy, '#7dffe0', 36, 420, 3.6, 0.8);
+  G.flash = Math.max(G.flash, 0.5);
+  setBanner('보너스 게임! 랭킹에는 첫 기록만 올라갑니다', '#7dffe0');
+  result = null;
+  cards = []; cardHover = -1;
+  paused = false;
+  joy.active = false;
+  RB.again = null; RB.title = null; RB.cont = null;
+  state = 'play';
+  stateT = 0;
+  SFX.start();
+  return true;
 }
 
 function startGame(mode) {
@@ -2001,7 +2053,7 @@ function startGame(mode) {
   paused = false;
   joy.active = false;
   titleBoard = false;
-  RB.again = null; RB.title = null;
+  RB.again = null; RB.title = null; RB.cont = null;
   state = 'play';
   stateT = 0;
   if (gameMode === 'rank') lbEnsure();
@@ -2016,7 +2068,7 @@ function goTitle() {
   paused = false;
   joy.active = false;
   titleBoard = false;
-  RB.again = null; RB.title = null;
+  RB.again = null; RB.title = null; RB.cont = null;
   state = 'title';
   stateT = 0;
 }
@@ -2025,6 +2077,7 @@ function setPaused(v) {
   if (state !== 'play' || paused === v) return;
   paused = v;
   joy.active = false;
+  if (!v) restoreCaches();                          // 오래 멈춰 뒀다가 돌아왔을 때를 대비
   if (v) SFX.pause(); else SFX.resume();
 }
 function autoPause() {
@@ -2062,7 +2115,8 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.2';
+const GAME_VERSION = '1.3';
+const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
 function openNotes() { location.href = NOTES_URL; }   // 타이틀에서만 열리므로 같은 탭에서 이동한다 (노트 페이지에 돌아오는 버튼이 있다)
 const FUSE_LV = 5;
@@ -2664,7 +2718,7 @@ let gameMode = 'story';                                // 타이틀에서 고른
 let titleBoard = false;                                // 타이틀의 랭킹 창
 let nickShown = false, nickSeq = 0;
 const TR = { story: null, rank: null, board: null };   // 타이틀 버튼 영역
-const RB = { again: null, title: null };               // 결과 화면 버튼 영역
+const RB = { again: null, title: null, cont: null };               // 결과 화면 버튼 영역
 const NF = { x: -1, y: -1, w: -1, h: -1 };             // 닉네임 입력칸 위치
 const LB = {
   kind: 'local',                                       // fb(Firebase) | claude | local
@@ -2741,7 +2795,7 @@ function lbInit() {
   if (!c || typeof c.use !== 'function') { LB.status = 'local'; return; }
   let done = false;
   function settle() {
-    if (LB.pending && result && result.mode === 'rank' && state === 'over') { LB.pending = false; lbSubmit(result, LB.nick); }
+    if (LB.pending && result && result.mode === 'rank' && state === 'over') { LB.pending = false; lbSubmit(regOf(result), LB.nick); }
     LB.pending = false;
   }
   const giveUp = setTimeout(function () { if (!done) { done = true; LB.status = 'local'; settle(); } }, 12000);
@@ -2896,6 +2950,7 @@ function lbEnsure() {
 }
 
 /* 점수 등록: 사람마다 최고 기록 한 줄만 남긴다 */
+function regOf(r) { return r ? (r.reg || r) : null; }   // 랭킹에 올릴 기록: 보너스 게임이면 첫 번째 죽음의 기록
 function lbSubmit(res, nick) {
   nick = cleanNick(nick);
   if (!res) return;
@@ -2954,7 +3009,7 @@ function syncNick() {
   if (want) {
     nickIn.value = LB.nick;
     lbEnsure();
-    if (LB.nick) lbSubmit(result, LB.nick);            // 닉네임이 저장돼 있으면 바로 등록
+    if (LB.nick) { const rg = regOf(result); if (!rg.ok) lbSubmit(rg, LB.nick); }   // 닉네임이 저장돼 있으면 바로 등록 (이미 반영된 첫 기록은 다시 보내지 않는다)
     else if (inputMode !== 'touch') {
       const seq = ++nickSeq;                           // 그사이 등록했거나 화면이 바뀌었으면 포커스를 잡지 않는다
       setTimeout(function () {
@@ -2971,7 +3026,7 @@ function syncNick() {
 }
 function submitNick() {
   if (!result || result.mode !== 'rank' || state !== 'over') return;
-  lbSubmit(result, nickIn.value);
+  lbSubmit(regOf(result), nickIn.value);
   try { nickIn.blur(); nickBtn.blur(); canvas.focus(); } catch (e) { /* 무시 */ }
 }
 if (nickIn && nickBtn) {
@@ -3089,19 +3144,20 @@ function drawRankResult() {
   const rh = clamp((ph - fixed) / 6, 13, 26 * s);
   drawPanel(px, py, pw, ph, '#ff4d6a');
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  fitFont('GAME OVER', pw - 40 * s, 34, 'italic 900');
+  const ttl = r.extra ? 'BONUS OVER' : 'GAME OVER';
+  fitFont(ttl, pw - 40 * s, 34, 'italic 900');
   ctx.fillStyle = '#ff4d6a';
-  glowText('GAME OVER', px + pw / 2, py + 34 * s, '#ff4d6a', 16 * s);
+  glowText(ttl, px + pw / 2, py + 34 * s, '#ff4d6a', 16 * s);
   ctx.font = F(12.5, 600);
   ctx.fillStyle = '#d7e4ff';
-  ctx.fillText('랭크 모드 결과', px + pw / 2, py + 64 * s);
+  ctx.fillText(r.extra ? '보너스 게임 결과 (랭킹에는 첫 기록만 반영)' : '랭크 모드 결과', px + pw / 2, py + 64 * s);
   const list = [
     ['생존 시간', fmtTime(r.time)],
     ['처치 수', fmtNum(r.kills) + '마리 (최대 ' + r.combo + '연속)'],
     ['레벨 / 뱀 길이', 'Lv.' + r.level + ' / ' + r.len + '마디'],
     ['보스 처치 / 융합·초월', r.bossKills + '회 / ' + r.fusions + '회'],
     ['아슬아슬 회피', r.grazes + '회, 최대 ' + r.gzBest + '연속 (+' + fmtNum(r.gzScore) + '점)'],
-    ['점수', fmtNum(r.score) + '점']
+    (r.extra && r.reg) ? ['랭킹 등록 / 보너스 포함', fmtNum(r.reg.score) + ' / ' + fmtNum(r.score) + '점'] : ['점수', fmtNum(r.score) + '점']
   ];
   let y = py + 86 * s + rh / 2;
   for (let i = 0; i < list.length; i++) {
@@ -3117,7 +3173,7 @@ function drawRankResult() {
   }
   const fy = Math.round(py + 86 * s + rh * 6 + 8 * s);
   placeNick(Math.round(px + 18 * s), fy, Math.round(pw - 36 * s), fh);
-  const msg = LB.subMsg || (LB.nick ? '' : '닉네임을 적고 Enter를 누르면 랭킹에 올라갑니다');
+  const msg = LB.subMsg || (LB.nick ? '' : (r.extra && r.reg ? '닉네임을 적고 Enter를 누르면 첫 기록 ' + fmtNum(r.reg.score) + '점이 랭킹에 올라갑니다' : '닉네임을 적고 Enter를 누르면 랭킹에 올라갑니다'));
   if (msg) {
     ctx.textAlign = 'center';
     ctx.font = F(11.5, 600);
@@ -3125,11 +3181,16 @@ function drawRankResult() {
     const ml = wrapLines(msg, pw - 30 * s);
     for (let i = 0; i < ml.length && i < 2; i++) ctx.fillText(ml[i], px + pw / 2, fy + fh + (13 + i * 14) * s);
   }
-  const bw = (pw - 36 * s - 10 * s) / 2, bty = py + ph - 14 * s - 32 * s;
-  RB.again = { x: px + 18 * s, y: bty, w: bw, h: 32 * s };
-  RB.title = { x: px + 18 * s + bw + 10 * s, y: bty, w: bw, h: 32 * s };
-  drawBtn(RB.again, '다시 하기 (R)', '#5dffc0');
-  drawBtn(RB.title, '타이틀 (Esc)', '#9fb0d8');
+  // 버튼: 코인이 남아 있으면 이어하기가 맨 앞에 붙는다
+  const nb = G.coins > 0 ? 3 : 2, bgp = (nb === 3 ? 7 : 10) * s, bw = (pw - 36 * s - bgp * (nb - 1)) / nb, bty = py + ph - 14 * s - 32 * s;
+  const tiny = nb === 3 && bw < 118;
+  let bxx = px + 18 * s;
+  RB.cont = null;
+  if (nb === 3) { RB.cont = { x: bxx, y: bty, w: bw, h: 32 * s }; drawBtn(RB.cont, '이어하기 ×' + G.coins + (tiny ? '' : ' (C)'), '#ffe36b'); bxx += bw + bgp; }
+  RB.again = { x: bxx, y: bty, w: bw, h: 32 * s }; bxx += bw + bgp;
+  RB.title = { x: bxx, y: bty, w: bw, h: 32 * s };
+  drawBtn(RB.again, tiny ? '다시 하기' : '다시 하기 (R)', '#5dffc0');
+  drawBtn(RB.title, tiny ? '타이틀' : '타이틀 (Esc)', '#9fb0d8');
   drawPanel(bx, by, pw, bh, '#ffe36b');
   drawBoard(bx, by, pw, bh);
   ctx.globalAlpha = 1;
@@ -3965,7 +4026,7 @@ function drawHUD() {
   if (G.mode === 'rank') {                        // 랭크 모드: 실시간 점수
     ctx.font = F(12.5, 800);
     ctx.fillStyle = '#ffe36b';
-    ctx.fillText('점수 ' + fmtNum(calcScore(false)), pb.x - 10 * s, y1 + Math.round(19 * s));
+    ctx.fillText((G.extra ? '보너스 ' : '점수 ') + fmtNum(calcScore(false)), pb.x - 10 * s, y1 + Math.round(19 * s));
   }
   if (muted) {
     ctx.font = F(10.5, 700);
@@ -4577,6 +4638,8 @@ function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#05060f';                       // 배경 캐시가 비워져도 매 프레임 화면이 지워지도록 먼저 단색으로 덮는다
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bgCan, 0, 0);
   VK = dpr * viewScale;
   VX = (sx - camX * viewScale) * dpr;
@@ -4669,6 +4732,7 @@ window.addEventListener('keydown', function (e) {
   if (state === 'over' || state === 'clear') {
     if (stateT <= 0.6) return;
     if (code === 'KeyR' || code === 'Enter' || code === 'NumpadEnter') { startGame(); useKeys(); }
+    else if (code === 'KeyC') { if (continueRun()) useKeys(); }     // 랭크 모드 이어하기
     else if (code === 'Escape') goTitle();
   }
 });
@@ -4720,6 +4784,7 @@ canvas.addEventListener('pointerdown', function (e) {
   if ((state === 'over' || state === 'clear') && stateT > 0.9) {
     if (hit(RB.title, p.x, p.y)) { goTitle(); return; }
     if (result && result.mode === 'rank') {                  // 랭크 결과: 버튼을 눌러야 다시 시작 (닉네임 입력 보호)
+      if (hit(RB.cont, p.x, p.y)) { if (continueRun()) adopt(); return; }
       if (hit(RB.again, p.x, p.y)) { startGame(); adopt(); }
       return;
     }
@@ -4753,7 +4818,10 @@ canvas.addEventListener('pointercancel', pointerEnd);
 canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
 // 탭 전환 · 포커스 상실 시 자동 일시정지
-document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); });
+document.addEventListener('visibilitychange', function () { if (document.hidden) autoPause(); else restoreCaches(); });
+window.addEventListener('pageshow', restoreCaches);
+window.addEventListener('focus', restoreCaches);
+canvas.addEventListener('contextrestored', resize);
 window.addEventListener('blur', autoPause);
 window.addEventListener('pagehide', autoPause);
 window.addEventListener('resize', resize);

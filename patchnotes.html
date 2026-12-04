@@ -46,7 +46,7 @@
   .node { position: absolute; left: -64px; top: 2px; width: 42px; height: 42px; }
   .vh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
   h2 { margin: 0; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; font-weight: 900; font-style: italic; }
-  .v12 h2 { color: var(--gold); } .v11 h2 { color: var(--bolt); } .v10 h2 { color: var(--sting); }
+  .v13 h2 { color: var(--mint); } .v12 h2 { color: var(--gold); } .v11 h2 { color: var(--bolt); } .v10 h2 { color: var(--sting); }
   .vname { font-size: 1.15rem; font-weight: 800; color: #fff; }
   time { color: var(--dim); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
   .sum { margin: 8px 0 0; color: var(--ink); max-width: 38em; }
@@ -57,7 +57,7 @@
   .chg li { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-bottom: 1px dashed rgba(33, 44, 94, 0.8); }
   .chg li:last-child { border-bottom: 0; }
   .tag { align-self: start; margin-top: 3px; text-align: center; font-size: 0.78rem; font-weight: 800; line-height: 1.5; border-radius: 6px; padding: 1px 0; border: 1px solid currentColor; }
-  .t-new { color: var(--mint); } .t-up { color: var(--sting); } .t-down { color: var(--down); } .t-chg { color: var(--sky); } .t-foe { color: var(--flame); }
+  .t-fix { color: var(--gold); } .t-new { color: var(--mint); } .t-up { color: var(--sting); } .t-down { color: var(--down); } .t-chg { color: var(--sky); } .t-foe { color: var(--flame); }
   .chg b { color: #fff; }
   .num { font-variant-numeric: tabular-nums; }
   .was, .now { white-space: nowrap; }      /* 이전 값과 바뀐 값은 각각 한 덩어리로, 좁은 화면에서는 화살표에서 줄이 바뀐다 */
@@ -106,6 +106,7 @@
   </header>
   <nav aria-label="버전 바로 가기">
     <ul class="jump">
+      <li><a href="#v1-3">v1.3 이어하기</a></li>
       <li><a href="#v1-2">v1.2 융합·초월</a></li>
       <li><a href="#v1-1">v1.1 밸런스</a></li>
       <li><a href="#v1-0">v1.0 첫 공개</a></li>
@@ -115,6 +116,28 @@
 
   <main class="body">
     <!-- 새 버전은 이 아래에 <section class="ver"> 하나를 추가한다 -->
+    <section class="ver v13" id="v1-3">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#0d2a2a" stroke="#7dffe0" stroke-width="3.5"/><path d="M21 13v16M13 21h16" stroke="#7dffe0" stroke-width="3.5" stroke-linecap="round"/></svg>
+      <div class="vh"><h2>v1.3</h2><span class="vname">이어하기</span><time datetime="2026-12-04">2026년 12월 4일</time></div>
+      <p class="sum">랭크 모드에서 죽어도 그 자리에서 이어서 할 수 있습니다. 랭킹에는 처음 죽었을 때의 점수만 올라갑니다.</p>
+
+      <h3>새로 생긴 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>랭크 모드 이어하기.</b> 한 판에 코인 3개를 받습니다. 죽은 뒤 결과 화면에서 이어하기(C 키)를 누르면 코인 하나를 쓰고, 죽기 직전의 마디 그대로 그 자리에서 되살아납니다. HP가 가득 차고 3초 동안 무적이며, 주변의 잡몹과 적 탄환이 정리됩니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>보너스 게임.</b> 이어서 하는 동안은 보너스 게임입니다. 랭킹에는 첫 번째로 죽었을 때의 점수만 올라가고, 그 뒤에 얻은 점수는 올라가지 않습니다. 화면 위 점수 표시가 “보너스”로 바뀝니다.</div></li>
+      </ul>
+
+      <h3>바뀐 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">변경</span><div><b>비늘 패시브 설명.</b> “머리가 자기 몸통에 부딪힐 때 피해 감소 (적·탄환 피해는 그대로)”로 고쳐 적었습니다. 효과는 전과 같습니다. 기본 피해 10이 레벨마다 <span class="num">8 / 6 / 4 / 3 / 2</span>로 줄어듭니다.</div></li>
+      </ul>
+
+      <h3>고친 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-fix">수정</span><div><b>화면 잔상.</b> 게임을 오래 멈춰 두었다가 돌아오면 화면이 지워지지 않고 붉게 덧칠되던 문제를 고쳤습니다. 같은 증상이 다시 보이면 알려 주세요.</div></li>
+      </ul>
+    </section>
+
     <section class="ver v12" id="v1-2">
       <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="19" fill="none" stroke="#fff4c2" stroke-width="2"/><polygon points="21,6 31.6,10.4 36,21 31.6,31.6 21,36 10.4,31.6 6,21 10.4,10.4" fill="#2a2408" stroke="#ffe36b" stroke-width="3"/><circle cx="16" cy="21" r="3.2" fill="#b4ff3c"/><circle cx="26" cy="21" r="3.2" fill="#ffe84d"/></svg>
       <div class="vh"><h2>v1.2</h2><span class="vname">융합·초월 업데이트</span><time datetime="2026-12-03">2026년 12월 3일</time></div>

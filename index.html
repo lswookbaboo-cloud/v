@@ -4270,23 +4270,36 @@ function drawCards() {
   }
 }
 
-/* 타이틀 화면의 이벤트 안내. 집계일(12/7)이 지나면 저절로 사라진다. 내용을 바꾸거나 없애려면 EVENT만 고치면 된다 */
+/* 타이틀 화면의 이벤트 안내. 마감까지 남은 시간을 실시간으로 보여 주고, 집계일(12/7)이 지나면 저절로 사라진다.
+   시각은 기기 시간대와 상관없이 한국 시간 기준으로 계산한다. 내용을 바꾸거나 없애려면 EVENT만 고치면 된다 */
 const EVENT = {
   title: '랭킹 3등까지 선물!',
-  when: '12/6까지 (00시 종료), 7일 집계',
+  when: '12/6(일) 23:59 마감, 12/7(월) 집계',
+  end: Date.UTC(2026, 11, 6, 15, 0, 0),             // 마감: 한국 시간 12월 6일 23:59가 지나는 순간 (= 7일 0시)
   prizes: [
     ['1위', '원하는 치킨 or 피자 1개', '#ffd24a'],
     ['2위', '배민/쿠팡/스벅 중 1만원권', '#e9ecff'],
     ['3위', '커피 (원하는 거 1잔)', '#ff9a5c']
   ],
-  until: new Date(2026, 11, 8).getTime()           // 12월 8일 0시(기기 시간)부터 숨긴다
+  until: Date.UTC(2026, 11, 7, 15, 0, 0)            // 한국 시간 12월 8일 0시부터 숨긴다
 };
+function fmtLeft(ms) {                              // 남은 시간을 읽기 쉬운 말로
+  let t = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(t / 86400); t -= d * 86400;
+  const h = Math.floor(t / 3600); t -= h * 3600;
+  const m = Math.floor(t / 60), sec = t - m * 60;
+  const p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  if (d > 0) return d + '일 ' + h + '시간 ' + p2(m) + '분';
+  if (h > 0) return h + '시간 ' + p2(m) + '분 ' + p2(sec) + '초';
+  return m + '분 ' + p2(sec) + '초';
+}
 function drawEventBox() {
   TR.event = null;
-  if (!EVENT || Date.now() >= EVENT.until) return;
+  const now = Date.now();
+  if (!EVENT || now >= EVENT.until) return;
   const s = uiS, pad = Math.round(12 * s), n = EVENT.prizes.length;
   const side = TR.story.x;                          // 가운데 내용 옆에 남는 폭
-  const ph = (72 + n * 19) * s;
+  const ph = (92 + (n - 1) * 18) * s;
   let pw, x, y;
   if (side >= 200 * s + pad * 2) {                  // 넓은 화면: 왼쪽 아래 빈 곳
     pw = Math.min(290 * s, side - pad * 2); x = pad; y = cssH - pad - ph;
@@ -4294,26 +4307,32 @@ function drawEventBox() {
     pw = Math.min(300 * s, cssW - 28); x = cssW / 2 - pw / 2;
     y = Math.min(TR.notes.y + TR.notes.h + 16 * s, cssH - ph - 30 * s);
   }
-  TR.event = { x: x, y: y, w: pw, h: ph };
+  const left = EVENT.end - now, over = left <= 0;
+  const cd = over ? '마감됐습니다. 12/7(월)에 집계합니다' : '마감까지 ' + fmtLeft(left);
+  TR.event = { x: x, y: y, w: pw, h: ph, txt: cd };
   rrPath(ctx, x, y, pw, ph, 10 * s);
   ctx.fillStyle = 'rgba(10,12,26,0.88)'; ctx.fill();
   ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,227,107,0.8)'; ctx.stroke();
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   const ix = x + 14 * s, iw = pw - 28 * s;
-  let ty = y + 21 * s;
+  let ty = y + 19 * s;
   fitFont(EVENT.title, iw, 15.5, 900);
   ctx.fillStyle = '#ffe36b'; ctx.fillText(EVENT.title, ix, ty);
-  ty += 21 * s;
-  fitFont(EVENT.when, iw, 12, 600);
-  ctx.fillStyle = 'rgba(200,214,245,0.95)'; ctx.fillText(EVENT.when, ix, ty);
-  ty += 23 * s;
+  ty += 19 * s;
+  fitFont(EVENT.when, iw, 12, 700);
+  ctx.fillStyle = 'rgba(214,226,250,0.97)'; ctx.fillText(EVENT.when, ix, ty);
+  ty += 18 * s;
+  fitFont(cd, iw, 12.5, 800);                       // 남은 시간 (1시간 아래로 내려가면 붉게)
+  ctx.fillStyle = over ? 'rgba(200,214,245,0.8)' : (left < 3600000 ? '#ff8a9c' : '#7dffe0');
+  ctx.fillText(cd, ix, ty);
+  ty += 22 * s;
   for (let i = 0; i < n; i++) {
     const pr = EVENT.prizes[i];
     ctx.font = F(12.5, 900);
     ctx.fillStyle = pr[2]; ctx.fillText(pr[0], ix, ty);
     fitFont(pr[1], iw - 34 * s, 12.5, 600);
     ctx.fillStyle = '#ffffff'; ctx.fillText(pr[1], ix + 34 * s, ty);
-    ty += 19 * s;
+    ty += 18 * s;
   }
   ctx.textAlign = 'center';
 }

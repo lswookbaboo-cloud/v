@@ -457,7 +457,7 @@ const parts = makePool(700, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, max: 1, 
 const rings = makePool(48, () => ({ x: 0, y: 0, r0: 0, r1: 0, life: 0, max: 1, color: '#ffffff', w: 2 }));
 const texts = makePool(150, () => ({ x: 0, y: 0, vy: 0, life: 0, max: 1, str: '', color: '#ffffff', size: 12 }));
 const gems = makePool(340, () => ({ x: 0, y: 0, vx: 0, vy: 0, val: 1, mag: false, ms: 0, t: 0 }));
-const hearts = makePool(12, () => ({ x: 0, y: 0, t: 0, mag: false, ms: 0 }));
+const hearts = makePool(12, () => ({ x: 0, y: 0, t: 0, mag: false, ms: 0, val: 20 }));
 const bombs = makePool(64, () => ({ x: 0, y: 0, vx: 0, vy: 0, fuse: 0, max: 1, rad: 0, dmg: 0, lv: 1, tgt: null, tgtUid: 0, seek: 0, fire: 0, zdps: 0, emp: 0, mis: 0, own: null }));
 const beams = makePool(40, () => ({ x1: 0, y1: 0, x2: 0, y2: 0, w: 0, life: 0, max: 1 }));
 const bolts = makePool(40, () => ({ pts: new Float32Array(48), n: 0, life: 0, max: 1, w: 2, seed: 0 }));
@@ -565,7 +565,7 @@ function newGame(demo, mode) {
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0 }, lastHit: '', closedLog: false,
     fever: 0, feverN: 0, reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
-    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0
+    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1
   };
   G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
@@ -665,16 +665,16 @@ function demoSteer() {
 }
 
 function placeSegs() {
-  const segs = G.segs;
+  const segs = G.segs, bs = bodyScale();          // 피버 중에는 마디 사이도 벌어진다
   let px = G.hx, py = G.hy;
   for (let i = 0; i < segs.length; i++) {
-    const s = segs[i], p = trailAt(HEAD_GAP + i * SEG_GAP);
+    const s = segs[i], p = trailAt((HEAD_GAP + i * SEG_GAP) * bs);
     s.x = p.x; s.y = p.y;
     const dx = px - s.x, dy = py - s.y;
     if (dx * dx + dy * dy > 0.01) s.ang = Math.atan2(dy, dx);
     px = s.x; py = s.y;
   }
-  const tp = trailAt(HEAD_GAP + (segs.length - 1) * SEG_GAP + 17);
+  const tp = trailAt((HEAD_GAP + (segs.length - 1) * SEG_GAP + 17) * bs);
   G.tailX = tp.x; G.tailY = tp.y;
 }
 
@@ -972,6 +972,7 @@ function updateSpawner(dt) {
       else if (kind === 'tank' && countKind('tank') >= Math.min(8, 2 + Math.floor(t / 60))) kind = 'basic';
       else if (kind === 'bomber' && countKind('bomber') >= 6) kind = 'basic';
       else if (kind === 'blink' && countKind('blink') >= 4) kind = 'basic';
+      if (G.fever > 0) kind = 'fmob';                             // 피버 중에는 황금 몬스터만 나온다
       const p = edgePoint(kind === 'tank' ? 44 : 30);
       spawnEnemy(kind, p.x, p.y);
     }
@@ -1176,6 +1177,7 @@ function updateEnemies(dt) {
       case 'elite': updateElite(e, dt, dx, dy, d, sm); break;
       case 'boss': updateBossAny(e, dt, dx, dy, d); break;
       case 'guard': updateGuard(e, dt); break;
+      case 'fmob': updateFmob(e, dt); break;
     }
     const mv = e.slowT > 0 ? 0.55 : 1;                // 감전: 느려진다
     e.x += (e.vx * mv + e.kx) * dt; e.y += (e.vy * mv + e.ky) * dt;
@@ -1190,7 +1192,7 @@ function updateEnemies(dt) {
       continue;
     }
     const hitR = e.r * 0.85 + HEAD_R * 0.62;        // 판정은 보이는 것보다 조금 너그럽게
-    if (G.fever > 0) { if (d < hitR + 18) feverTouch(e); }   // 피버: 닿은 적이 터진다
+    if (G.fever > 0) { if (d < hitR + 14 + HEAD_R * 1.2 * (bodyScale() - 1) || feverBodyHit(e)) feverTouch(e); }   // 피버: 머리나 몸통에 닿은 적이 터진다
     else if (d < hitR) hurtPlayer(e.dmg, e.r > 25 ? 'e' : (e.kind === 'blink' ? 'k' : 'c'));
     else if (canGraze && d < hitR + 15 && e.gz <= 0) { e.gz = 1.2; graze(hx - dx * HEAD_R, hy - dy * HEAD_R); }
   }
@@ -1234,9 +1236,10 @@ function dropGems(x, y, n, val, spread) {
     g.val = val; g.mag = false; g.ms = 0; g.t = 0;
   }
 }
-function dropHeart(x, y) {
+function dropHeart(x, y, val) {
   const h = poolGet(hearts);
   if (!h) return;
+  h.val = val || 20;
   h.x = clamp(x, 16, Math.max(16, W - 16)); h.y = clamp(y, 16, Math.max(16, H - 16));
   h.t = 0; h.mag = false; h.ms = 0;
 }
@@ -1271,14 +1274,15 @@ function killEnemy(e, silent) {
   G.killPts += (G.mode === 'rank' && !G.demo) ? PH[G.phase].pts : 10;       // 강화 단계가 오를수록 처치 점수도 오른다
   G.combo++; G.comboT = 1.8; G.comboPop = 1;
   if (G.combo > G.bestCombo) G.bestCombo = G.combo;
-  if (e.kind === 'elite') { dropGems(e.x, e.y, 12 + e.cnt * 4, e.cnt > 2 ? 3 : 2, 170); vacuumGems(); addReroll(1); if (Math.random() < (e.var === 2 ? 0.3 : 0.15)) dropBox(e.x, e.y); }   // 보석 대량 + 전부 끌어오기 + 리롤권, 가끔 상자(광선 엘리트는 더 자주)
-  else if (e.kind === 'boss') { dropGems(e.x, e.y, 30, 5, 260); addReroll(2); }
+  if (e.kind === 'elite') { dropGems(e.x, e.y, 12 + e.cnt * 4, e.cnt > 2 ? 3 : 2, 170); vacuumGems(); addReroll(1); if (Math.random() < (e.var === 2 ? 0.4 : 0.25)) dropBox(e.x, e.y); }   // 보석 대량 + 전부 끌어오기 + 리롤권, 가끔 상자(광선 엘리트는 더 자주)
+  else if (e.kind === 'boss') { dropGems(e.x, e.y, 30, 5, 260); addReroll(2); dropBox(e.x, e.y); }   // 보스는 상자를 반드시 떨군다
   else if (e.kind === 'giant') { dropGems(e.x, e.y, 26, 4, 240); dropBox(e.x, e.y); G.giant = null; setBanner('거대 괴수 처치! 상자 획득', '#3df0c0'); }
   else if (e.kind === 'guard') guardDown(e);
+  else if (e.kind === 'fmob') dropGems(e.x, e.y, 1, feverXp(), 70);          // 황금 몬스터: 경험치를 많이 준다
   else { dropGems(e.x, e.y, 1, e.xp, 40); maybeBox(e); }
   // 회복 아이템은 드물게. 1차 강화 뒤로는 엘리트·보스만 준다
   if (e.kind === 'elite' || (G.phase < 1 && G.heartCd <= 0 && Math.random() < e.heart)) {
-    dropHeart(e.x, e.y);
+    dropHeart(e.x, e.y, (e.kind === 'elite' && G.phase >= 2) ? 30 : 20);   // 2차 강화부터 엘리트의 회복은 30
     if (e.kind !== 'elite') G.heartCd = 8;
   }
   if (big) {
@@ -1471,7 +1475,7 @@ function fireLaser(s, st) {
 function updateShield(s, st, wdt) {
   s.orbA += st.rot * wdt;
   if (s.orbA > TAU) s.orbA -= TAU;
-  const cx = G.hx, cy = G.hy, R = s.orb || st.orbit;          // 구체는 방패 마디가 아니라 머리를 중심으로 돈다
+  const cx = G.hx, cy = G.hy, R = orbRad(s, st, false);          // 구체는 방패 마디가 아니라 머리를 중심으로 돈다
   for (let k = 0; k < st.orbs; k++) {
     const a = s.orbA + k * TAU / st.orbs;
     orbSweep(cx + Math.cos(a) * R, cy + Math.sin(a) * R, st.orbR, st.dmg, C_SHIELD);
@@ -1557,7 +1561,7 @@ function updateShots(dt) {
           if (p.ign) ignite(e, p.ign, WEAPONS.dragon.lv[1].burnT);                 // 점화침: 불을 붙인다
           hitEnemy(e, p.dmg, p.ign ? C_FLAME : C_STING, p.vx / sp * 70, p.vy / sp * 70);
           burst(ox + mx * u, oy + my * u, p.ign ? C_FLAME : C_STING, 3, 120, 2, 0.2);
-          if (p.zap) { const z = WEAPONS.tneedle.lv[1]; zapFrom(e.x, e.y, e, 0, z.zjump, z.zchain, z.zdmg, 2.2); }   // 뇌전침
+          if (p.zap) { const z = fv(WEAPONS.tneedle.lv[1]); zapFrom(e.x, e.y, e, 0, z.zjump, z.zchain, z.zdmg, 2.2); }   // 뇌전침
           if (p.pierce > 0) { p.pierce--; p.h2 = p.h1; p.h1 = p.h0; p.h0 = e; }
           else { rm = true; break; }
         }
@@ -1705,8 +1709,8 @@ function updatePickups(dt) {
       const d = Math.sqrt(d2) || 0.001, step = o.ms * dt;
       if (d < HEAD_R + 8 || d <= step) {
         if (!G.demo) {
-          G.hp = Math.min(G.maxHp, G.hp + 20);
-          addText(hx, hy - 24, '+20', '#6dffa8', 18);
+          G.hp = Math.min(G.maxHp, G.hp + (o.val || 20));
+          addText(hx, hy - 24, '+' + (o.val || 20), '#6dffa8', 18);
         }
         burst(hx, hy, '#6dffa8', 10, 160, 2.6, 0.4);
         SFX.heal();
@@ -1800,7 +1804,7 @@ function stepWorld(dt) {
       for (let i = 0; i < gems.n; i++) { const g = gems.a[i]; if (!g.mag) { g.mag = true; g.ms = 140; } }
     }
   }
-  if (G.xp >= G.xpNeed && G.lvlAnim <= 0) {
+  if (G.xp >= G.xpNeed && G.lvlAnim <= 0 && !(G.fever > 0)) {     // 피버 중에는 레벨업 화면을 미루고, 끝난 뒤에 몰아서 연다
     G.xp -= G.xpNeed;
     G.level++;
     G.xpNeed = xpFor(G.level);
@@ -1854,7 +1858,7 @@ function rollCards() {
   for (let i = 0; i < segs.length; i++) { if (!owned[segs[i].type]) { owned[segs[i].type] = true; nTypes++; } }
   const news = [], ups = [], pass = [];
   if (segs.length < MAX_SEGS) {
-    for (let i = 0; i < WKEYS.length; i++) news.push({ kind: 'new', w: WKEYS[i], wt: owned[WKEYS[i]] ? 1 : 2.6 });
+    for (let i = 0; i < WKEYS.length; i++) if (!isBanned('w:' + WKEYS[i])) news.push({ kind: 'new', w: WKEYS[i], wt: owned[WKEYS[i]] ? 1 : 2.6 });   // 봉인한 무기는 나오지 않는다
   }
   for (let i = 0; i < segs.length; i++) if (segs[i].lv < MAX_LV && !WEAPONS[segs[i].type].fused) ups.push({ kind: 'up', idx: i, wt: 1 });
   for (let i = 0; i < PKEYS.length; i++) if (G.pas[PKEYS[i]] < MAX_LV) pass.push({ kind: 'pas', p: PKEYS[i], wt: 1 });
@@ -1914,6 +1918,7 @@ function rollCards() {
 }
 
 function openCards() {
+  banMode = false;
   cards = rollCards();
   cardHover = -1;
   state = 'levelup';
@@ -1981,6 +1986,7 @@ function pickCard(i) {
   } else SFX.select();
   cards = [];
   cardHover = -1;
+  banMode = false;
   G.boxCards = false;
   state = 'play';
   stateT = 0;
@@ -2177,6 +2183,7 @@ function goTitle() {
 function setPaused(v) {
   if (state !== 'play' || paused === v) return;
   paused = v;
+  guideOpen = false;
   joy.active = false;
   if (!v) restoreCaches();                          // 오래 멈춰 뒀다가 돌아왔을 때를 대비
   if (v) SFX.pause(); else SFX.resume();
@@ -2217,7 +2224,8 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.2';
+const GAME_VERSION = '1.6.7';
+const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
 function openNotes() { location.href = NOTES_URL; }   // 타이틀에서만 열리므로 같은 탭에서 이동한다 (노트 페이지에 돌아오는 버튼이 있다)
@@ -2248,7 +2256,7 @@ const HIDDEN = {
   prism: { pas: 'scales', name: '절대 결계', color: '#ffffff', desc: '결계가 막은 탄을 적에게 되돌려 보낸다.', info: '광선 피해 60, 막은 탄을 가까운 적에게 되쏨(피해 90), 꺼지는 시간 절반',
     st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 60, link: 60, lw: 12, down: 0.035, reflect: 90 } }
 };
-function segSt(s) { return s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]; }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
+function segSt(s) { return fv(s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]); }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
 function hiddenReady() {                             // 각성할 수 있는 마디의 번호 (없으면 -1)
   for (let i = 0; i < G.segs.length; i++) { const s = G.segs[i], h = HIDDEN[s.type]; if (h && !s.aw && G.pas[h.pas] >= MAX_LV) return i; }
   return -1;
@@ -2275,7 +2283,7 @@ function ignite(e, dps, dur) {
   if (e.burnT < dur) e.burnT = dur;
 }
 function burnBlast(e) {
-  const st = WEAPONS.dragon.lv[1], R = st.boomR + e.r * 0.5, a = enemies.a;
+  const st = fv(WEAPONS.dragon.lv[1]), R = st.boomR + e.r * 0.5, a = enemies.a;
   e.burnT = 0;
   burst(e.x, e.y, '#ff7a1e', 10, 240, 3, 0.4);
   ring(e.x, e.y, 8, R, 0.25, '#ffb13c', 3);
@@ -2499,7 +2507,7 @@ function launchMissile(s, st, k) {
 /* 융합·초월 마디 가운데 기본 무기 로직으로 처리되지 않는 것들 */
 function updateFused(s, st, dt, wdt) {
   const ea = enemies.a, hx = G.hx, hy = G.hy;                 // 구체·영역의 중심은 머리
-  const R1 = s.orb || st.orbit || 0, R2 = s.orb2 || st.orbit2 || 0;
+  const R1 = orbRad(s, st, false), R2 = orbRad(s, st, true);
   switch (s.type) {
     case 'railgun': {                                 // 머리에서 굵은 광선을 3초 동안 쏘고 2초 쉰다. 큰 적(없으면 가까운 적)을 천천히 따라가며 지진다
       if (s.t2 > 0) {
@@ -2841,7 +2849,7 @@ function drawFusedFx() {
       ctx.globalCompositeOperation = 'source-over';
     }
     if (s.type === 'railgun' && s.t2 > 0) {            // 레일건: 머리에서 뻗어 표적을 따라가는 굵은 광선
-      const rs = WEAPONS.railgun.lv[1], bx = Math.cos(s.aim), by = Math.sin(s.aim), ox = G.hx + bx * 14, oy = G.hy + by * 14;
+      const rs = fv(WEAPONS.railgun.lv[1]), bx = Math.cos(s.aim), by = Math.sin(s.aim), ox = G.hx + bx * 14, oy = G.hy + by * 14;
       const ex = ox + bx * rs.len, ey = oy + by * rs.len, pul = 0.8 + 0.2 * Math.sin(G.t * 40);
       const fade = Math.min(1, s.t2 / 0.25, (rs.on - s.t2) / 0.12 + 0.25);
       ctx.globalCompositeOperation = 'lighter';
@@ -2866,7 +2874,7 @@ function drawFusedFx() {
       continue;
     }
     if (s.type !== 'tesla') continue;
-    const st = WEAPONS.tesla.lv[1], dx = Math.cos(s.orbA) * st.len, dy = Math.sin(s.orbA) * st.len;
+    const st = fv(WEAPONS.tesla.lv[1]), dx = Math.cos(s.orbA) * st.len, dy = Math.sin(s.orbA) * st.len;
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     ctx.globalAlpha = 0.75; ctx.strokeStyle = '#ffe84d'; ctx.lineWidth = st.w;
@@ -2896,8 +2904,11 @@ function drawFusedFx() {
 ENEMY.bomber = { r: 17, hp: 150, spd: 124, dmg: 6, xp: 4, color: '#ff9a3c', heart: 0.004, cap: 2.6 };   // cap: 시간에 따른 체력 배수의 상한 (후반에 지나치게 단단해지지 않게)
 ENEMY.blink = { r: 11, hp: 27, spd: 70, dmg: 6, xp: 3, color: '#6be0ff', heart: 0.002 };
 ENEMY.giant = { r: 62, hp: 3000, spd: 58, dmg: 20, xp: 0, color: '#3df0c0', heart: 0 };
-const BOMBER_R = 180, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 7.5, FEVER_SPD = 3, FEVER_TURN = 1.8, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
+const BOMBER_R = 180, BOMBER_FUSE = 1.15, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
 const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8'], ELITE_NAME = ['돌격', '포격', '광선'];
+ENEMY.fmob = { r: 11, hp: 1, spd: 45, dmg: 0, xp: 0, color: '#ffe36b', heart: 0 };      // 피버 중에만 나오는 황금 몬스터: 한 대 맞으면 죽고 경험치를 많이 준다
+const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbR', 'orbR2', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
+const FV = new WeakMap();
 const hazards = makePool(48, () => ({ x: 0, y: 0, r: 0, t: 0, max: 1, dmg: 0, edmg: 0 }));
 const boxes = makePool(4, () => ({ x: 0, y: 0, t: 0 }));
 POOLS.push(hazards, boxes);
@@ -2935,7 +2946,7 @@ function updateBomber(e, dt, dx, dy, d, sm, k5) {
   if (e.st === 0) {                                  // 다가온다
     const sp = e.spd * sm;
     e.vx += (dx * sp - e.vx) * k5; e.vy += (dy * sp - e.vy) * k5;
-    if (d < 160 && inView(e.x, e.y, 0)) { e.st = 3; e.timer = 0.9; }
+    if (d < 160 && inView(e.x, e.y, 0)) { e.st = 3; e.timer = BOMBER_FUSE; }
   } else {                                           // 멈춰 서서 부풀다가 터진다. 그 전에 잡으면 불발
     const kd = Math.exp(-8 * dt);
     e.vx *= kd; e.vy *= kd;
@@ -3252,21 +3263,77 @@ function finishBox() {
     for (let k = 0; k < ups.length && out.length < 4; k++) out.push({ kind: 'up', idx: ups[k], wt: 1 });
     if (out.length) {
       for (let i = 0; i < out.length; i++) { out[i].info = cardInfo(out[i]); out[i].wk = ''; out[i].lines = null; }
-      cards = out; cardHover = -1; G.boxCards = true; state = 'levelup'; stateT = 0;
+      cards = out; cardHover = -1; G.boxCards = true; banMode = false; state = 'levelup'; stateT = 0;
       return;
     }
   }
-  const amt = G.phase >= 1 ? 25 : 40;                // 회복 (강화할 것이 없을 때도)
+  const amt = 40;                                    // 회복 (강화할 것이 없을 때도). 강화 단계에서도 줄지 않는다
   G.hp = Math.min(G.maxHp, G.hp + amt);
   addText(G.hx, G.hy - 28, '+' + amt, '#6dffa8', 20);
   burst(G.hx, G.hy, '#6dffa8', 16, 200, 3, 0.5);
   SFX.heal();
 }
+function fv(st) {                                    // 피버 중에는 무기의 크기·범위 수치를 키운 사본을 쓴다
+  if (!(G.fever > 0) || !st) return st;
+  let o = FV.get(st);
+  if (!o) {
+    o = {};
+    for (const k in st) o[k] = st[k];
+    for (let i = 0; i < FEVER_KEYS.length; i++) { const k = FEVER_KEYS[i]; if (typeof o[k] === 'number') o[k] *= FEVER_SCALE; }
+    FV.set(st, o);
+  }
+  return o;
+}
+function orbRad(s, st, second) {                     // 궤도 반경 (피버 중에는 함께 커진다)
+  const base = second ? s.orb2 : s.orb;
+  return base ? base * (G.fever > 0 ? FEVER_SCALE : 1) : ((second ? st.orbit2 : st.orbit) || 0);
+}
+function bodyScale() {                               // 피버 중 몸집 배율: 시작과 끝에 부드럽게 커지고 줄어든다
+  if (!(G.fever > 0)) return 1;
+  return 1 + (FEVER_SCALE - 1) * clamp(Math.min((FEVER_T - G.fever) / 0.3, G.fever / 0.3), 0, 1);
+}
+function feverXp() { return G.fvXp || 1; }           // 황금 몬스터 한 마리의 경험치 (피버를 시작할 때 정한다)
+function toFmob(e) {
+  e.kind = 'fmob'; e.r = ENEMY.fmob.r; e.maxHp = e.hp = 1; e.dmg = 0; e.xp = 0; e.color = ENEMY.fmob.color;
+  e.st = 0; e.spd = ENEMY.fmob.spd; e.burnT = 0; e.stunT = 0; e.slowT = 0; e.var = 0;
+}
+function spawnFmob() {
+  if (enemies.n >= MAX_ENEMIES - ENEMY_RESERVE) return;
+  const a = Math.random() * TAU, r = rand(140, 560);
+  const e = spawnEnemy('fmob', clamp(G.hx + Math.cos(a) * r, 30, W - 30), clamp(G.hy + Math.sin(a) * r, 30, H - 30));
+  if (e) { toFmob(e); puff(e.x, e.y, 0, 0, '#ffe36b', 5, 0.3, 1); }
+}
+function updateFmob(e, dt) {                         // 느릿느릿 떠돈다
+  e.spin += dt * 0.8;
+  const k = 1 - Math.exp(-3 * dt);
+  e.vx += (Math.cos(e.spin) * e.spd - e.vx) * k; e.vy += (Math.sin(e.spin) * e.spd - e.vy) * k;
+}
+function feverBodyHit(e) {                           // 커진 몸통에 닿았는가
+  const segs = G.segs, rr = e.r + SEG_R * bodyScale();
+  for (let i = 0; i < segs.length; i++) { const dx = e.x - segs[i].x, dy = e.y - segs[i].y; if (dx * dx + dy * dy < rr * rr) return true; }
+  return false;
+}
 function startFever() {
   G.fever = FEVER_T; G.feverN++;
-  setBanner('FEVER! ' + FEVER_T + '초 무적', '#ffe36b');
+  G.hp = G.maxHp;                                    // 체력을 전부 채운다
+  const a = enemies.a;
+  for (let i = 0, n = enemies.n; i < n; i++) {       // 화면의 잡몹이 모두 황금 몬스터로 바뀐다
+    const e = a[i];
+    if (e.dead || e.r > 25 || e.kind === 'guard' || e.kind === 'fmob' || (e.kind === 'dasher' && e.st === 2)) continue;
+    toFmob(e);
+  }
+  let conv = 0;
+  for (let i = 0, n = enemies.n; i < n; i++) if (!a[i].dead && a[i].kind === 'fmob') conv++;
+  for (let k = 0; k < 36; k++) spawnFmob();          // 주변에 더 불러낸다
+  G.fvT = 0; G.fvV = 0;
+  // 경험치: 나올 황금 몬스터 수를 어림해 한 마리 몫을 정한다. 전부 쓸어 담으면 4~5레벨, 보통은 2~4레벨이 오른다
+  const rate = (1.6 + 0.052 * G.t) * (G.phase >= 3 ? 2 : 1) * (G.boss ? 0.5 : 1) + 6;
+  const expect = Math.max(40, (conv + 36 + rate * FEVER_T) * 0.75);
+  G.fvXp = Math.max(1, 4.5 * G.xpNeed / expect / ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1));
+  setBanner('FEVER! ' + FEVER_T + '초 동안 쓸어 담아라', '#ffe36b');
   G.flash = Math.max(G.flash, 0.5);
-  ring(G.hx, G.hy, 10, 220, 0.6, '#ffe36b', 6);
+  ring(G.hx, G.hy, 10, 260, 0.6, '#ffe36b', 6);
+  addText(G.hx, G.hy - 30, 'HP 전부 회복', '#6dffa8', 18);
   SFX.fuse();
 }
 function feverTouch(e) {                             // 피버 중에 닿은 적: 잡몹은 즉사, 큰 적은 큰 피해
@@ -3277,8 +3344,48 @@ function feverTouch(e) {                             // 피버 중에 닿은 적
 function stepFever(dt) {
   if (!(G.fever > 0)) return;
   G.fever -= dt;
+  G.fvT -= dt;
+  if (G.fvT <= 0) { G.fvT = 0.16; spawnFmob(); }      // 피버 내내 황금 몬스터가 계속 나온다
+  G.fvV -= dt;
+  if (G.fvV <= 0) { G.fvV = 0.25; vacuumGems(); }     // 떨어진 경험치는 알아서 빨려 온다
   if (Math.random() < dt * 40) puff(G.hx + rand(-10, 10), G.hy + rand(-10, 10), rand(-40, 40), rand(-40, 40), Math.random() < 0.5 ? '#ffe36b' : '#ffffff', 3, 0.4, 1);
-  if (G.fever <= 0) { G.fever = 0; G.inv = Math.max(G.inv, 1.2); setBanner('피버 종료', '#c8d6f5'); }
+  if (G.fever <= 0) {
+    G.fever = 0; G.inv = Math.max(G.inv, 1.2);
+    const a = enemies.a;
+    for (let i = 0, n = enemies.n; i < n; i++) {     // 남은 황금 몬스터는 사라진다
+      const e = a[i];
+      if (!e.dead && e.kind === 'fmob') { puff(e.x, e.y, 0, 0, '#ffe36b', 5, 0.3, 1); e.dead = true; }
+    }
+    setBanner('피버 종료', '#c8d6f5');
+  }
+}
+
+/* ---- 밴(봉인): 리롤권 2장으로, 카드에 나온 새 무기 한 종류를 그 판에서 다시 나오지 않게 한다. 판당 2종까지 (패시브는 봉인할 수 없다) ---- */
+const BAN_COST = 2, BAN_MAX = 2;
+const LBN = { x: 0, y: 0, w: 0, h: 0 };              // 레벨업 화면의 밴 버튼 자리
+let banMode = false;                                 // 봉인할 카드를 고르는 중인가
+function banKey(c) { return c.kind === 'new' ? 'w:' + c.w : ''; }
+function isBanned(k) { return G.bans.indexOf(k) >= 0; }
+function banName(k) { return WEAPONS[k.slice(2)].name; }
+function canBanNow() {
+  if (state !== 'levelup' || G.boxCards || G.reroll < BAN_COST || G.bans.length >= BAN_MAX) return false;
+  for (let i = 0; i < cards.length; i++) if (banKey(cards[i])) return true;
+  return false;
+}
+function toggleBan() {
+  if (banMode) { banMode = false; return; }
+  if (stateT < CARD_LOCK || !canBanNow()) return;
+  banMode = true; cardHover = -1;
+  SFX.pop();
+}
+function banCard(i) {
+  const c = cards[i], k = c ? banKey(c) : '';
+  if (!banMode || !k || !canBanNow()) return false;
+  G.reroll -= BAN_COST; G.bans.push(k); G.banN++;
+  banMode = false;
+  cards = rollCards(); cardHover = -1; stateT = 0.12;   // 봉인한 뒤 카드를 새로 뽑아 준다
+  SFX.pop();
+  return true;
 }
 
 /* ---- 리롤권: 엘리트 1장, 보스 2장. 최대 3장, 넘치면 점수 ---- */
@@ -3289,6 +3396,7 @@ function addReroll(n) {
 function rerollCards() {
   if (state !== 'levelup' || stateT < CARD_LOCK || G.reroll <= 0 || G.boxCards) return false;
   G.reroll--; G.rerollUsed++;
+  banMode = false;
   cards = rollCards(); cardHover = -1; stateT = 0.12;
   SFX.pop();
   return true;
@@ -3297,9 +3405,15 @@ function rerollCards() {
 /* ---- 그리기 ---- */
 function drawEnemyNew(e, fl) {
   const r = e.r;
+  if (e.kind === 'fmob') {                           // 황금 몬스터: 도는 별
+    at(e.x, e.y);
+    ctx.lineJoin = 'round'; ctx.lineWidth = 2; ctx.strokeStyle = fl ? '#ffffff' : '#fff4c2'; ctx.fillStyle = fl ? '#ffffff' : '#ffd24a';
+    polyPath(ctx, 5, r * 1.2, e.t * 2, r * 0.56); ctx.fill(); ctx.stroke();
+    return;
+  }
   if (e.kind === 'bomber') {
     if (e.st === 3) {                                // 터질 범위 예고
-      const f = clamp(1 - e.timer / 0.9, 0, 1);
+      const f = clamp(1 - e.timer / BOMBER_FUSE, 0, 1);
       worldT();
       ctx.beginPath(); ctx.arc(e.x, e.y, BOMBER_R, 0, TAU);
       ctx.fillStyle = 'rgba(255,120,50,' + (0.08 + 0.16 * f) + ')'; ctx.fill();
@@ -3578,22 +3692,150 @@ function drawRoulette() {
     glowText(names[ro.pick] + '!', cssW / 2, y0 + ch + 44 * s, cols[ro.pick], 14 * s);
   }
 }
-function drawRerollBtn() {
-  LR.w = 0;
-  if (G.boxCards) return;
-  const s = uiS, narrow = cssW < 560;
-  const bw = (narrow ? 84 : 150) * s, bh = 32 * s, x = cssW - 12 * s - bw, y = (narrow ? 44 : 28) * s;
-  LR.x = x; LR.y = y; LR.w = bw; LR.h = bh;
-  ctx.globalAlpha = G.reroll > 0 ? 1 : 0.4;
-  rrPath(ctx, x, y, bw, bh, 9 * s);
-  ctx.fillStyle = 'rgba(10,14,32,0.92)'; ctx.fill();
-  ctx.lineWidth = 1.5; ctx.strokeStyle = '#8fd0ff'; ctx.stroke();
+function barBtn(r, on, col, main, sub, active) {
+  const s = uiS;
+  ctx.globalAlpha = on ? 1 : 0.38;
+  rrPath(ctx, r.x, r.y, r.w, r.h, 10 * s);
+  ctx.fillStyle = active ? 'rgba(70,16,28,0.96)' : 'rgba(12,17,38,0.95)'; ctx.fill();
+  ctx.lineWidth = active ? 3 : 2; ctx.strokeStyle = col; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const label = narrow ? '리롤 ×' + G.reroll : '리롤 ×' + G.reroll + ' (R)';
-  fitFont(label, bw - 12 * s, 13.5, 800);
-  ctx.fillStyle = '#8fd0ff';
-  ctx.fillText(label, x + bw / 2, y + bh / 2);
+  fitFont(main, r.w - 16 * s, 15.5, 900);
+  ctx.fillStyle = '#ffffff'; ctx.fillText(main, r.x + r.w / 2, r.y + r.h * 0.36);
+  fitFont(sub, r.w - 14 * s, 10.5, 600);
+  ctx.fillStyle = col; ctx.fillText(sub, r.x + r.w / 2, r.y + r.h * 0.74);
   ctx.globalAlpha = 1;
+}
+function drawCardBar() {                             // 카드 바로 아래의 큰 버튼 두 개: 리롤, 밴
+  LR.w = 0; LBN.w = 0;
+  if (G.boxCards || !cards.length) return;
+  const s = uiS, R = cardRects(), last = R[R.length - 1], narrow = cssW < 560;
+  if (banMode) {                                     // 밴 고르는 중: 봉인할 수 있는 카드에 붉은 테, 나머지는 어둡게
+    for (let i = 0; i < cards.length; i++) {
+      const r = R[i];
+      rrPath(ctx, r.x, r.y, r.w, r.h, 14 * s);
+      if (banKey(cards[i])) {
+        ctx.lineWidth = 3.5; ctx.strokeStyle = '#ff4d6a'; ctx.stroke();
+        const bw = 64 * s, bh = 22 * s, bx = r.x + r.w - bw - 8 * s, by = r.y + 8 * s;
+        rrPath(ctx, bx, by, bw, bh, 6 * s);
+        ctx.fillStyle = '#ff4d6a'; ctx.fill();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = F(12, 900); ctx.fillStyle = '#ffffff';
+        ctx.fillText('봉인', bx + bw / 2, by + bh / 2 + 1);
+      } else { ctx.fillStyle = 'rgba(3,5,14,0.68)'; ctx.fill(); }
+    }
+  }
+  const gap = 12 * s, bw = Math.min(230 * s, (cssW - 24 - gap) / 2), bh = 46 * s, x0 = cssW / 2 - (bw * 2 + gap) / 2, y = last.y + last.h + 14 * s;
+  LR.x = x0; LR.y = y; LR.w = bw; LR.h = bh;
+  LBN.x = x0 + bw + gap; LBN.y = y; LBN.w = bw; LBN.h = bh;
+  const key = function (k) { return narrow ? '' : ' (' + k + ')'; };
+  barBtn(LR, G.reroll > 0, '#8fd0ff', '리롤' + key('R') + '  ×' + G.reroll, '카드를 전부 다시 뽑는다', false);
+  if (banMode) barBtn(LBN, true, '#ff7a8f', '밴 취소' + key('B'), '봉인할 카드를 누르세요', true);
+  else barBtn(LBN, canBanNow(), '#ff7a8f', '밴' + key('B') + '  ' + G.bans.length + '/' + BAN_MAX, '리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인', false);
+  if (G.bans.length) {
+    const names = [];
+    for (let i = 0; i < G.bans.length; i++) names.push(banName(G.bans[i]));
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitFont('봉인한 것: ' + names.join(', '), cssW - 24, 11.5, 600);
+    ctx.fillStyle = 'rgba(255,150,165,0.9)';
+    ctx.fillText('봉인한 것: ' + names.join(', '), cssW / 2, y + bh + 13 * s);
+  }
+}
+
+/* ---- 일시정지 화면의 안내서: 초월·융합 조합표와 강화 단계 ---- */
+let guideOpen = false, guidePage = 0, guidePages = 1;
+const PGB = { x: 0, y: 0, w: 0, h: 0 }, GBP = { x: 0, y: 0, w: 0, h: 0 }, GBN = { x: 0, y: 0, w: 0, h: 0 }, GBC = { x: 0, y: 0, w: 0, h: 0 };
+const GUIDE_SHORT = { sting: '침', flame: '화염', bolt: '번개', laser: '레이저', shield: '방패', bomb: '폭탄' };
+let GUIDE_ROWS = null;
+function guideRows() {                               // 조합표는 무기 정의에서 그대로 만든다 (수치가 바뀌면 함께 바뀐다)
+  if (GUIDE_ROWS) return GUIDE_ROWS;
+  const tr = [], fu = [];
+  for (let i = 0; i < WKEYS.length; i++) for (let j = i; j < WKEYS.length; j++) {
+    const key = recipeOf(WKEYS[i], WKEYS[j]), w = WEAPONS[key];
+    if (!w) continue;
+    (i === j ? tr : fu).push({ a: WKEYS[i], b: WKEYS[j], key: key, name: w.name, color: w.color, role: ROLE[key] || '', info: w.info(),
+      mat: i === j ? GUIDE_SHORT[WKEYS[i]] + ' 둘' : GUIDE_SHORT[WKEYS[i]] + ' + ' + GUIDE_SHORT[WKEYS[j]] });
+  }
+  GUIDE_ROWS = { tr: tr, fu: fu };
+  return GUIDE_ROWS;
+}
+function guideLines() {                              // 강화 단계와 그 밖의 규칙
+  const names = ['평소', '1차 강화', '2차 강화', '지옥'], el = [60, 45, 35, 20], out = [];
+  for (let i = 0; i < 4; i++) {
+    const p = PH[i], t = i === 0 ? '0:00' : fmtTime(PHASE_T[i - 1]);
+    out.push({ h: names[i] + '  ' + t + '부터', t: '적 체력 ' + p.hp + '배 · 피해 ' + p.dmg + '배 · 경험치 ' + p.xp + '배 · 처치 ' + p.pts + '점 · 엘리트 ' + el[i] + '초마다' + (i === 3 ? ' · 1분마다 체력 +20%, 피해 +8%' : '') });
+  }
+  out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + Math.round(FIRST_FUSE.sureAt / 60) + '분부터 나온다' });
+  out.push({ h: '보스', t: '4분 30초에 처음, 그 뒤 2분 30초마다. 네 종류가 무작위로 나온다' });
+  out.push({ h: '회복', t: '9분 30초부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 상자, 폭격 대피, 피버로 회복한다' });
+  out.push({ h: '리롤과 밴', t: '리롤권은 엘리트 1장, 보스 2장. 밴은 리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인(판당 ' + BAN_MAX + '종)' });
+  out.push({ h: '숨겨진 조합', t: '???' });
+  return out;
+}
+function guideMove(d) { guidePage = clamp(guidePage + d, 0, guidePages - 1); SFX.pop(); }
+function guideTap(x, y) {
+  if (hit(GBC, x, y)) { guideOpen = false; return; }
+  if (hit(GBP, x, y)) { guideMove(-1); return; }
+  if (hit(GBN, x, y)) guideMove(1);
+}
+function drawGuide() {
+  const s = uiS, G_ = guideRows(), wide = cssW >= 760;
+  const pw = Math.min(cssW - 16, 960 * s), px = (cssW - pw) / 2, py = 8 * s, ph = cssH - 16 * s;
+  ctx.fillStyle = 'rgba(3,5,14,0.88)'; ctx.fillRect(0, 0, cssW, cssH);
+  rrPath(ctx, px, py, pw, ph, 14 * s);
+  ctx.fillStyle = 'rgba(10,14,32,0.98)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#7dffe0'; ctx.stroke();
+  const top = py + 54 * s, bot = py + ph - 54 * s, rowH = (wide ? 30 : 46) * s, per = Math.max(3, Math.floor((bot - top) / rowH));
+  const pages = [];                                  // 화면 높이에 맞춰 쪽을 나눈다
+  const secs = [['초월 (같은 무기 둘)', G_.tr], ['융합 (다른 무기 둘)', G_.fu]];
+  for (let k = 0; k < secs.length; k++) for (let i = 0; i < secs[k][1].length; i += per) pages.push({ title: secs[k][0], rows: secs[k][1].slice(i, i + per) });
+  pages.push({ title: '강화 단계와 규칙', lines: guideLines() });
+  guidePages = pages.length; guidePage = clamp(guidePage, 0, guidePages - 1);
+  const pg = pages[guidePage];
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  fitFont(pg.title, pw * 0.6, 20, 900);
+  ctx.fillStyle = '#ffe36b'; ctx.fillText(pg.title, px + 18 * s, py + 28 * s);
+  ctx.textAlign = 'right'; ctx.font = F(13, 700); ctx.fillStyle = 'rgba(200,220,255,0.85)';
+  ctx.fillText((guidePage + 1) + ' / ' + guidePages, px + pw - 18 * s, py + 28 * s);
+  const ix = px + 14 * s, iw = pw - 28 * s;
+  if (pg.rows) {
+    for (let i = 0; i < pg.rows.length; i++) {
+      const r = pg.rows[i], y = top + i * rowH, cy = y + rowH / 2;
+      if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(ix, y, iw, rowH); }
+      const ir = 9 * s, y1 = wide ? cy : y + rowH * 0.3;
+      ctx.save(); ctx.translate(ix + 14 * s, y1); drawWeaponShape(ctx, r.a, ir, 1, false); ctx.restore();
+      ctx.save(); ctx.translate(ix + 38 * s, y1); drawWeaponShape(ctx, r.b, ir, 1, false); ctx.restore();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      let x = ix + 56 * s;
+      fitFont(r.mat, 96 * s, 12.5, 600); ctx.fillStyle = 'rgba(200,220,255,0.9)'; ctx.fillText(r.mat, x, y1); x += 100 * s;
+      fitFont(r.name, 108 * s, 14, 900); ctx.fillStyle = r.color; ctx.fillText(r.name, x, y1); x += 112 * s;
+      if (wide) {
+        fitFont(r.role, 118 * s, 11.5, 600); ctx.fillStyle = 'rgba(255,227,107,0.85)'; ctx.fillText(r.role, x, y1); x += 124 * s;
+        fitFont(r.info, ix + iw - x - 6 * s, 12.5, 500); ctx.fillStyle = '#e8eeff'; ctx.fillText(r.info, x, y1);
+      } else {
+        fitFont(r.role, ix + iw - x - 6 * s, 11, 600); ctx.fillStyle = 'rgba(255,227,107,0.85)'; ctx.fillText(r.role, x, y1);
+        fitFont(r.info, iw - 20 * s, 11.5, 500); ctx.fillStyle = '#e8eeff'; ctx.fillText(r.info, ix + 10 * s, y + rowH * 0.74);
+      }
+    }
+  } else {
+    const lh = Math.min(38 * s, (bot - top) / pg.lines.length);
+    for (let i = 0; i < pg.lines.length; i++) {
+      const L = pg.lines[i], y = top + i * lh;
+      if (i % 2 === 0) { ctx.fillStyle = 'rgba(255,255,255,0.035)'; ctx.fillRect(ix, y, iw, lh); }
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      if (wide) {
+        fitFont(L.h, 150 * s, 13.5, 900); ctx.fillStyle = i < 4 ? '#ff9db0' : '#7dffe0'; ctx.fillText(L.h, ix + 10 * s, y + lh / 2);
+        fitFont(L.t, iw - 176 * s, 12.5, 500); ctx.fillStyle = '#e8eeff'; ctx.fillText(L.t, ix + 166 * s, y + lh / 2);
+      } else {
+        fitFont(L.h, iw - 20 * s, 12.5, 900); ctx.fillStyle = i < 4 ? '#ff9db0' : '#7dffe0'; ctx.fillText(L.h, ix + 10 * s, y + lh * 0.3);
+        fitFont(L.t, iw - 20 * s, 11, 500); ctx.fillStyle = '#e8eeff'; ctx.fillText(L.t, ix + 10 * s, y + lh * 0.72);
+      }
+    }
+  }
+  const narrow = cssW < 560, bw = Math.min(150 * s, (pw - 28 * s - 20 * s) / 3), bh = 36 * s, by = py + ph - 46 * s, bx = cssW / 2 - (bw * 3 + 20 * s) / 2;
+  GBP.x = bx; GBN.x = bx + bw + 10 * s; GBC.x = bx + (bw + 10 * s) * 2;
+  GBP.y = GBN.y = GBC.y = by; GBP.w = GBN.w = GBC.w = bw; GBP.h = GBN.h = GBC.h = bh;
+  ctx.globalAlpha = guidePage > 0 ? 1 : 0.35; drawBtn(GBP, narrow ? '◀ 이전' : '◀ 이전 (←)', '#8fd0ff');
+  ctx.globalAlpha = guidePage < guidePages - 1 ? 1 : 0.35; drawBtn(GBN, narrow ? '다음 ▶' : '다음 (→) ▶', '#8fd0ff');
+  ctx.globalAlpha = 1; drawBtn(GBC, narrow ? '닫기' : '닫기 (G)', '#ffe36b');
 }
 
 /* ====================================================================
@@ -4111,7 +4353,7 @@ function logRun(end, beacon) {                         // 한 판의 기록. end
   logSend('runs', { rid: G.rid, mode: G.mode, end: end, t: Math.round(G.t * 10) / 10, score: calcScore(end === 'clear'), lv: G.level, kills: G.kills, len: segs.length,
     boss: G.bossKills, ph: G.phase, fus: G.fusions, fz: fz.join(','), ft: G.fuseLog.join(','), segs: base.join(','), pas: pas.join(','),
     hits: 'b' + h.b + ',c' + h.c + ',e' + h.e + ',s' + h.s + ',w' + h.w + ',z' + h.z + ',x' + h.x + ',l' + h.l + ',o' + h.o + ',m' + h.m + ',k' + h.k + ',f' + h.f, by: G.lastHit || '',
-    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
+    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
 }
 
 function lbTick() {                                    // 랭킹을 보고 있는 동안 20초마다 새로 고침
@@ -4757,7 +4999,7 @@ function drawEnemyBody(e) {
         ctx.beginPath(); ctx.arc(r * 1.55, 0, 1.5 + (0.5 - e.timer) * 9, 0, TAU); ctx.fill();
       }
       break;
-    case 'bomber': case 'blink': case 'giant': drawEnemyNew(e, fl); break;
+    case 'bomber': case 'blink': case 'giant': case 'fmob': drawEnemyNew(e, fl); break;
     case 'guard': drawGuard(e, fl); break;
     case 'elite':
       if (e.var > 0) { drawEliteVar(e, fl); break; }
@@ -4819,7 +5061,7 @@ function drawSeg(s) {
   drawGlow(s.x, s.y, SEG_R * (2.1 + (w.fused ? 5 : s.lv) * 0.22) * fz, col, Math.min(1, 0.45 + 0.4 * gl));
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  atRot(s.x, s.y, s.ang, sc);
+  atRot(s.x, s.y, s.ang, sc * bodyScale());
   drawWeaponShape(ctx, s.type, SEG_R, s.lv, gl > 0.55);
 }
 
@@ -4830,7 +5072,7 @@ function drawHead() {
   drawGlow(G.hx, G.hy, HEAD_R * 3, '#35ffb0', blink ? 0.25 : 0.75);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = blink ? 0.3 : 1;                // 피격 후 무적 동안 깜빡임
-  atRot(G.hx, G.hy, G.ha, 1);
+  atRot(G.hx, G.hy, G.ha, bodyScale());
   const tp = G.tongueT % 1.4;
   if (tp < 0.28) {                                  // 날름거리는 혀
     const l = HEAD_R * 1.2 + Math.sin(tp / 0.28 * Math.PI) * 9;
@@ -4854,7 +5096,7 @@ function drawHead() {
 function drawSnake() {
   if (G.headGone) return;
   const segs = G.segs, n = segs.length;
-  const tailD = n > 0 ? HEAD_GAP + (n - 1) * SEG_GAP + 17 : 16;
+  const bs = bodyScale(), tailD = (n > 0 ? HEAD_GAP + (n - 1) * SEG_GAP + 17 : 16) * bs;   // 피버 중에는 몸집이 커진다
   worldT();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -4863,10 +5105,10 @@ function drawSnake() {
   const pe = trailAt(tailD);
   ctx.lineTo(pe.x, pe.y);
   ctx.globalCompositeOperation = 'lighter';
-  ctx.strokeStyle = 'rgba(40,255,180,0.10)'; ctx.lineWidth = 28; ctx.stroke();
+  ctx.strokeStyle = 'rgba(40,255,180,0.10)'; ctx.lineWidth = 28 * bs; ctx.stroke();
   ctx.globalCompositeOperation = 'source-over';
-  ctx.strokeStyle = '#27e6a8'; ctx.lineWidth = 15; ctx.stroke();
-  ctx.strokeStyle = '#071a1c'; ctx.lineWidth = 11; ctx.stroke();
+  ctx.strokeStyle = '#27e6a8'; ctx.lineWidth = 15 * bs; ctx.stroke();
+  ctx.strokeStyle = '#071a1c'; ctx.lineWidth = 11 * bs; ctx.stroke();
   for (let i = n - 1; i >= 0; i--) drawSeg(segs[i]);
   drawHead();
 }
@@ -4899,12 +5141,12 @@ function drawOrbs() {
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i], st = segSt(s);
     if (!st.orbit) continue;
-    const R = s.orb || st.orbit;
+    const R = orbRad(s, st, false);
     switch (s.type) {
       case 'shield': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#3de8ff', '#eaffff', 1); break;
       case 'bastion':
         drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#3de8ff', '#eaffff', 1);
-        drawOrbSet(st.orbs, s.orb2 || st.orbit2, st.orbR2, -s.orbA * 0.7 + 0.4, '#7df3ff', '#ffffff', -1);
+        drawOrbSet(st.orbs, orbRad(s, st, true), st.orbR2, -s.orbA * 0.7 + 0.4, '#7df3ff', '#ffffff', -1);
         break;
       case 'turret': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#8dffb0', '#f2fff0', 1); break;
       case 'sunring': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#ff8a2e', '#fff1d0', 1); break;
@@ -5348,19 +5590,19 @@ function drawHUD() {
 }
 
 function cardRects() {
-  const s = uiS, n = cards.length, out = [];
+  const s = uiS, n = cards.length, out = [], bar = G.boxCards ? 0 : 60 * s;     // bar: 카드 아래 리롤·밴 버튼이 들어갈 높이
   const vertical = cssW < 640 || cssW < cssH * 0.95;
   if (!vertical) {
     const gap = 18 * s;
     const cw = Math.min(250 * s, (cssW - 40 - gap * (n - 1)) / n);
-    const ch = Math.min(300 * s, cssH - 170 * s);
+    const ch = Math.min(300 * s, cssH - 170 * s - bar);
     const tw = cw * n + gap * (n - 1), x0 = (cssW - tw) / 2;
-    const y0 = Math.max(112 * s, (cssH - ch) / 2 + 26 * s);
+    const y0 = Math.max(112 * s, (cssH - ch - bar) / 2 + 26 * s);
     for (let i = 0; i < n; i++) out.push({ x: x0 + i * (cw + gap), y: y0, w: cw, h: ch, v: false });
   } else {
     const gap = 10 * s, top = 100 * s;
     const cw = Math.min(cssW - 24, 470 * s);
-    const ch = Math.max(70, Math.min(150 * s, (cssH - top - 20 * s - gap * (n - 1)) / n));
+    const ch = Math.max(70, Math.min(150 * s, (cssH - top - 20 * s - bar - gap * (n - 1)) / n));
     const x0 = (cssW - cw) / 2;
     for (let i = 0; i < n; i++) out.push({ x: x0, y: top + i * (ch + gap), w: cw, h: ch, v: true });
   }
@@ -5426,6 +5668,7 @@ function drawCards() {
   let hint = 'Lv.' + G.level + ' 달성! 카드 한 장을 고르세요 (클릭, 터치, 숫자키 1 2 3)';
   if (ctx.measureText(hint).width > cssW - 16) hint = 'Lv.' + G.level + ' 달성! 카드를 고르세요';   // 좁은 화면용
   if (G.boxCards) hint = '강화하거나 합칠 마디를 고르세요';
+  if (banMode) hint = '봉인할 무기 카드를 고르세요 (새 무기 카드만 봉인할 수 있습니다)';
   ctx.fillText(hint, cssW / 2, 76 * s);
   const R = cardRects();
   for (let i = 0; i < cards.length; i++) {
@@ -5503,7 +5746,7 @@ function drawCards() {
     }
     ctx.globalAlpha = 1;
   }
-  drawRerollBtn();
+  drawCardBar();
 }
 
 /* 타이틀 화면의 이벤트 안내. 마감까지 남은 시간을 실시간으로 보여 주고, 집계일(12/7)이 지나면 저절로 사라진다.
@@ -5701,7 +5944,7 @@ function drawTitle() {
   TR.board = { x: bx, y: y, w: bw, h: bh };
   TR.notes = { x: bx + bw + bgap, y: y, w: bw2, h: bh };
   drawBtn(TR.board, '랭킹 보기 (L)', '#ffe36b');
-  drawBtn(TR.notes, '패치 노트 v' + GAME_VERSION + ' (N)', '#7dffe0');
+  drawBtn(TR.notes, '패치 노트 v' + SHOW_VERSION + ' (N)', '#7dffe0');
 
   const rb = myRankBest();
   if (rb > 0) {
@@ -5855,6 +6098,10 @@ function drawPause() {
   ctx.fillText('M 키: 소리 ' + (muted ? '켜기' : '끄기') + '     T 키: 타이틀로 나가기', cx, cy + 48 * s);
   ctx.fillStyle = 'rgba(255,227,107,0.85)';
   ctx.fillText('최대 레벨(Lv.' + FUSE_LV + ') 마디 둘 → 다른 무기는 융합, 같은 무기는 초월 (레벨업 카드로 등장)', cx, cy + 74 * s);
+  const bw = Math.min(300 * s, cssW - 40), bh = 40 * s;      // 안내서 버튼
+  PGB.x = cx - bw / 2; PGB.y = cy + 96 * s; PGB.w = bw; PGB.h = bh;
+  drawBtn(PGB, cssW < 560 ? '조합표·강화 단계 보기' : '조합표·강화 단계 보기 (G)', '#7dffe0');
+  if (guideOpen) drawGuide();
 }
 
 function drawPointer(wx, wy, color, size) {
@@ -6037,8 +6284,14 @@ window.addEventListener('keydown', function (e) {
   }
 
   if (state === 'play') {
+    if (paused && guideOpen) {                             // 안내서가 열려 있으면 그 안에서만 움직인다
+      if (code === 'KeyG' || code === 'Escape') guideOpen = false;
+      else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'ArrowUp') guideMove(-1);
+      else if (code === 'ArrowRight' || code === 'KeyD' || code === 'ArrowDown' || code === 'Space') guideMove(1);
+      return;
+    }
     if (code === 'KeyP' || code === 'Escape') { setPaused(!paused); return; }
-    if (paused) { if (code === 'KeyT') goTitle(); return; }
+    if (paused) { if (code === 'KeyT') goTitle(); else if (code === 'KeyG') { guideOpen = true; guidePage = 0; } return; }
     if (DIR_KEYS[code]) useKeys();
     return;
   }
@@ -6046,16 +6299,18 @@ window.addEventListener('keydown', function (e) {
   if (state === 'roulette') { if (stateT > 0.5) finishBox(); return; }
   if (state === 'levelup') {
     if (code === 'KeyR') { rerollCards(); return; }
+    if (code === 'KeyB') { toggleBan(); return; }
+    if (code === 'Escape' && banMode) { banMode = false; return; }
     let pick = -1;
     if (code === 'Digit1' || code === 'Numpad1') pick = 0;
     else if (code === 'Digit2' || code === 'Numpad2') pick = 1;
     else if (code === 'Digit3' || code === 'Numpad3') pick = 2;
-    if (pick >= 0) { pickCard(pick); return; }
+    if (pick >= 0) { if (banMode) banCard(pick); else pickCard(pick); return; }
     const n = cards.length;
     if (n > 0 && stateT >= CARD_LOCK) {
       if (code === 'ArrowLeft' || code === 'ArrowUp') cardHover = cardHover <= 0 ? n - 1 : cardHover - 1;
       else if (code === 'ArrowRight' || code === 'ArrowDown') cardHover = (cardHover + 1) % n;
-      else if ((code === 'Enter' || code === 'NumpadEnter' || code === 'Space') && cardHover >= 0) pickCard(cardHover);
+      else if ((code === 'Enter' || code === 'NumpadEnter' || code === 'Space') && cardHover >= 0) { if (banMode) banCard(cardHover); else pickCard(cardHover); }
     }
     return;
   }
@@ -6096,7 +6351,11 @@ canvas.addEventListener('pointerdown', function (e) {
     return;
   }
   if (state === 'play') {
-    if (paused) { setPaused(false); return; }
+    if (paused) {
+      if (guideOpen) { guideTap(p.x, p.y); return; }
+      if (PGB.w > 0 && hit(PGB, p.x, p.y)) { guideOpen = true; guidePage = 0; return; }
+      setPaused(false); return;
+    }
     const b = pauseBtnRect();
     if (p.x >= b.x - 6 && p.x <= b.x + b.w + 6 && p.y >= b.y - 6 && p.y <= b.y + b.h + 6) { setPaused(true); return; }
     if (touch) {
@@ -6109,8 +6368,9 @@ canvas.addEventListener('pointerdown', function (e) {
   if (state === 'roulette') { if (stateT > 0.5) finishBox(); return; }
   if (state === 'levelup') {
     if (LR.w > 0 && hit(LR, p.x, p.y)) { rerollCards(); return; }
+    if (LBN.w > 0 && hit(LBN, p.x, p.y)) { toggleBan(); return; }
     const i = cardAt(p.x, p.y);
-    if (i >= 0) pickCard(i);
+    if (i >= 0) { if (banMode) banCard(i); else pickCard(i); }
     return;
   }
   if ((state === 'over' || state === 'clear') && stateT > 0.9) {

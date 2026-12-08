@@ -142,6 +142,7 @@
         <li><span class="tag t-foe">강화</span><div><b>융단 폭격.</b> 안전 지대가 처음의 약 3분의 1까지 줄어듭니다. 끝으로 갈수록 빨리 줄어들어서, 폭격 순간에 맞춰 점선 안에 들어가 있어야 합니다. 성공했을 때 상자가 나올 확률은 <span class="num"><span class="was">25%</span> → <span class="now">35%</span></span>로 올렸습니다.</div></li>
         <li><span class="tag t-chg">개편</span><div><b>피버.</b> 시간을 <span class="num"><span class="was">7.5초</span> → <span class="now">12초</span></span>로 늘리고, 시작할 때 체력을 전부 채웁니다. 화면의 잡몹이 모두 황금 몬스터로 바뀌고 피버 내내 계속 나옵니다. 황금 몬스터는 한 대만 맞아도 죽고 경험치를 많이 줍니다. 몸집과 모든 무기의 크기·범위가 1.6배로 커지고, 머리뿐 아니라 몸통에 닿은 적도 터집니다. 경험치는 알아서 빨려 오고, 레벨업 화면은 피버가 끝난 뒤에 몰아서 열립니다.</div></li>
         <li><span class="tag t-down">완화</span><div><b>후반 회복량.</b> 상자에서 나오는 회복이 강화 단계에서도 줄지 않습니다(<span class="num"><span class="was">25</span> → <span class="now">40</span></span>). 엘리트가 떨구는 회복은 12분 30초부터 <span class="num"><span class="was">20</span> → <span class="now">30</span></span>입니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>게임 중 안내서.</b> 일시정지(P 또는 Esc) 화면에서 G 키나 버튼을 누르면 초월·융합 조합표와 강화 단계를 볼 수 있습니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>밴(봉인).</b> 레벨업 화면에서 리롤권 2장을 쓰면, 카드에 나온 새 무기 한 종류를 그 판에서 다시 나오지 않게 할 수 있습니다. 한 판에 두 종류까지 봉인할 수 있고, 봉인하면 카드를 새로 뽑아 줍니다. 패시브는 봉인할 수 없습니다.</div></li>
         <li><span class="tag t-chg">변경</span><div><b>리롤·밴 버튼.</b> 화면 오른쪽 위에 작게 있던 리롤 버튼을 카드 바로 아래의 큰 버튼으로 옮기고, 그 옆에 밴 버튼을 뒀습니다. 키보드는 R(리롤)과 B(밴)입니다.</div></li>
         <li><span class="tag t-down">완화</span><div><b>자폭형.</b> 멈춰 선 뒤 터지기까지의 시간을 <span class="num"><span class="was">0.9초</span> → <span class="now">1.15초</span></span>로 늘렸습니다.</div></li>
@@ -257,15 +258,16 @@
       </ul>
 
       <h4>초월 6종 (같은 무기 둘)</h4>
+      <p class="sum">아래 조합 표의 이름과 수치는 처음 나왔을 때가 아니라 최신 버전(v1.6) 기준입니다.</p>
       <div class="scroll"><table>
         <thead><tr><th scope="col">재료</th><th scope="col">이름</th><th scope="col">효과</th></tr></thead>
         <tbody>
-          <tr><td class="mat"><span class="w w-sting">침</span> 둘</td><th scope="row">기관침</th><td>독침을 2발씩 아주 빠르게 연사. 피해 26, 2마리 관통</td></tr>
-          <tr><td class="mat"><span class="w w-flame">화염 오라</span> 둘</td><th scope="row">지옥불</th><td>머리를 중심으로 반경 215의 불 영역. 초당 피해 170</td></tr>
-          <tr><td class="mat"><span class="w w-bolt">번개</span> 둘</td><th scope="row">뇌우</th><td>18마리까지 이어지는 번개. 피해 26</td></tr>
-          <tr><td class="mat"><span class="w w-laser">레이저</span> 둘</td><th scope="row">십자 광선</th><td>앞뒤좌우 네 방향 광선. 길이 420, 피해 70</td></tr>
-          <tr><td class="mat"><span class="w w-shield">방패</span> 둘</td><th scope="row">이중 궤도</th><td>머리 주위를 두 겹으로 도는 구체 8개. 피해 55, 적 탄환 방어</td></tr>
-          <tr><td class="mat"><span class="w w-bomb">폭탄 꼬리</span> 둘</td><th scope="row">대형 탄두</th><td>폭발 반경 250, 피해 450. 보스와 엘리트에게 3배</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> 둘</td><th scope="row">기관침</th><td>2발씩 초고속 연사, 피해 26, 2마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염 오라</span> 둘</td><th scope="row">지옥불</th><td>반경 215, 초당 피해 170</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> 둘</td><th scope="row">뇌우</th><td>18마리 연쇄, 피해 62, 빠른 주기</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> 둘</td><th scope="row">십자 광선</th><td>4방향, 길이 420, 피해 95</td></tr>
+          <tr><td class="mat"><span class="w w-shield">방패</span> 둘</td><th scope="row">이중 궤도</th><td>구체 8개(두 겹), 피해 55</td></tr>
+          <tr><td class="mat"><span class="w w-bomb">폭탄 꼬리</span> 둘</td><th scope="row">대형 탄두</th><td>폭발 반경 250, 피해 660 (보스·엘리트 3배)</td></tr>
         </tbody>
       </table></div>
 
@@ -273,21 +275,21 @@
       <div class="scroll"><table>
         <thead><tr><th scope="col">재료</th><th scope="col">이름</th><th scope="col">효과</th></tr></thead>
         <tbody>
-          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-flame">화염</span></td><th scope="row">용의 숨결</th><td>가까운 적 쪽으로 부채꼴 화염. 사거리 280, 초당 피해 160</td></tr>
-          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bolt">번개</span></td><th scope="row">뇌전침</th><td>독침 2발(피해 34). 맞은 적에서 번개가 6마리까지 번짐(피해 24)</td></tr>
-          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-laser">레이저</span></td><th scope="row">레일건</th><td>보스와 엘리트를 먼저 겨누는 관통 광선. 길이 780, 피해 170</td></tr>
-          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-shield">방패</span></td><th scope="row">수호 포탑</th><td>구체 4개(피해 40)가 탄환을 막으면서 독침을 연사(피해 30)</td></tr>
-          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">벌떼 미사일</th><td>유도 미사일 3발. 피해 60, 보스와 엘리트에게 3배</td></tr>
-          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bolt">번개</span></td><th scope="row">플라스마 폭풍</th><td>반경 175, 초당 피해 80. 범위 안의 적은 45% 느려지고 번개가 8마리까지 번짐</td></tr>
-          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-laser">레이저</span></td><th scope="row">화염 장벽</th><td>양옆 광선(피해 55)이 지나간 자리에 불길이 2.6초 남음(초당 60)</td></tr>
-          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-shield">방패</span></td><th scope="row">태양 고리</th><td>큰 궤도를 도는 불덩이 5개(피해 50)가 탄환을 막고, 고리 안은 초당 80</td></tr>
-          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">네이팜</th><td>피해 130(보스와 엘리트 3배). 터진 자리에 불바다(초당 48)가 남음. 공격 속도 0~2레벨은 1개, 3~4레벨은 2개, 5레벨은 3개까지 유지</td></tr>
-          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-laser">레이저</span></td><th scope="row">회전 방전포</th><td>마디를 중심으로 도는 양방향 광선. 길이 300, 피해 30, 맞은 적에서 번개</td></tr>
-          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-shield">방패</span></td><th scope="row">피뢰 방패</th><td>구체 4개(피해 40). 탄환을 막거나 적을 벨 때마다 번개가 6마리까지(피해 30)</td></tr>
-          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">EMP 폭탄</th><td>반경 150, 피해 110(보스와 엘리트 3배). 범위 안 적 탄환을 지우고 적을 1.5초 기절(엘리트와 보스는 더 짧게)</td></tr>
-          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-shield">방패</span></td><th scope="row">광선 결계</th><td>구체 셋을 잇는 광선 삼각형이 회전. 닿는 적 피해 40, 닿는 탄환 소멸</td></tr>
-          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">궤도 포격</th><td>표식을 찍고 0.9초 뒤 광선이 떨어짐. 반경 115, 피해 360, 보스와 엘리트에게 3배</td></tr>
-          <tr><td class="mat"><span class="w w-shield">방패</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">폭뢰 고리</th><td>도는 지뢰 3개. 적이나 탄환이 닿으면 폭발(반경 95, 피해 160, 보스와 엘리트 3배), 1.8초 뒤 재생</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-flame">화염</span></td><th scope="row">점화침</th><td>2발 연사, 피해 28, 3초 동안 초당 80 화상. 타 죽으면 폭발(반경 85, 피해 60)</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bolt">번개</span></td><th scope="row">뇌전침</th><td>독침 2발(피해 48) + 8마리 연쇄(피해 56)</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-laser">레이저</span></td><th scope="row">레일건</th><td>지속 광선 3초(쉬는 시간 2초), 0.1초마다 피해 70, 길이 880</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-shield">방패</span></td><th scope="row">수호 포탑</th><td>구체 5개(피해 40) + 연속 독침(피해 30)</td></tr>
+          <tr><td class="mat"><span class="w w-sting">침</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">벌떼 미사일</th><td>유도 미사일 3발, 피해 60 (보스·엘리트 3배)</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bolt">번개</span></td><th scope="row">플라스마 폭풍</th><td>반경 175, 초당 피해 80, 이동 속도 -45%</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-laser">레이저</span></td><th scope="row">화염 장벽</th><td>광선 피해 55 + 불길 2.6초(초당 60)</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-shield">방패</span></td><th scope="row">태양 고리</th><td>불덩이 6개(피해 50) + 고리 안 초당 80</td></tr>
+          <tr><td class="mat"><span class="w w-flame">화염</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">네이팜</th><td>피해 170(보스 3배) + 불바다 1개 유지. 공격 속도 3레벨부터 2개, 5레벨 3개</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-laser">레이저</span></td><th scope="row">회전 방전포</th><td>양방향 회전 광선, 길이 300, 피해 30 + 번개</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-shield">방패</span></td><th scope="row">피뢰 방패</th><td>구체 5개(피해 40) + 6마리 연쇄(피해 45)</td></tr>
+          <tr><td class="mat"><span class="w w-bolt">번개</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">EMP 폭탄</th><td>반경 150, 피해 170(보스 3배), 탄 제거, 기절 1.5초</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-shield">방패</span></td><th scope="row">광선 결계</th><td>광선에 닿는 적 피해 40, 닿는 탄 소멸. 탄을 지운 광선은 잠깐 꺼진다</td></tr>
+          <tr><td class="mat"><span class="w w-laser">레이저</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">궤도 포격</th><td>반경 150, 피해 300 (보스·엘리트 3배)</td></tr>
+          <tr><td class="mat"><span class="w w-shield">방패</span> + <span class="w w-bomb">폭탄</span></td><th scope="row">폭뢰 고리</th><td>지뢰 3개, 반경 95, 피해 200(보스 3배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다</td></tr>
         </tbody>
       </table></div>
 

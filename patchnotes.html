@@ -46,7 +46,7 @@
   .node { position: absolute; left: -64px; top: 2px; width: 42px; height: 42px; }
   .vh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
   h2 { margin: 0; font-size: clamp(1.9rem, 6vw, 2.6rem); line-height: 1.15; font-weight: 900; font-style: italic; }
-  .v13 h2 { color: var(--mint); } .v12 h2 { color: var(--gold); } .v11 h2 { color: var(--bolt); } .v10 h2 { color: var(--sting); }
+  .v162 h2 { color: var(--flame); } .v161 h2 { color: #fff4a8; } .v16 h2 { color: #ff2d55; } .v154 h2 { color: var(--laser); } .v153 h2 { color: var(--gold); } .v152 h2 { color: var(--mint); } .v151 h2 { color: var(--shield); } .v15 h2 { color: var(--flame); } .v14 h2 { color: var(--sky); } .v13 h2 { color: var(--mint); } .v12 h2 { color: var(--gold); } .v11 h2 { color: var(--bolt); } .v10 h2 { color: var(--sting); }
   .vname { font-size: 1.15rem; font-weight: 800; color: #fff; }
   time { color: var(--dim); font-size: 0.92rem; font-variant-numeric: tabular-nums; }
   .sum { margin: 8px 0 0; color: var(--ink); max-width: 38em; }
@@ -100,12 +100,15 @@
     <div>
       <p class="game">SERPENT ARSENAL</p>
       <h1>패치 노트</h1>
-      <p class="lead">버전마다 무엇이 생기고 무엇이 바뀌었는지 적습니다. 가장 최근 버전이 맨 위입니다.</p>
+      <p class="lead">버전마다 무엇이 생기고 무엇이 바뀌었는지 적습니다. 가장 최근 버전이 맨 위입니다. 버전이 나온 뒤의 작은 수정은 그 버전 항목에 합쳐 적습니다.</p>
     </div>
     <a class="play" href="index.html">게임 하러 가기</a>
   </header>
   <nav aria-label="버전 바로 가기">
     <ul class="jump">
+      <li><a href="#v1-6">v1.6 보스와 숨겨진 조합</a></li>
+      <li><a href="#v1-5">v1.5 몬스터와 사건</a></li>
+      <li><a href="#v1-4">v1.4 조합 밸런스</a></li>
       <li><a href="#v1-3">v1.3 이어하기</a></li>
       <li><a href="#v1-2">v1.2 융합·초월</a></li>
       <li><a href="#v1-1">v1.1 밸런스</a></li>
@@ -115,7 +118,108 @@
   </nav>
 
   <main class="body">
-    <!-- 새 버전은 이 아래에 <section class="ver"> 하나를 추가한다 -->
+    <!-- 새 버전(1.7 같은 큰 버전)은 이 아래에 <section class="ver"> 하나를 추가한다. 작은 수정(1.6.1 같은 것)은 따로 섹션을 만들지 않고 해당 큰 버전 항목을 고쳐 적는다 -->
+    <section class="ver v16" id="v1-6">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,3 25,10 33,8 32,16 39,21 32,26 33,34 25,32 21,39 17,32 9,34 10,26 3,21 10,16 9,8 17,10" fill="#1c0610" stroke="#ff2d55" stroke-width="2.5" stroke-linejoin="round"/><circle cx="21" cy="21" r="6" fill="#ffe9ec"/><circle cx="22.5" cy="21" r="3" fill="#2a0010"/></svg>
+      <div class="vh"><h2>v1.6</h2><span class="vname">보스와 숨겨진 조합</span><time datetime="2026-12-08">2026년 12월 8일</time></div>
+      <p class="sum">매번 같던 보스가 네 종류가 됐고, 융합·초월을 넘어서는 숨겨진 조합이 생겼습니다.</p>
+
+      <h3>보스</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>보스 4종.</b> 무작위로 나오고, 같은 보스가 연달아 나오지는 않습니다. 화면 위 체력 막대에 이름이 표시됩니다.<br><b>돌격왕</b>은 지금까지의 보스입니다. 연속 돌진과 탄막은 그대로이고, 돌진한 자리에 불길이 2.6초 동안 남습니다.<br><b>포격왕</b>은 거리를 두고 포격합니다. 머리 주변에 예고 원을 흩뿌리는 융단 포격, 머리 쪽으로 휘는 유도탄, 바깥부터 안쪽으로 차례로 터지는 조여 오는 원을 씁니다.<br><b>군주</b>는 수호 구체가 도는 동안 피해를 받지 않습니다. 구체를 전부 부수면 약 9초 동안 피해가 들어가고, 그 뒤 다시 두릅니다. 잡몹과 자폭형을 계속 소환합니다.<br><b>분광왕</b>은 예고선 뒤에 십자 광선을 쏘아 천천히 돌리고, 한 곳이 비어 있는 탄막 벽을 밀어 보냅니다.</div></li>
+        <li><span class="tag t-foe">강화</span><div><b>보스 체력 1.2배.</b> 첫 보스 <span class="num"><span class="was">6,500</span> → <span class="now">7,800</span></span>. 네 보스 모두 체력이 절반 아래로 내려가면 패턴이 빨라집니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>광선이 도는 방향 표시.</b> 광선 엘리트와 분광왕은 예고선이 뜰 때부터 광선이 쓸고 지나갈 구역이 옅게 칠해지고, 도는 방향이 점선 화살표로 표시됩니다.</div></li>
+      </ul>
+
+      <h3>무기</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>숨겨진 조합.</b> 융합·초월을 넘어서는 무기가 숨어 있습니다. 조건은 적지 않습니다. 카드에 가끔 보이는 “???”가 실마리입니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>용의 숨결 → 점화침(침 + 화염 오라).</b> 코앞의 적만 태우던 화염 방사를 없앴습니다. 대신 불붙은 침을 2발씩 쏩니다. 맞은 적은 3초 동안 초당 80씩 타고, 타던 적이 죽으면 폭발(반경 85, 피해 60)해 주변 적에게 불이 옮겨붙습니다. 몰려 있는 적은 연쇄로 터집니다.</div></li>
+      </ul>
+
+      <h3>그 밖에</h3>
+      <ul class="chg">
+        <li><span class="tag t-foe">강화</span><div><b>융단 폭격.</b> 안전 지대가 처음의 약 3분의 1까지 줄어듭니다. 끝으로 갈수록 빨리 줄어들어서, 폭격 순간에 맞춰 점선 안에 들어가 있어야 합니다. 성공했을 때 상자가 나올 확률은 <span class="num"><span class="was">25%</span> → <span class="now">35%</span></span>로 올렸습니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>피버.</b> 시간을 <span class="num"><span class="was">7.5초</span> → <span class="now">12초</span></span>로 늘리고, 시작할 때 체력을 전부 채웁니다. 화면의 잡몹이 모두 황금 몬스터로 바뀌고 피버 내내 계속 나옵니다. 황금 몬스터는 한 대만 맞아도 죽고 경험치를 많이 줍니다. 몸집과 모든 무기의 크기·범위가 1.6배로 커지고, 머리뿐 아니라 몸통에 닿은 적도 터집니다. 경험치는 알아서 빨려 오고, 레벨업 화면은 피버가 끝난 뒤에 몰아서 열립니다.</div></li>
+        <li><span class="tag t-down">완화</span><div><b>후반 회복량.</b> 상자에서 나오는 회복이 강화 단계에서도 줄지 않습니다(<span class="num"><span class="was">25</span> → <span class="now">40</span></span>). 엘리트가 떨구는 회복은 12분 30초부터 <span class="num"><span class="was">20</span> → <span class="now">30</span></span>입니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>밴(봉인).</b> 레벨업 화면에서 리롤권 2장을 쓰면, 카드에 나온 새 무기 한 종류를 그 판에서 다시 나오지 않게 할 수 있습니다. 한 판에 두 종류까지 봉인할 수 있고, 봉인하면 카드를 새로 뽑아 줍니다. 패시브는 봉인할 수 없습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>리롤·밴 버튼.</b> 화면 오른쪽 위에 작게 있던 리롤 버튼을 카드 바로 아래의 큰 버튼으로 옮기고, 그 옆에 밴 버튼을 뒀습니다. 키보드는 R(리롤)과 B(밴)입니다.</div></li>
+        <li><span class="tag t-down">완화</span><div><b>자폭형.</b> 멈춰 선 뒤 터지기까지의 시간을 <span class="num"><span class="was">0.9초</span> → <span class="now">1.15초</span></span>로 늘렸습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>엘리트와 보스의 상자.</b> 보스를 잡으면 랜덤 상자가 반드시 나옵니다. 엘리트를 잡으면 약 25% 확률로 나옵니다(광선 엘리트는 약 40%). 회복 아이템은 이전처럼 엘리트를 잡을 때마다 나옵니다.</div></li>
+      </ul>
+    </section>
+
+    <section class="ver v15" id="v1-5">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#241206" stroke="#ff8a2e" stroke-width="3.5"/><polygon points="21,11 29.7,26 12.3,26" fill="none" stroke="#ff8a2e" stroke-width="2.5" stroke-linejoin="round"/><circle cx="21" cy="21" r="3.4" fill="#ff5a1e"/></svg>
+      <div class="vh"><h2>v1.5</h2><span class="vname">몬스터와 사건</span><time datetime="2026-12-08">2026년 12월 8일</time></div>
+      <p class="sum">새 몬스터와 엘리트, 판 중간에 벌어지는 큰 사건, 랜덤 상자와 피버, 리롤권이 생겼습니다. 모드는 “게임 시작” 하나로 합쳤습니다.</p>
+
+      <h3>몬스터와 사건</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>자폭형 몬스터.</b> 가까이 와서 멈추고, 바닥의 원이 차오른 뒤(0.9초) 반경 180으로 터집니다. 터지기 전에 잡으면 불발입니다. 체력은 탱커의 2.5배이고, 9분 30초 이후로는 390에서 더 늘지 않습니다. 폭발에는 다른 몬스터도 휘말립니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>질주형 몬스터.</b> 조준선을 잠깐 보인 뒤 빠른 질주(속도 900, 거리 약 430)를 2~3번 연달아 합니다. 질주 직전에는 방향이 굳어서 옆으로 비키면 피할 수 있습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>엘리트 3종.</b> 지금까지의 돌격 엘리트에 더해, 예고 원을 여러 개 찍고 터뜨리는 포격 엘리트와, 예고선 뒤 길이 800의 광선을 2.2초 동안 천천히 돌리는 광선 엘리트가 나옵니다. 첫 엘리트는 돌격이고 그 뒤로는 직전과 다른 종류가 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>큰 사건 3종.</b> 약 80초마다 셋 중 하나가 벌어집니다.<br><b>융단 폭격</b>은 경보 뒤 초록 안전 지대가 표시되고, 폭격까지 점점 좁아집니다. 모양은 원, 네모, 별, 세모 가운데 무작위이고 점선이 마지막 크기입니다. 안전 지대에 있으면 경험치와 HP 15를 받고, 가끔 상자도 나옵니다. 밖에 있던 몬스터도 폭격을 맞습니다.<br><b>거대 괴수</b>는 화면을 가로질러 천천히 지나갑니다. 무시해도 되고, 잡으면 상자가 반드시 나옵니다.<br><b>대돌진</b>은 이전의 일렬 돌격을 대신합니다. 잡을 수 없는 무리가 빠르게 화면을 덮으며 지나가고, 닿아 있는 동안 HP가 연속으로 깎여 2~3초면 쓰러집니다. 미리 표시되는 초록 통로 두 곳이 피할 길입니다. 피버 중에는 피해를 받지 않습니다.</div></li>
+      </ul>
+
+      <h3>상자, 피버, 리롤권</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>랜덤 상자와 룰렛.</b> 1~2분에 한 번 몬스터가 상자를 떨굽니다. 먹으면 룰렛이 돌고 HP 40 회복, 무기 강화, 피버 중 하나가 정해집니다. 무기 강화가 나오면 카드 화면이 떠서 직접 고릅니다. 강화할 수 있는 마디가 레벨 높은 순으로 나오고(최대 4장), 합칠 수 있는 조합이 있으면 융합 카드도 함께 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>피버.</b> 7.5초 동안 무적이고 이동 속도 3배, 공격 속도 2배가 됩니다. 빨라진 만큼 방향도 더 잘 꺾입니다. 닿은 일반 몬스터는 바로 터지고, 엘리트와 보스는 큰 피해를 받습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>리롤권.</b> 엘리트를 잡으면 1장, 보스를 잡으면 2장을 받습니다. 레벨업 화면에서 R 키나 버튼으로 카드 세 장을 다시 뽑습니다. 3장까지 모을 수 있고, 넘치면 장당 500점이 됩니다.</div></li>
+      </ul>
+
+      <h3>바뀐 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">변경</span><div><b>모드 통합.</b> 스토리 모드를 없애고 “게임 시작” 하나로 합쳤습니다. 내용은 이전의 랭크 모드와 같습니다(시간 제한 없음, 점수가 랭킹에 등록됨). 5분에 끝나던 스토리 모드는 융합과 강화 단계를 거의 볼 수 없어서 없앴습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>첫 융합 시점.</b> 첫 융합·초월은 4분부터 나옵니다. 4분이 지나면 조건(최대 레벨 마디 둘)이 되는 즉시 융합 카드가 나오고, 첫 융합 전까지는 레벨이 높은 두 마디의 강화 카드가 조금 더 자주 나옵니다. 두 번째 융합부터는 이전과 같습니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>레일건(침 + 레이저).</b> 짧게 번쩍이던 가는 광선 대신, 머리에서 굵은 광선을 3초 동안 계속 쏘고 2초 쉽니다. 보스·엘리트를 먼저, 없으면 가까운 적을 천천히 따라가며 지나는 길의 적을 모두 지집니다. 0.1초마다 피해 70, 길이 <span class="num"><span class="was">780</span> → <span class="now">880</span></span>, 굵기 <span class="num"><span class="was">14</span> → <span class="now">46</span></span>.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>시즌 1 시상대.</b> 타이틀 화면에 시즌 1(12월 6일 마감 랭킹 이벤트)의 1~3위를 세운 시상대가 생겼습니다.</div></li>
+      </ul>
+    </section>
+
+    <section class="ver v14" id="v1-4">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,4 35.7,12.5 35.7,29.5 21,38 6.3,29.5 6.3,12.5" fill="#0c1c2e" stroke="#8fd0ff" stroke-width="3.5" stroke-linejoin="round"/><path d="M15 24l6-9 6 9" fill="none" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 30h12" stroke="#8fd0ff" stroke-width="3" stroke-linecap="round"/></svg>
+      <div class="vh"><h2>v1.4</h2><span class="vname">조합 밸런스</span><time datetime="2026-12-07">2026년 12월 7일</time></div>
+      <p class="sum">상위권 플레이어들의 의견을 받아 융합·초월 조합을 다시 맞췄습니다. 쓸 만한 조합이 서너 개로 몰리던 문제를 줄이는 것이 목표입니다.</p>
+
+      <h3>새로 생긴 것</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>융합 카드의 역할 표시.</b> 융합·초월 카드에 그 무기의 역할(보스 딜, 잡몹 처리, 방어)이 함께 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>플레이 기록 수집.</b> 밸런스 조정에 쓰려고, 판이 끝날 때 생존 시간, 점수, 무기 구성, 피격 횟수를 브라우저마다 무작위로 만든 식별자와 함께 저장합니다. 닉네임을 등록했다면 닉네임도 함께 저장됩니다.</div></li>
+      </ul>
+
+      <h3>밸런스</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">변경</span><div><b>방어.</b> 광선 결계만 탄환을 전부 막던 구조를 고쳤습니다. 결계는 탄환이 몰리면 일부가 통과하고, 다른 방어 융합은 탄환을 더 잘 막습니다.</div></li>
+        <li><span class="tag t-up">상향</span><div><b>폭탄 계열.</b> 합치면 재료 둘을 따로 쓸 때보다 보스 피해가 낮아지던 문제를 고쳤습니다.</div></li>
+        <li><span class="tag t-up">상향</span><div><b>번개 계열.</b> 후반의 적 체력을 따라가지 못하던 뇌우와 뇌전침의 피해를 올렸습니다.</div></li>
+      </ul>
+      <div class="scroll"><table>
+        <thead><tr><th scope="col">무기</th><th scope="col">바뀐 내용</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">광선 결계</th><td>탄환을 지운 광선이 잠깐 꺼집니다. 탄환이 한꺼번에 몰리면 일부가 통과합니다</td></tr>
+          <tr><th scope="row">이중 궤도</th><td>구체가 커지고 더 빨리 돕니다 (크기 10·12 → 12·14, 회전 4.6 → 5.4)</td></tr>
+          <tr><th scope="row">수호 포탑</th><td>구체 4개 → 5개, 구체 크기 10 → 12</td></tr>
+          <tr><th scope="row">피뢰 방패</th><td>구체 4개 → 5개, 구체 크기 10 → 12, 번개 피해 30 → 45</td></tr>
+          <tr><th scope="row">태양 고리</th><td>불덩이 5개 → 6개, 크기 13 → 16, 회전 2.6 → 3.8</td></tr>
+          <tr><th scope="row">폭뢰 고리</th><td>피해 160 → 200, 재생 1.8초 → 1초. 탄환이 가까이 오면 터지고, 폭발이 주변 탄환을 넓게 지웁니다</td></tr>
+          <tr><th scope="row">EMP 폭탄</th><td>피해 110 → 170, 쿨다운 2.2초 → 1.5초, 탄환 제거 범위 확대, 방전 피해 20 → 30</td></tr>
+          <tr><th scope="row">네이팜</th><td>피해 130 → 170, 쿨다운 2.6초 → 1.5초, 불바다 초당 48 → 80 (보스와 엘리트에게 2배)</td></tr>
+          <tr><th scope="row">대형 탄두</th><td>피해 450 → 660</td></tr>
+          <tr><th scope="row">궤도 포격</th><td>쿨다운 2.4초 → 1.5초, 반경 115 → 150, 피해 360 → 300</td></tr>
+          <tr><th scope="row">벌떼 미사일</th><td>폭발 반경 64 → 100</td></tr>
+          <tr><th scope="row">레일건</th><td>피해 170 → 240</td></tr>
+          <tr><th scope="row">기관침</th><td>두 줄기 중 하나가 사거리 안의 보스와 엘리트를 먼저 겨눕니다</td></tr>
+          <tr><th scope="row">뇌우</th><td>피해 26 → 62, 주기 0.55초 → 0.45초</td></tr>
+          <tr><th scope="row">뇌전침</th><td>독침 피해 34 → 48, 번개 6마리·피해 24 → 8마리·피해 56</td></tr>
+          <tr><th scope="row">십자 광선</th><td>피해 70 → 95</td></tr>
+          <tr><th scope="row">플라스마 폭풍</th><td>번개 피해 24 → 36</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">수치는 자동 플레이 실험으로 맞춘 값입니다. 실제 플레이 결과를 보고 다시 조정할 수 있습니다.</p>
+    </section>
+
     <section class="ver v13" id="v1-3">
       <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="16" fill="#0d2a2a" stroke="#7dffe0" stroke-width="3.5"/><path d="M21 13v16M13 21h16" stroke="#7dffe0" stroke-width="3.5" stroke-linecap="round"/></svg>
       <div class="vh"><h2>v1.3</h2><span class="vname">이어하기</span><time datetime="2026-12-04">2026년 12월 4일</time></div>

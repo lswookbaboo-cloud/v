@@ -2226,7 +2226,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.10';
+const GAME_VERSION = '1.6.11';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2251,12 +2251,12 @@ const ROLE = {                                    // 융합 카드에 표시하�
 };
 /* 히든 조합: 특정 융합·초월 무기와 최대 레벨 패시브를 함께 갖추면 그 무기가 각성한다. 조건은 게임 안에서 설명하지 않는다 */
 const HIDDEN = {
-  gatling: { pas: 'haste', name: '폭풍침', color: '#f6ffb8', desc: '세 줄기의 침이 모든 것을 꿰뚫는다.', info: '3발씩 연사, 피해 30, 관통 제한 없음',
-    st: { dmg: 30, cd: 0.1, shots: 3, pierce: 99, spd: 760, size: 6, range: 470, big: 1 } },
-  inferno: { pas: 'magnet', name: '블랙홀', color: '#c58bff', desc: '불의 영역이 적을 끌어당기며 태운다.', info: '반경 265, 초당 피해 240, 주변의 적을 끌어당긴다',
-    st: { dps: 240, rad: 265, pull: 95 } },
-  prism: { pas: 'scales', name: '절대 결계', color: '#ffffff', desc: '결계가 막은 탄을 적에게 되돌려 보낸다.', info: '광선 피해 60, 막은 탄을 가까운 적에게 되쏨(피해 90), 꺼지는 시간 절반',
-    st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 60, link: 60, lw: 12, down: 0.035, reflect: 90 } }
+  gatling: { pas: 'haste', name: '폭풍침', color: '#f6ffb8', desc: '세 줄기의 침이 모든 것을 꿰뚫는다.', info: '3발씩 연사, 피해 35, 관통 제한 없음',
+    st: { dmg: 35, cd: 0.1, shots: 3, pierce: 99, spd: 760, size: 6, range: 470, big: 1 } },
+  inferno: { pas: 'magnet', name: '블랙홀', color: '#c58bff', desc: '불의 영역이 적을 끌어당기며 태운다.', info: '반경 265, 초당 피해 550, 주변의 적을 끌어당긴다',
+    st: { dps: 550, rad: 265, pull: 95 } },
+  prism: { pas: 'scales', name: '절대 결계', color: '#ffffff', desc: '결계가 막은 탄을 적에게 되돌려 보낸다.', info: '광선 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반',
+    st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 120, link: 120, lw: 12, down: 0.035, reflect: 200 } }
 };
 function segSt(s) { return fv(s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]); }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
 function hiddenReady() {                             // 각성할 수 있는 마디의 번호 (없으면 -1)

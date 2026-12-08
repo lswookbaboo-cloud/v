@@ -52,13 +52,14 @@ const BOSS_TIME = 270;        // 4분 30초 보스 등장
 const MAX_SEGS = 14;          // 최대 마디 수
 const MAX_LV = 5;             // 무기·패시브 최대 레벨
 const MAX_ENEMIES = 250;      // 화면 위 적 상한
+const ENEMY_POOL = 420;       // 실제 풀 크기: 피버의 황금 몬스터가 쏟아질 자리
 const ENEMY_RESERVE = 10;     // 엘리트·보스용으로 비워 두는 슬롯
 const HEAD_R = 13;
 const SEG_R = 11;
 const SEG_GAP = 22;
 const HEAD_GAP = 25;
 const TRAIL_STEP = 3;
-const TRAIL_N = 256;
+const TRAIL_N = 640;                  // 피버 때 몸집이 커져도 꼬리까지 그릴 수 있게 넉넉히
 const ARENA_W = 2400, ARENA_H = 1500;   // 화면보다 넓은 고정 아레나(월드 단위)
 const REF_AREA = 1240 * 698;  // 한 화면에 보이는 넓이(월드 단위²)
 const BASE_SPEED = 195;
@@ -446,7 +447,7 @@ function poolFree(p, i) {
   if (i !== last) { const o = p.a[i]; p.a[i] = p.a[last]; p.a[last] = o; }
 }
 
-const enemies = makePool(MAX_ENEMIES, () => ({
+const enemies = makePool(ENEMY_POOL, () => ({
   kind: 'basic', x: 0, y: 0, vx: 0, vy: 0, kx: 0, ky: 0, r: 10, hp: 1, maxHp: 1, spd: 0, dmg: 0, xp: 0,
   color: '#ffffff', flash: 0, t: 0, ang: 0, st: 0, timer: 0, timer2: 0, cnt: 0, pat: -1, sCd: 0,
   dead: false, mark: 0, heart: 0, tx: 0, ty: 0, spin: 0, gz: 0, vis: true, uid: 0, slowT: 0, stunT: 0, tCd: 0, var: 0, guard: 0, g1: 0, g2: 0, g3: 0, own: null, burnT: 0, burnD: 0, burnK: 0
@@ -565,7 +566,7 @@ function newGame(demo, mode) {
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0 }, lastHit: '', closedLog: false,
     fever: 0, feverN: 0, reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
-    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1
+    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, keepCoins: 0, keepUsed: 0, boxHint: ''
   };
   G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
@@ -2001,6 +2002,7 @@ function snapBuild() {
 
 function startDeath() {
   if (G.dead || G.cleared) return;
+  if (useKeepCoin()) return;                        // 점수 유지 코인: 죽지 않고 그 자리에서 되살아난다
   G.dead = true;
   snapBuild();
   G.popGap = clamp(0.75 / Math.max(1, G.segs.length), 0.04, 0.16);
@@ -2224,7 +2226,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.8';
+const GAME_VERSION = '1.6.10';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2904,7 +2906,7 @@ function drawFusedFx() {
 ENEMY.bomber = { r: 17, hp: 150, spd: 124, dmg: 6, xp: 4, color: '#ff9a3c', heart: 0.004, cap: 2.6 };   // cap: 시간에 따른 체력 배수의 상한 (후반에 지나치게 단단해지지 않게)
 ENEMY.blink = { r: 11, hp: 27, spd: 70, dmg: 6, xp: 3, color: '#6be0ff', heart: 0.002 };
 ENEMY.giant = { r: 62, hp: 3000, spd: 58, dmg: 20, xp: 0, color: '#3df0c0', heart: 0 };
-const BOMBER_R = 180, BOMBER_FUSE = 1.15, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
+const BOMBER_R = 180, BOMBER_FUSE = 1.15, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, FEVER_BODY = 5.2, FEVER_ODDS = 0.15, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
 const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8'], ELITE_NAME = ['돌격', '포격', '광선'];
 ENEMY.fmob = { r: 11, hp: 1, spd: 45, dmg: 0, xp: 0, color: '#ffe36b', heart: 0 };      // 피버 중에만 나오는 황금 몬스터: 한 대 맞으면 죽고 경험치를 많이 준다
 const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbR', 'orbR2', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
@@ -2912,6 +2914,8 @@ const FV = new WeakMap();
 const hazards = makePool(48, () => ({ x: 0, y: 0, r: 0, t: 0, max: 1, dmg: 0, edmg: 0 }));
 const boxes = makePool(4, () => ({ x: 0, y: 0, t: 0 }));
 POOLS.push(hazards, boxes);
+const BOX_ODDS = [0.42, 0.42, 0.15, 0.01];           // 상자 보상 확률: 패시브 +1, 무기 +1, 피버, 점수 유지 코인
+const BOX_NAMES = ['패시브 +1', '무기 +1', '피버', '점수 유지 코인'], BOX_COLS = ['#7dffe0', '#ffe36b', '#ff7df5', '#ffb13c'];
 const LR = { x: 0, y: 0, w: 0, h: 0 };               // 레벨업 화면의 리롤 버튼 자리
 
 /* ---- 위험 지대: 바닥에 원이 차오른 뒤 터진다 ---- */
@@ -3230,19 +3234,23 @@ function updateBoxes(dt) {
 }
 function openBox() {
   G.boxN++;
-  const wh = G.hp >= G.maxHp * 0.9 ? 8 : 40, wu = 35, wf = 25, r = Math.random() * (wh + wu + wf);
-  G.rou = { pick: r < wh ? 0 : (r < wh + wu ? 1 : 2), dur: 2.1, last: -1 };   // 0 회복, 1 무기 강화, 2 피버
+  const r = Math.random();                           // 0 패시브 +1 (42%), 1 무기 +1 (42%), 2 피버 (15%), 3 점수 유지 코인 (1%)
+  G.rou = { pick: r < BOX_ODDS[3] ? 3 : (r < BOX_ODDS[3] + BOX_ODDS[2] ? 2 : (r < BOX_ODDS[3] + BOX_ODDS[2] + BOX_ODDS[0] ? 0 : 1)), dur: 2.1, last: -1 };
   state = 'roulette'; stateT = 0; joy.active = false; G.shx = 0; G.shy = 0;
   SFX.levelup();
 }
 function rouletteIndex() {                           // 지금 가리키는 칸: 점점 느려지다 정해진 칸에서 멈춘다
-  const ro = G.rou, f = clamp(stateT / (ro.dur * 0.8), 0, 1), spins = 15 + ro.pick;
-  return Math.floor(spins * (1 - (1 - f) * (1 - f) * (1 - f)) + 0.0001) % 3;
+  const ro = G.rou, f = clamp(stateT / (ro.dur * 0.8), 0, 1), spins = 16 + ro.pick;
+  return Math.floor(spins * (1 - (1 - f) * (1 - f) * (1 - f)) + 0.0001) % 4;
 }
 function stepRoulette() {
   const k = rouletteIndex();
   if (k !== G.rou.last) { G.rou.last = k; SFX.pop(); }
   if (stateT >= G.rou.dur) finishBox();
+}
+function boxCards(list, hint) {                      // 상자 보상 카드 화면을 연다
+  for (let i = 0; i < list.length; i++) { list[i].info = cardInfo(list[i]); list[i].wk = ''; list[i].lines = null; }
+  cards = list; cardHover = -1; G.boxCards = true; G.boxHint = hint; banMode = false; state = 'levelup'; stateT = 0;
 }
 function finishBox() {
   if (state !== 'roulette' || !G.rou) return;
@@ -3250,8 +3258,16 @@ function finishBox() {
   G.rou = null;
   state = 'play'; stateT = 0; G.safe = Math.max(G.safe, 0.6);
   if (pick === 2) { startFever(); return; }
-  if (pick === 1) {                                  // 무기 강화: 합칠 수 있는 조합과 강화할 마디를 카드로 보여 주고 직접 고르게 한다
-    const out = [], seen = Object.create(null), pairs = fuseLocked() ? [] : fusePairs();
+  if (pick === 3) {                                  // 점수 유지 코인: 죽으면 그 자리에서 되살아나고 점수와 랭킹 기록이 이어진다
+    G.keepCoins++;
+    setBanner('점수 유지 코인 획득! 죽어도 점수가 이어진다', '#ffb13c');
+    ring(G.hx, G.hy, 10, 240, 0.7, '#ffb13c', 7); burst(G.hx, G.hy, '#ffe36b', 30, 360, 3.4, 0.8);
+    G.flash = Math.max(G.flash, 0.5); SFX.fuse();
+    return;
+  }
+  const out = [];
+  if (pick === 1) {                                  // 무기 +1: 합칠 수 있는 조합과 강화할 마디를 카드로 보여 주고 직접 고르게 한다
+    const seen = Object.create(null), pairs = fuseLocked() ? [] : fusePairs();
     for (let i = 0; i < pairs.length && out.length < 2; i++) {
       const p = pairs[i];
       if (seen[p[2]]) continue;
@@ -3261,17 +3277,37 @@ function finishBox() {
     for (let i = 0; i < G.segs.length; i++) { const sg = G.segs[i]; if (!WEAPONS[sg.type].fused && sg.lv < MAX_LV) ups.push(i); }
     ups.sort(function (a, b) { return G.segs[b].lv - G.segs[a].lv || a - b; });      // 레벨 높은 마디부터
     for (let k = 0; k < ups.length && out.length < 4; k++) out.push({ kind: 'up', idx: ups[k], wt: 1 });
-    if (out.length) {
-      for (let i = 0; i < out.length; i++) { out[i].info = cardInfo(out[i]); out[i].wk = ''; out[i].lines = null; }
-      cards = out; cardHover = -1; G.boxCards = true; banMode = false; state = 'levelup'; stateT = 0;
-      return;
-    }
+    if (out.length) { boxCards(out, '강화하거나 합칠 마디를 고르세요'); return; }
+  } else {                                           // 패시브 +1: 올릴 패시브를 직접 고른다
+    for (let i = 0; i < PKEYS.length; i++) if (G.pas[PKEYS[i]] < MAX_LV) out.push({ kind: 'pas', p: PKEYS[i], wt: 1 });
+    if (out.length) { boxCards(out, '올릴 패시브를 고르세요'); return; }
   }
-  const amt = 40;                                    // 회복 (강화할 것이 없을 때도). 강화 단계에서도 줄지 않는다
-  G.hp = Math.min(G.maxHp, G.hp + amt);
-  addText(G.hx, G.hy - 28, '+' + amt, '#6dffa8', 20);
-  burst(G.hx, G.hy, '#6dffa8', 16, 200, 3, 0.5);
-  SFX.heal();
+  boxCards(rollCards(), '더 올릴 것이 없어 레벨업 카드를 드립니다');     // 올릴 것이 없으면 레벨업처럼 카드를 준다
+}
+function clearAround() {                             // 되살아난 자리 주변을 비운다
+  ebullets.n = 0;
+  const ea = enemies.a;
+  for (let i = 0, n = enemies.n; i < n; i++) {
+    const e = ea[i];
+    if (e.dead) continue;
+    const dx = e.x - G.hx, dy = e.y - G.hy, d2 = dx * dx + dy * dy;
+    if (d2 > 340 * 340) continue;
+    if (e.r > 25) { const d = Math.sqrt(d2) || 1; e.kx += dx / d * 700; e.ky += dy / d * 700; }
+    else killEnemy(e, true);
+  }
+}
+function useKeepCoin() {                             // 죽는 순간 점수 유지 코인이 있으면 그 자리에서 되살아난다 (결과 화면으로 가지 않는다)
+  if (G.demo || !(G.keepCoins > 0)) return false;
+  G.keepCoins--; G.keepUsed++;
+  G.hp = G.maxHp; G.inv = 3; G.safe = 1; G.hurtFlash = 0;
+  G.combo = 0; G.comboT = 0; G.gzCombo = 0; G.gzComboT = 0;
+  clearAround();
+  ring(G.hx, G.hy, 12, 340, 0.6, '#ffb13c', 6);
+  burst(G.hx, G.hy, '#ffe36b', 36, 420, 3.6, 0.8);
+  G.flash = Math.max(G.flash, 0.6); addShake(14);
+  setBanner('점수 유지 코인 사용! 점수는 그대로 이어집니다', '#ffb13c');
+  SFX.start();
+  return true;
 }
 function fv(st) {                                    // 피버 중에는 무기의 크기·범위 수치를 키운 사본을 쓴다
   if (!(G.fever > 0) || !st) return st;
@@ -3290,7 +3326,7 @@ function orbRad(s, st, second) {                     // 궤도 반경 (피버 �
 }
 function bodyScale() {                               // 피버 중 몸집 배율: 시작과 끝에 부드럽게 커지고 줄어든다
   if (!(G.fever > 0)) return 1;
-  return 1 + (FEVER_SCALE - 1) * clamp(Math.min((FEVER_T - G.fever) / 0.3, G.fever / 0.3), 0, 1);
+  return 1 + (FEVER_BODY - 1) * clamp(Math.min((FEVER_T - G.fever) / 0.35, G.fever / 0.35), 0, 1);   // 거대 괴수보다 조금 크다
 }
 function feverXp() { return G.fvXp || 1; }           // 황금 몬스터 한 마리의 경험치 (피버를 시작할 때 정한다)
 function toFmob(e) {
@@ -3298,8 +3334,8 @@ function toFmob(e) {
   e.st = 0; e.spd = ENEMY.fmob.spd; e.burnT = 0; e.stunT = 0; e.slowT = 0; e.var = 0;
 }
 function spawnFmob() {
-  if (enemies.n >= MAX_ENEMIES - ENEMY_RESERVE) return;
-  const a = Math.random() * TAU, r = rand(140, 560);
+  if (enemies.n >= ENEMY_POOL - 6) return;             // 황금 몬스터는 평소 상한(250)을 넘겨서 나온다
+  const a = Math.random() * TAU, r = rand(160, 950);      // 화면 밖까지 넓게 쏟아진다
   const e = spawnEnemy('fmob', clamp(G.hx + Math.cos(a) * r, 30, W - 30), clamp(G.hy + Math.sin(a) * r, 30, H - 30));
   if (e) { toFmob(e); puff(e.x, e.y, 0, 0, '#ffe36b', 5, 0.3, 1); }
 }
@@ -3309,7 +3345,7 @@ function updateFmob(e, dt) {                         // 느릿느릿 떠돈다
   e.vx += (Math.cos(e.spin) * e.spd - e.vx) * k; e.vy += (Math.sin(e.spin) * e.spd - e.vy) * k;
 }
 function feverBodyHit(e) {                           // 커진 몸통에 닿았는가
-  const segs = G.segs, rr = e.r + SEG_R * bodyScale();
+  const segs = G.segs, rr = e.r + SEG_R * bodyScale() * 1.1;
   for (let i = 0; i < segs.length; i++) { const dx = e.x - segs[i].x, dy = e.y - segs[i].y; if (dx * dx + dy * dy < rr * rr) return true; }
   return false;
 }
@@ -3324,12 +3360,12 @@ function startFever() {
   }
   let conv = 0;
   for (let i = 0, n = enemies.n; i < n; i++) if (!a[i].dead && a[i].kind === 'fmob') conv++;
-  for (let k = 0; k < 36; k++) spawnFmob();          // 주변에 더 불러낸다
+  for (let k = 0; k < 90; k++) spawnFmob();          // 주변에 한꺼번에 쏟아진다
   G.fvT = 0; G.fvV = 0;
   // 경험치: 나올 황금 몬스터 수를 어림해 한 마리 몫을 정한다. 전부 쓸어 담으면 4~5레벨, 보통은 2~4레벨이 오른다
-  const rate = (1.6 + 0.052 * G.t) * (G.phase >= 3 ? 2 : 1) * (G.boss ? 0.5 : 1) + 6;
-  const expect = Math.max(40, (conv + 36 + rate * FEVER_T) * 0.75);
-  G.fvXp = Math.max(1, 4.5 * G.xpNeed / expect / ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1));
+  const rate = (1.6 + 0.052 * G.t) * (G.phase >= 3 ? 2 : 1) * (G.boss ? 0.5 : 1) + 20;
+  const expect = Math.max(60, (conv + 90 + rate * FEVER_T) * 0.75);
+  G.fvXp = Math.max(0.5, 4.05 * G.xpNeed / expect / ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1));
   setBanner('FEVER! ' + FEVER_T + '초 동안 쓸어 담아라', '#ffe36b');
   G.flash = Math.max(G.flash, 0.5);
   ring(G.hx, G.hy, 10, 260, 0.6, '#ffe36b', 6);
@@ -3345,7 +3381,7 @@ function stepFever(dt) {
   if (!(G.fever > 0)) return;
   G.fever -= dt;
   G.fvT -= dt;
-  if (G.fvT <= 0) { G.fvT = 0.16; spawnFmob(); }      // 피버 내내 황금 몬스터가 계속 나온다
+  if (G.fvT <= 0) { G.fvT = 0.1; spawnFmob(); spawnFmob(); }   // 피버 내내 황금 몬스터가 계속 쏟아진다 (초당 20마리)
   G.fvV -= dt;
   if (G.fvV <= 0) { G.fvV = 0.25; vacuumGems(); }     // 떨어진 경험치는 알아서 빨려 온다
   if (Math.random() < dt * 40) puff(G.hx + rand(-10, 10), G.hy + rand(-10, 10), rand(-40, 40), rand(-40, 40), Math.random() < 0.5 ? '#ffe36b' : '#ffffff', 3, 0.4, 1);
@@ -3633,6 +3669,11 @@ function drawEventHUD() {
     ctx.font = F(15, 900); ctx.fillStyle = '#fff4c2';
     ctx.fillText('FEVER ' + G.fever.toFixed(1), cssW / 2, by - 12 * s);
   }
+  if (G.keepCoins > 0) {                             // 점수 유지 코인 보유 표시
+    ctx.textAlign = 'left'; ctx.font = F(12.5, 800); ctx.fillStyle = '#ffb13c';
+    ctx.fillText('점수 유지 코인 ×' + G.keepCoins, 12 * s, cssH - 62 * s);
+    ctx.textAlign = 'center';
+  }
   const ev = G.ev;
   if (ev && ev.type === 'bombard') {                 // 폭격: 남은 시간과 안전 지대 방향
     ctx.font = F(17, 900); ctx.fillStyle = '#ffffff';
@@ -3649,8 +3690,18 @@ function drawEventHUD() {
   }
 }
 function drawRouIcon(k, x, y, r, col) {
-  ctx.fillStyle = col;
-  if (k === 0) { heartPath(ctx, x, y, r * 0.9); ctx.fill(); return; }
+  ctx.fillStyle = col; ctx.strokeStyle = col;
+  if (k === 0) {                                     // 패시브: 고리 안의 더하기
+    ctx.lineWidth = r * 0.22; ctx.beginPath(); ctx.arc(x, y, r * 0.95, 0, TAU); ctx.stroke();
+    ctx.fillRect(x - r * 0.5, y - r * 0.13, r, r * 0.26); ctx.fillRect(x - r * 0.13, y - r * 0.5, r * 0.26, r);
+    return;
+  }
+  if (k === 3) {                                     // 코인
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#3a2206'; ctx.beginPath(); ctx.arc(x, y, r * 0.72, 0, TAU); ctx.fill();
+    ctx.fillStyle = col; polyPath(ctx, 5, r * 0.55, -Math.PI / 2, r * 0.24); ctx.fill();
+    return;
+  }
   ctx.beginPath();
   if (k === 1) {                                     // 위쪽 화살표
     ctx.moveTo(x, y - r); ctx.lineTo(x + r * 0.9, y + r * 0.1); ctx.lineTo(x + r * 0.36, y + r * 0.1); ctx.lineTo(x + r * 0.36, y + r);
@@ -3670,20 +3721,24 @@ function drawRoulette() {
   fitFont('랜덤 상자!', cssW * 0.8, 36, 'italic 900');
   ctx.fillStyle = '#fff4c2';
   glowText('랜덤 상자!', cssW / 2, cssH * 0.26, '#ffe36b', 18 * s);
-  const names = ['HP 회복', '무기 강화', '피버'], cols = ['#6dffa8', '#ffe36b', '#ff7df5'];
+  const names = BOX_NAMES, cols = BOX_COLS, odds = ['42%', '42%', '15%', '극악 1%'], order = [0, 1, 2, 3];
   const cur = rouletteIndex(), done = stateT >= ro.dur * 0.8;
-  const gap = 10 * s, cw = Math.min(150 * s, (cssW - 32 - gap * 2) / 3), ch = cw * 1.05;
-  const x0 = cssW / 2 - (cw * 3 + gap * 2) / 2, y0 = cssH * 0.5 - ch / 2;
-  for (let k = 0; k < 3; k++) {
+  const gap = 10 * s, cw = Math.min(150 * s, (cssW - 24 - gap * 3) / 4), ch = Math.max(cw * 1.15, 96 * s);
+  const x0 = cssW / 2 - (cw * 4 + gap * 3) / 2, y0 = cssH * 0.5 - ch / 2;
+  for (let k = 0; k < 4; k++) {
     const on = k === cur, x = x0 + k * (cw + gap), pop = (on && done) ? 1 + 0.06 * Math.sin(stateT * 20) : 1;
     rrPath(ctx, x, y0, cw, ch, 12 * s);
     ctx.fillStyle = on ? 'rgba(30,40,80,0.98)' : 'rgba(11,15,34,0.9)'; ctx.fill();
     ctx.lineWidth = on ? 4 : 1.5; ctx.strokeStyle = on ? cols[k] : hexA(cols[k], 0.35); ctx.stroke();
     ctx.globalAlpha = on ? 1 : 0.45;
-    drawRouIcon(k, x + cw / 2, y0 + ch * 0.42, cw * 0.2 * pop, cols[k]);
-    fitFont(names[k], cw - 12 * s, 15, 800);
+    drawRouIcon(k, x + cw / 2, y0 + ch * 0.34, Math.min(cw * 0.2, ch * 0.18) * pop, cols[k]);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fitFont(names[k], cw - 10 * s, 14.5, 800);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(names[k], x + cw / 2, y0 + ch * 0.8);
+    ctx.fillText(names[k], x + cw / 2, y0 + ch * 0.68);
+    fitFont(odds[k], cw - 10 * s, 11.5, 700);
+    ctx.fillStyle = cols[k];
+    ctx.fillText(odds[k], x + cw / 2, y0 + ch * 0.86);
     ctx.globalAlpha = 1;
   }
   if (done) {
@@ -3765,7 +3820,8 @@ function guideLines() {                              // 강화 단계와 그 밖
   }
   out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + Math.round(FIRST_FUSE.sureAt / 60) + '분부터 나온다' });
   out.push({ h: '보스', t: '4분 30초에 처음, 그 뒤 2분 30초마다. 네 종류가 무작위로 나온다' });
-  out.push({ h: '회복', t: '9분 30초부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 상자, 폭격 대피, 피버로 회복한다' });
+  out.push({ h: '회복', t: '9분 30초부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 폭격 대피, 피버로 회복한다' });
+  out.push({ h: '랜덤 상자', t: '패시브 +1 42% · 무기 +1 42% · 피버 15% · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐)' });
   out.push({ h: '리롤과 밴', t: '리롤권은 엘리트 1장, 보스 2장. 밴은 리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인(판당 ' + BAN_MAX + '종)' });
   out.push({ h: '숨겨진 조합', t: '???' });
   return out;
@@ -4136,6 +4192,22 @@ function drawBossVar(e, fl) {
  * ==================================================================== */
 const NICK_KEY = 'serpent-arsenal.nick', MODE_KEY = 'serpent-arsenal.mode', LOCAL_LB_KEY = 'serpent-arsenal.rank.v1', PID_KEY = 'serpent-arsenal.pid';
 const FB = { base: '', loading: false, loadedAt: 0, mineAt: 0 };   // Firebase 랭킹 서버 상태
+/* 시즌: 시작 시각이 되면 랭킹이 새 저장 위치로 넘어가서 0부터 다시 시작한다 (이전 시즌 기록은 서버에 그대로 남는다).
+   다음 시즌에는 id, start, path, local만 바꾸면 된다. 서버 규칙에도 같은 이름의 항목이 있어야 한다 */
+const RANK_SEASON = { id: 2, start: Date.UTC(2026, 11, 10, 1, 0, 0), path: '/scores_s2', local: 'serpent-arsenal.rank.s2' };   // 한국 시간 12월 10일 10:00
+function seasonOn() { return Date.now() >= RANK_SEASON.start; }
+function scoresPath() { return seasonOn() ? RANK_SEASON.path : '/scores'; }
+function localKey() { return seasonOn() ? RANK_SEASON.local : LOCAL_LB_KEY; }
+function seasonSync() {                                // 켜 둔 채로 시즌이 바뀌면 이전 시즌의 목록과 내 기록을 비운다
+  const cur = seasonOn() ? RANK_SEASON.id : RANK_SEASON.id - 1;
+  if (LB.season === cur) return;
+  const first = LB.season === undefined;
+  LB.season = cur;
+  if (first) return;
+  LB.rows = []; LB.mine = null; LB.local = lbLoadLocal();
+  FB.mineAt = 0; FB.loadedAt = 0;
+  if (LB.status === 'ready' || LB.status === 'slow') LB.status = 'idle';
+}
 const nickBox = document.getElementById('nick'), nickIn = document.getElementById('nickIn'), nickBtn = document.getElementById('nickBtn');
 let gameMode = 'rank';                                 // 모드는 하나뿐이다 (5분짜리 story는 내부 검사용)
 let titleBoard = false;                                // 타이틀의 랭킹 창
@@ -4168,7 +4240,7 @@ function cleanRow(id, o) {                             // 공유 데이터는 �
 function lbLoadLocal() {
   const out = [];
   try {
-    const a = JSON.parse(lsGet(LOCAL_LB_KEY) || '[]');
+    const a = JSON.parse(lsGet(localKey()) || '[]');
     if (Array.isArray(a)) for (let i = 0; i < a.length; i++) { const r = cleanRow('local:' + i, a[i]); if (r) out.push(r); }
   } catch (e) { /* 무시 */ }
   out.sort((x, y) => y.score - x.score);
@@ -4182,12 +4254,13 @@ function lbSaveLocal(entry) {
   if (at < 0) rows.push(row); else if (row.score > rows[at].score) rows[at] = row;
   rows.sort((x, y) => y.score - x.score);
   if (rows.length > 10) rows.length = 10;
-  lsSet(LOCAL_LB_KEY, JSON.stringify(rows));
+  lsSet(localKey(), JSON.stringify(rows));
 }
 function lbOnline() { return LB.cloud && LB.status !== 'error'; }
 function lbRows() { return lbOnline() ? LB.rows : LB.local; }
 function lbIsMine(r) { return lbOnline() ? (LB.uid !== null && r.id === LB.uid) : (!!LB.nick && r.name === LB.nick); }
 function myRankBest() {
+  seasonSync();
   let b = LB.mine ? LB.mine.score : 0;
   for (let i = 0; i < LB.local.length; i++) if (LB.nick && LB.local[i].name === LB.nick && LB.local[i].score > b) b = LB.local[i].score;
   return b;
@@ -4273,12 +4346,13 @@ function fbWrite(path, method, body) {
   });
 }
 function fbLoadTop(force) {
+  seasonSync();
   if (FB.loading || (!force && FB.loadedAt && Date.now() - FB.loadedAt < 4000)) return;
   FB.loading = true;
   if (LB.status === 'idle' || LB.status === 'error') LB.status = 'loading';
-  fbFetch('/scores.json?orderBy=%22score%22&limitToLast=10').then(function (res) {
+  fbFetch(scoresPath() + '.json?orderBy=%22score%22&limitToLast=10').then(function (res) {
     if (res.ok) return res.json();
-    return fbFetch('/scores.json').then(function (r2) {  // 색인 규칙이 빠져 있으면 전체를 받아 직접 정렬한다
+    return fbFetch(scoresPath() + '.json').then(function (r2) {  // 색인 규칙이 빠져 있으면 전체를 받아 직접 정렬한다
       if (!r2.ok) { const e = new Error('HTTP ' + r2.status); e.status = r2.status; throw e; }
       return r2.json();
     });
@@ -4293,7 +4367,7 @@ function fbLoadTop(force) {
   }).then(function () { FB.loading = false; FB.loadedAt = Date.now(); });
 }
 function fbSubmit(entry, nick) {
-  const path = '/scores/' + LB.uid + '.json';
+  const path = scoresPath() + '/' + LB.uid + '.json';
   LB.busy = true; LB.sub = 'sending'; LB.subMsg = '랭킹에 등록하는 중…';
   fbFetch(path).then(function (res) {
     if (!res.ok) { const e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
@@ -4353,7 +4427,7 @@ function logRun(end, beacon) {                         // 한 판의 기록. end
   logSend('runs', { rid: G.rid, mode: G.mode, end: end, t: Math.round(G.t * 10) / 10, score: calcScore(end === 'clear'), lv: G.level, kills: G.kills, len: segs.length,
     boss: G.bossKills, ph: G.phase, fus: G.fusions, fz: fz.join(','), ft: G.fuseLog.join(','), segs: base.join(','), pas: pas.join(','),
     hits: 'b' + h.b + ',c' + h.c + ',e' + h.e + ',s' + h.s + ',w' + h.w + ',z' + h.z + ',x' + h.x + ',l' + h.l + ',o' + h.o + ',m' + h.m + ',k' + h.k + ',f' + h.f, by: G.lastHit || '',
-    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
+    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
 }
 
 function lbTick() {                                    // 랭킹을 보고 있는 동안 20초마다 새로 고침
@@ -4364,11 +4438,12 @@ function lbTick() {                                    // 랭킹을 보고 있�
 
 /* 랭킹이 처음 필요해질 때 한 번만 구독한다 */
 function lbEnsure() {
+  seasonSync();
   if (LB.kind === 'fb') {
     fbLoadTop(false);
     if (!FB.mineAt) {
       FB.mineAt = Date.now();
-      fbFetch('/scores/' + LB.uid + '.json').then(function (res) { return res.ok ? res.json() : null; }).then(function (d) {
+      fbFetch(scoresPath() + '/' + LB.uid + '.json').then(function (res) { return res.ok ? res.json() : null; }).then(function (d) {
         const r = cleanRow(LB.uid, d);
         if (r) { LB.mine = r; if (!LB.nick) LB.nick = r.name; }
       }).catch(function () { FB.mineAt = 0; });
@@ -4410,6 +4485,7 @@ function lbEnsure() {
 /* 점수 등록: 사람마다 최고 기록 한 줄만 남긴다 */
 function regOf(r) { return r ? (r.reg || r) : null; }   // 랭킹에 올릴 기록: 보너스 게임이면 첫 번째 죽음의 기록
 function lbSubmit(res, nick) {
+  seasonSync();
   nick = cleanNick(nick);
   if (!res) return;
   if (!nick) { LB.sub = 'fail'; LB.subMsg = '닉네임을 입력해 주세요'; return; }
@@ -5667,7 +5743,7 @@ function drawCards() {
   ctx.fillStyle = 'rgba(200,220,255,0.85)';
   let hint = 'Lv.' + G.level + ' 달성! 카드 한 장을 고르세요 (클릭, 터치, 숫자키 1 2 3)';
   if (ctx.measureText(hint).width > cssW - 16) hint = 'Lv.' + G.level + ' 달성! 카드를 고르세요';   // 좁은 화면용
-  if (G.boxCards) hint = '강화하거나 합칠 마디를 고르세요';
+  if (G.boxCards) hint = G.boxHint || '카드를 고르세요';
   if (banMode) hint = '봉인할 무기 카드를 고르세요 (새 무기 카드만 봉인할 수 있습니다)';
   ctx.fillText(hint, cssW / 2, 76 * s);
   const R = cardRects();
@@ -5749,18 +5825,21 @@ function drawCards() {
   drawCardBar();
 }
 
-/* 타이틀 화면의 이벤트 안내. 마감까지 남은 시간을 실시간으로 보여 주고, 집계일(12/7)이 지나면 저절로 사라진다.
+/* 타이틀 화면의 이벤트 안내. 시작 전에는 시작까지, 진행 중에는 마감까지 남은 시간을 실시간으로 보여 주고, 집계일이 지나면 저절로 사라진다.
    시각은 기기 시간대와 상관없이 한국 시간 기준으로 계산한다. 내용을 바꾸거나 없애려면 EVENT만 고치면 된다 */
 const EVENT = {
-  title: '랭킹 3등까지 선물!',
-  when: '12/6(일) 23:59 마감, 12/7(월) 집계',
-  end: Date.UTC(2026, 11, 6, 15, 0, 0),             // 마감: 한국 시간 12월 6일 23:59가 지나는 순간 (= 7일 0시)
+  title: '시즌 2 랭킹 대결! 3등까지 선물',
+  when: '12/10(목) 10:00 시작 · 12/13(일) 23:59 마감',
+  pre: '12/9(수)까지 밸런스 조정 · 시작할 때 랭킹 초기화',   // 시작 전에만 보이는 줄
+  start: RANK_SEASON.start,                         // 시작: 한국 시간 12월 10일 10:00 (이때 랭킹이 새로 시작된다)
+  end: Date.UTC(2026, 11, 13, 15, 0, 0),            // 마감: 한국 시간 12월 13일 23:59가 지나는 순간 (= 14일 0시)
+  endText: '마감됐습니다. 12/14(월)에 집계합니다',
   prizes: [
-    ['1위', '원하는 치킨 or 피자 1개', '#ffd24a'],
-    ['2위', '배민/쿠팡/스벅 중 1만원권', '#e9ecff'],
-    ['3위', '커피 (원하는 거 1잔)', '#ff9a5c']
+    ['1위', '원하는 치킨 or 피자', '#ffd24a'],
+    ['2위', '배민/쿠팡/스벅 등 1만원 상품권', '#e9ecff'],
+    ['3위', '커피 1잔', '#ff9a5c']
   ],
-  until: Date.UTC(2026, 11, 7, 15, 0, 0)            // 한국 시간 12월 8일 0시부터 숨긴다
+  until: Date.UTC(2026, 11, 14, 15, 0, 0)           // 한국 시간 12월 15일 0시부터 숨긴다
 };
 function fmtLeft(ms) {                              // 남은 시간을 읽기 쉬운 말로
   let t = Math.max(0, Math.floor(ms / 1000));
@@ -5778,7 +5857,8 @@ function drawEventBox() {
   if (!EVENT || now >= EVENT.until) return;
   const s = uiS, pad = Math.round(12 * s), n = EVENT.prizes.length;
   const side = TR.story.x;                          // 가운데 내용 옆에 남는 폭
-  const ph = (92 + (n - 1) * 18) * s;
+  const before = !!EVENT.start && now < EVENT.start;      // 아직 시작 전
+  const ph = (92 + (n - 1) * 18 + (before && EVENT.pre ? 17 : 0)) * s;
   let pw, x, y;
   if (side >= 200 * s + pad * 2) {                  // 넓은 화면: 왼쪽 아래 빈 곳
     pw = Math.min(290 * s, side - pad * 2); x = pad; y = cssH - pad - ph;
@@ -5786,8 +5866,8 @@ function drawEventBox() {
     pw = Math.min(300 * s, cssW - 28); x = cssW / 2 - pw / 2;
     y = Math.min(TR.notes.y + TR.notes.h + 16 * s, cssH - ph - 30 * s);
   }
-  const left = EVENT.end - now, over = left <= 0;
-  const cd = over ? '마감됐습니다. 12/7(월)에 집계합니다' : '마감까지 ' + fmtLeft(left);
+  const left = (before ? EVENT.start : EVENT.end) - now, over = !before && left <= 0;
+  const cd = over ? EVENT.endText : (before ? '시작까지 ' : '마감까지 ') + fmtLeft(left);
   TR.event = { x: x, y: y, w: pw, h: ph, txt: cd };
   rrPath(ctx, x, y, pw, ph, 10 * s);
   ctx.fillStyle = 'rgba(10,12,26,0.88)'; ctx.fill();
@@ -5801,6 +5881,11 @@ function drawEventBox() {
   fitFont(EVENT.when, iw, 12, 700);
   ctx.fillStyle = 'rgba(214,226,250,0.97)'; ctx.fillText(EVENT.when, ix, ty);
   ty += 18 * s;
+  if (before && EVENT.pre) {
+    fitFont(EVENT.pre, iw, 11.5, 600);
+    ctx.fillStyle = 'rgba(255,200,150,0.95)'; ctx.fillText(EVENT.pre, ix, ty);
+    ty += 17 * s;
+  }
   fitFont(cd, iw, 12.5, 800);                       // 남은 시간 (1시간 아래로 내려가면 붉게)
   ctx.fillStyle = over ? 'rgba(200,214,245,0.8)' : (left < 3600000 ? '#ff8a9c' : '#7dffe0');
   ctx.fillText(cd, ix, ty);
@@ -6309,6 +6394,8 @@ window.addEventListener('keydown', function (e) {
     if (code === 'Digit1' || code === 'Numpad1') pick = 0;
     else if (code === 'Digit2' || code === 'Numpad2') pick = 1;
     else if (code === 'Digit3' || code === 'Numpad3') pick = 2;
+    else if (code === 'Digit4' || code === 'Numpad4') pick = 3;      // 상자 보상은 카드가 네다섯 장일 수 있다
+    else if (code === 'Digit5' || code === 'Numpad5') pick = 4;
     if (pick >= 0) { if (banMode) banCard(pick); else pickCard(pick); return; }
     const n = cards.length;
     if (n > 0 && stateT >= CARD_LOCK) {

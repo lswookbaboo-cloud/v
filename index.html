@@ -2224,7 +2224,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.7';
+const GAME_VERSION = '1.6.8';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -5953,6 +5953,10 @@ function drawTitle() {
     ctx.fillStyle = '#ffe36b';
     ctx.fillText('내 최고 기록 ' + fmtNum(rb) + '점', cx, cssH - 18 * s);
   }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';      // 지금 실행 중인 파일이 최신인지 확인할 수 있게 빌드 번호를 보여 준다
+  ctx.font = F(11, 600); ctx.fillStyle = 'rgba(170,190,230,0.75)';
+  ctx.fillText('빌드 ' + GAME_VERSION, cssW - 10 * s, cssH - 12 * s);
+  ctx.textAlign = 'center';
   drawEventBox();
   drawPodium();
   if (titleBoard) drawTitleBoard();

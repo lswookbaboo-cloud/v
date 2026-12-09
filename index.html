@@ -566,7 +566,7 @@ function newGame(demo, mode) {
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0 }, lastHit: '', closedLog: false,
     fever: 0, feverN: 0, reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
-    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, perks: {}, perkLog: [], perkDue: 0, perkT: 0, regenT: 0, vacT: 30, freeRe: 0, fvMax: 12, boxTitle: '', keepCoins: 0, keepUsed: 0, boxHint: ''
+    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, perks: {}, perkLog: [], fuseShown: {}, perkDue: 0, perkT: 0, regenT: 0, vacT: 30, freeRe: 0, fvMax: 12, boxTitle: '', keepCoins: 0, keepUsed: 0, boxHint: ''
   };
   G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
@@ -1184,7 +1184,8 @@ function updateEnemies(dt) {
     const mv = e.slowT > 0 ? 0.55 : 1;                // 감전: 느려진다
     e.x += (e.vx * mv + e.kx) * dt; e.y += (e.vy * mv + e.ky) * dt;
     e.kx *= kk; e.ky *= kk;
-    if (e.r > 25) { e.x = clamp(e.x, -40, W + 40); e.y = clamp(e.y, -40, H + 40); }
+    if (e.kind === 'boss' || e.kind === 'elite') { e.x = clamp(e.x, e.r, W - e.r); e.y = clamp(e.y, e.r, H - e.r); }   // 보스와 엘리트는 맵 밖으로 나가지 못한다
+    else if (e.r > 25) { e.x = clamp(e.x, -40, W + 40); e.y = clamp(e.y, -40, H + 40); }
     if (d > (e.r > 25 ? farBig : far) && (e.st === 0 || e.kind === 'shooter')) {
       // 너무 멀어진 적은 화면 가장자리로 다시 불러온다
       const p = edgePoint(e.r + 26);
@@ -1937,15 +1938,28 @@ function rollCards() {
   const pairs = fuseLocked() ? [] : fusePairs();      // 첫 융합은 4분부터
   if (pairs.length) {
     if (G.fusions === 0 || Math.random() < 0.3 || G.fuseMiss >= 3) {   // 첫 융합 카드는 조건이 되는 즉시, 그 뒤로는 30% 확률(네 번째에는 반드시)
-      const p = pairs[(Math.random() * pairs.length) | 0];
-      out[(Math.random() * out.length) | 0] = { kind: 'fuse', i: p[0], j: p[1], key: p[2], wt: 1 };
+      // 만들 수 있는 조합이 두 가지 이상이면 서로 다른 조합 두 장을 함께 보여 준다. 세 가지 이상이면 덜 보여 준 것부터 돌아가며 나온다
+      const pickPair = function (skip) {
+        let low = 1e9;
+        for (let k = 0; k < pairs.length; k++) { if (pairs[k][2] === skip) continue; const c = G.fuseShown[pairs[k][2]] || 0; if (c < low) low = c; }
+        const cand = [];
+        for (let k = 0; k < pairs.length; k++) if (pairs[k][2] !== skip && (G.fuseShown[pairs[k][2]] || 0) === low) cand.push(pairs[k]);
+        if (!cand.length) return null;
+        const p = cand[(Math.random() * cand.length) | 0];
+        G.fuseShown[p[2]] = low + 1;
+        return p;
+      };
+      const p1 = pickPair(''), s1 = (Math.random() * out.length) | 0;
+      out[s1] = { kind: 'fuse', i: p1[0], j: p1[1], key: p1[2], wt: 1 };
+      const p2 = hiddenReady() < 0 ? pickPair(p1[2]) : null;       // 히든 카드가 나올 차례면 융합은 한 장만 (일반 카드 자리를 남긴다)
+      if (p2 && out.length > 2) out[(s1 + 1) % out.length] = { kind: 'fuse', i: p2[0], j: p2[1], key: p2[2], wt: 1 };
       G.fuseMiss = 0;
     } else G.fuseMiss++;
   }
   const hi = hiddenReady();
   if (hi >= 0) {                                     // 히든 조합: 조건이 되면 반드시 나온다 (융합 카드 자리는 피한다)
     let slot = (Math.random() * out.length) | 0;
-    if (out[slot].kind === 'fuse') slot = (slot + 1) % out.length;
+    for (let k = 0; k < out.length && out[slot].kind === 'fuse'; k++) slot = (slot + 1) % out.length;
     out[slot] = { kind: 'hidden', idx: hi, key: G.segs[hi].type, wt: 1 };
   }
   // 섞기
@@ -2036,7 +2050,7 @@ function pickCard(i) {
 function snapBuild() {
   G.finalLen = G.segs.length;
   G.finalBuild = [];
-  for (let i = 0; i < G.segs.length; i++) G.finalBuild.push({ type: G.segs[i].type, lv: G.segs[i].lv });
+  for (let i = 0; i < G.segs.length; i++) G.finalBuild.push({ type: G.segs[i].type, lv: G.segs[i].lv, aw: G.segs[i].aw ? 1 : 0 });   // aw: 히든으로 각성했는가
 }
 
 function startDeath() {
@@ -2160,7 +2174,7 @@ function continueRun() {
   G.extra = true;
   const build = G.finalBuild || [];
   G.segs.length = 0;
-  for (let i = 0; i < build.length; i++) { const sg = makeSeg(build[i].type); sg.lv = build[i].lv; G.segs.push(sg); }
+  for (let i = 0; i < build.length; i++) { const sg = makeSeg(build[i].type); sg.lv = build[i].lv; sg.aw = build[i].aw ? 1 : 0; G.segs.push(sg); }   // 각성한 히든 무기도 그대로 되살린다
   G.dead = false; G.headGone = false;
   G.hp = G.maxHp; G.inv = 3; G.safe = 1; G.hurtFlash = 0; G.hitstop = 0; G.lvlAnim = 0;
   G.combo = 0; G.comboT = 0; G.gzCombo = 0; G.gzComboT = 0;
@@ -2265,7 +2279,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.16';
+const GAME_VERSION = '1.6.19';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2961,7 +2975,7 @@ function drawFusedFx() {
 ENEMY.bomber = { r: 17, hp: 150, spd: 124, dmg: 6, xp: 4, color: '#ff9a3c', heart: 0.004, cap: 2.6 };   // cap: 시간에 따른 체력 배수의 상한 (후반에 지나치게 단단해지지 않게)
 ENEMY.blink = { r: 11, hp: 27, spd: 70, dmg: 6, xp: 3, color: '#6be0ff', heart: 0.002 };
 ENEMY.giant = { r: 62, hp: 3000, spd: 58, dmg: 20, xp: 0, color: '#3df0c0', heart: 0 };
-const BOMBER_R = 180, BOMBER_FUSE = 1.15, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, FEVER_BODY = 5.2, FEVER_ODDS = 0.15, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
+const BOMBER_R = 180, BOMBER_FUSE = 1.15, BOMBER_MAX = 60, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, FEVER_BODY = 5.2, FEVER_ODDS = 0.15, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
 const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8'], ELITE_NAME = ['돌격', '포격', '광선'];
 ENEMY.fmob = { r: 11, hp: 1, spd: 45, dmg: 0, xp: 0, color: '#ffe36b', heart: 0 };      // 피버 중에만 나오는 황금 몬스터: 한 대 맞으면 죽고 경험치를 많이 준다
 const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbit3', 'orbR', 'orbR2', 'orbR3', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
@@ -3015,7 +3029,7 @@ function updateBomber(e, dt, dx, dy, d, sm, k5) {
 }
 function bomberBlast(e) {
   const ddx = G.hx - e.x, ddy = G.hy - e.y, rr = BOMBER_R + HEAD_R * 0.3;
-  if (ddx * ddx + ddy * ddy < rr * rr) hurtPlayer(e.dmg * 2.4, 'x');
+  if (ddx * ddx + ddy * ddy < rr * rr) hurtPlayer(Math.min(BOMBER_MAX, e.dmg * 2.4), 'x');   // 후반에도 한 방에 끝나지 않게 상한을 둔다
   const a = enemies.a, dmg = Math.round(24 + G.t * 0.06);
   for (let i = 0, n = enemies.n; i < n; i++) {       // 휘말린 다른 적도 다친다
     const o = a[i];

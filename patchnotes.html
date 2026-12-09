@@ -39,6 +39,14 @@
   .jump a { display: block; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-weight: 700; font-size: 0.92rem; background: var(--panel); }
   .jump a:hover { border-color: var(--gold); color: var(--gold); }
 
+  /* 맨 위의 최근 업데이트 요약 */
+  .latest { margin: 26px 0 0 62px; padding: 16px 20px 14px; border: 1px solid var(--gold); border-radius: 14px; background: var(--panel); }
+  .latest h2 { margin: 0 0 8px; font-size: 1.12rem; color: var(--gold); }
+  .latest ul { margin: 0; padding-left: 1.15em; }
+  .latest li { margin: 3px 0; }
+  .latest p { margin: 10px 0 0; color: var(--dim); font-size: 0.9rem; }
+  @media (max-width: 640px) { .latest { margin-left: 0; } }
+
   /* 몸통: 버전 하나가 마디 하나 */
   .body { position: relative; margin: 34px 0 0 21px; padding-left: 41px; border-left: 4px solid var(--line); }
   .ver { position: relative; padding: 0 0 46px; }
@@ -104,6 +112,21 @@
     </div>
     <a class="play" href="index.html">게임 하러 가기</a>
   </header>
+  <section class="latest" aria-label="최근 업데이트">
+    <h2>12월 10일 업데이트 · 시즌 2</h2>
+    <ul>
+      <li>시즌 2 랭킹 대결이 시작됩니다. 12월 13일(일) 23:59까지이고, 랭킹은 10일 10시에 초기화됩니다.</li>
+      <li>스토리 모드를 없애고 “게임 시작” 하나로 합쳤습니다.</li>
+      <li>새 몬스터 2종, 엘리트 3종, 보스 4종이 나옵니다.</li>
+      <li>큰 사건 3종(융단 폭격, 거대 괴수, 대돌진)과 랜덤 상자, 피버가 생겼습니다.</li>
+      <li>레벨업 화면에서 리롤과 밴을 쓸 수 있습니다.</li>
+      <li>강화 단계에 들어갈 때마다 특성을 하나 고릅니다(생존, 화력, 점수, 편의).</li>
+      <li>숨겨진 조합 5종이 생겼습니다.</li>
+      <li>강화 단계를 앞당겼습니다(8분 30초, 11분 30초, 15분 30초). 경험치 획득은 15% 올랐습니다.</li>
+      <li>일시정지 화면에서 G 키로 조합표와 강화 단계를 볼 수 있습니다.</li>
+    </ul>
+    <p>자세한 내용은 아래 <a href="#v1-6">v1.6</a>과 <a href="#v1-5">v1.5</a> 항목에 있습니다. 게임을 새로 켜면 타이틀 화면에도 같은 요약이 한 번 뜹니다.</p>
+  </section>
   <nav aria-label="버전 바로 가기">
     <ul class="jump">
       <li><a href="#v1-6">v1.6 보스와 숨겨진 조합</a></li>
@@ -145,9 +168,16 @@
       <h3>그 밖에</h3>
       <ul class="chg">
         <li><span class="tag t-foe">강화</span><div><b>융단 폭격.</b> 안전 지대가 처음의 약 3분의 1까지 줄어듭니다. 끝으로 갈수록 빨리 줄어들어서, 폭격 순간에 맞춰 점선 안에 들어가 있어야 합니다. 성공했을 때 상자가 나올 확률은 <span class="num"><span class="was">25%</span> → <span class="now">35%</span></span>로 올렸습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>강화 단계를 앞당김.</b> 한 판이 너무 길어지지 않게 1차 강화 <span class="num"><span class="was">9:30</span> → <span class="now">8:30</span></span>, 2차 강화 <span class="num"><span class="was">12:30</span> → <span class="now">11:30</span></span>, 지옥 <span class="num"><span class="was">18:00</span> → <span class="now">15:30</span></span>으로 당겼습니다. 그만큼 성장이 빨라지도록 경험치 획득을 15% 올리고, 첫 융합이 나오는 시각도 <span class="num"><span class="was">4분</span> → <span class="now">3분 30초</span></span>로 당겼습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>단계 특성.</b> 강화 단계(1차, 2차, 지옥)에 들어갈 때마다 특성을 하나 고릅니다. 얻는 것과 대가가 함께 오고, 고른 것은 다시 나오지 않습니다.
+          <br><b>생존</b>: 10초마다 HP 1 회복, 엘리트가 떨구는 회복 2배. 대가는 마디 길이에 따른 이동·회전 감소 1.5배입니다.
+          <br><b>화력</b>: 주는 피해 +25%, 피버 시간 1.5배. 대가는 받는 피해 +50%입니다.
+          <br><b>점수</b>: 처치 점수 +20%, 아슬아슬 회피 점수 2배. 대가는 없습니다.
+          <br><b>편의</b>: 상자가 더 자주 나오고(40~80초), 레벨업마다 무료 리롤 1회, 30초마다 경험치를 전부 끌어옵니다. 대가는 경험치 획득 -20%입니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>업데이트 알림.</b> 새 버전을 처음 켜면 타이틀 화면에 바뀐 점 요약이 한 번 뜹니다. 패치 노트 버튼에는 최근 업데이트 날짜가 표시됩니다.</div></li>
         <li><span class="tag t-chg">개편</span><div><b>피버.</b> 시간을 <span class="num"><span class="was">7.5초</span> → <span class="now">12초</span></span>로 늘리고, 시작할 때 체력을 전부 채웁니다. 화면의 잡몹이 모두 황금 몬스터로 바뀌고, 맵 곳곳에 황금 몬스터가 한꺼번에 쏟아진 뒤 피버 내내 계속 나옵니다. 황금 몬스터는 한 대만 맞아도 죽고 경험치를 줍니다. 몸집이 거대 괴수보다 커지고(5.2배) 모든 무기의 크기·범위가 1.6배가 되며, 머리뿐 아니라 몸통에 닿은 적도 터집니다. 경험치는 알아서 빨려 오고, 레벨업 화면은 피버가 끝난 뒤에 몰아서 열립니다.</div></li>
         <li><span class="tag t-chg">개편</span><div><b>상자 보상.</b> 회복을 빼고 네 가지로 바꿨습니다. 패시브 +1(42%)은 올릴 패시브를, 무기 +1(42%)은 강화할 마디나 융합을 직접 고릅니다. 피버는 15%입니다. 점수 유지 코인(1%)은 죽는 순간 그 자리에서 되살려 주고, 이어하기와 달리 점수와 랭킹 기록이 그대로 이어집니다. 무기나 패시브를 더 올릴 수 없으면 레벨업 카드를 대신 줍니다.</div></li>
-        <li><span class="tag t-down">완화</span><div><b>후반 회복량.</b> 엘리트가 떨구는 회복은 12분 30초부터 <span class="num"><span class="was">20</span> → <span class="now">30</span></span>입니다.</div></li>
+        <li><span class="tag t-down">완화</span><div><b>후반 회복량.</b> 엘리트가 떨구는 회복은 2차 강화부터 <span class="num"><span class="was">20</span> → <span class="now">30</span></span>입니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>게임 중 안내서.</b> 일시정지(P 또는 Esc) 화면에서 G 키나 버튼을 누르면 초월·융합 조합표와 강화 단계를 볼 수 있습니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>밴(봉인).</b> 레벨업 화면에서 리롤권 2장을 쓰면, 카드에 나온 새 무기 한 종류를 그 판에서 다시 나오지 않게 할 수 있습니다. 한 판에 두 종류까지 봉인할 수 있고, 봉인하면 카드를 새로 뽑아 줍니다. 패시브는 봉인할 수 없습니다.</div></li>
         <li><span class="tag t-chg">변경</span><div><b>리롤·밴 버튼.</b> 화면 오른쪽 위에 작게 있던 리롤 버튼을 카드 바로 아래의 큰 버튼으로 옮기고, 그 옆에 밴 버튼을 뒀습니다. 키보드는 R(리롤)과 B(밴)입니다.</div></li>
@@ -163,7 +193,7 @@
 
       <h3>몬스터와 사건</h3>
       <ul class="chg">
-        <li><span class="tag t-new">신규</span><div><b>자폭형 몬스터.</b> 가까이 와서 멈추고, 바닥의 원이 차오른 뒤(0.9초) 반경 180으로 터집니다. 터지기 전에 잡으면 불발입니다. 체력은 탱커의 2.5배이고, 9분 30초 이후로는 390에서 더 늘지 않습니다. 폭발에는 다른 몬스터도 휘말립니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>자폭형 몬스터.</b> 가까이 와서 멈추고, 바닥의 원이 차오른 뒤(0.9초) 반경 180으로 터집니다. 터지기 전에 잡으면 불발입니다. 체력은 탱커의 2.5배이고, 1차 강화 이후로는 390에서 더 늘지 않습니다. 폭발에는 다른 몬스터도 휘말립니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>질주형 몬스터.</b> 조준선을 잠깐 보인 뒤 빠른 질주(속도 900, 거리 약 430)를 2~3번 연달아 합니다. 질주 직전에는 방향이 굳어서 옆으로 비키면 피할 수 있습니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>엘리트 3종.</b> 지금까지의 돌격 엘리트에 더해, 예고 원을 여러 개 찍고 터뜨리는 포격 엘리트와, 예고선 뒤 길이 800의 광선을 2.2초 동안 천천히 돌리는 광선 엘리트가 나옵니다. 첫 엘리트는 돌격이고 그 뒤로는 직전과 다른 종류가 나옵니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>큰 사건 3종.</b> 약 80초마다 셋 중 하나가 벌어집니다.<br><b>융단 폭격</b>은 경보 뒤 초록 안전 지대가 표시되고, 폭격까지 점점 좁아집니다. 모양은 원, 네모, 별, 세모 가운데 무작위이고 점선이 마지막 크기입니다. 안전 지대에 있으면 경험치와 HP 15를 받고, 가끔 상자도 나옵니다. 밖에 있던 몬스터도 폭격을 맞습니다.<br><b>거대 괴수</b>는 화면을 가로질러 천천히 지나갑니다. 무시해도 되고, 잡으면 상자가 반드시 나옵니다.<br><b>대돌진</b>은 이전의 일렬 돌격을 대신합니다. 잡을 수 없는 무리가 빠르게 화면을 덮으며 지나가고, 닿아 있는 동안 HP가 연속으로 깎여 2~3초면 쓰러집니다. 미리 표시되는 초록 통로 두 곳이 피할 길입니다. 피버 중에는 피해를 받지 않습니다.</div></li>
@@ -259,12 +289,12 @@
         <li><span class="tag t-new">신규</span><div><b>융합과 초월.</b> 최대 레벨(레벨 5)인 마디가 둘 있으면 레벨업 카드에 합체 카드가 나옵니다. 서로 다른 무기는 융합, 같은 무기는 초월입니다. 나올 확률은 레벨업마다 30%이고, 세 번 연달아 안 나오면 네 번째에는 반드시 나옵니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>합친 마디의 규칙.</b> 두 마디가 앞쪽 자리의 한 마디가 됩니다. 뱀이 한 마디 짧아지므로 길이 때문에 느려지던 만큼 다시 빨라집니다. 합친 마디는 더 강화할 수 없고, 합칠 때마다 2,000점을 받습니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>카드의 합체 힌트.</b> 무기 카드 아래에 지금 가진 마디와 합치면 무엇이 되는지 금색 글씨로 두 개까지 보여 줍니다.</div></li>
-        <li><span class="tag t-new">신규</span><div><b>랭크 모드 강화 단계.</b> 9분 30초, 12분 30초, 18분에 적이 한 단계씩 강해집니다. 화면 위 시계 아래에 다음 단계까지 남은 시간이 나옵니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>랭크 모드 강화 단계.</b> 일정 시각마다 적이 한 단계씩 강해집니다(처음에는 9분 30초, 12분 30초, 18분이었고, 지금 시각은 아래 표에 있습니다). 화면 위 시계 아래에 다음 단계까지 남은 시간이 나옵니다.</div></li>
         <li><span class="tag t-new">신규</span><div><b>패치 노트.</b> 타이틀 화면의 패치 노트 버튼(N 키)으로 이 페이지를 엽니다.</div></li>
       </ul>
 
       <h4>초월 6종 (같은 무기 둘)</h4>
-      <p class="sum">아래 조합 표의 이름과 수치는 처음 나왔을 때가 아니라 최신 버전(v1.6) 기준입니다.</p>
+      <p class="sum">아래 조합 표와 강화 단계 표의 이름, 수치, 시각은 처음 나왔을 때가 아니라 최신 버전(v1.6) 기준입니다.</p>
       <div class="scroll"><table>
         <thead><tr><th scope="col">재료</th><th scope="col">이름</th><th scope="col">효과</th></tr></thead>
         <tbody>
@@ -304,9 +334,9 @@
         <thead><tr><th scope="col">단계</th><th scope="col">시작</th><th scope="col">적 체력</th><th scope="col">적 피해</th><th scope="col">경험치</th><th scope="col">처치 점수</th><th scope="col">엘리트 등장</th></tr></thead>
         <tbody>
           <tr><th scope="row">평소</th><td class="num">0:00</td><td>1배</td><td>1배</td><td>1배</td><td class="num">10점</td><td>60초마다</td></tr>
-          <tr><th scope="row">1차 강화</th><td class="num">9:30</td><td>1.35배</td><td>1.2배</td><td>1.6배</td><td class="num">15점</td><td>45초마다</td></tr>
-          <tr><th scope="row">2차 강화</th><td class="num">12:30</td><td>1.8배</td><td>1.4배</td><td>2배</td><td class="num">20점</td><td>35초마다</td></tr>
-          <tr><th scope="row">지옥</th><td class="num">18:00</td><td>2.6배, 1분마다 20%씩 더</td><td>1.75배, 1분마다 8%씩 더</td><td>2.6배</td><td class="num">30점</td><td>20초마다 둘씩</td></tr>
+          <tr><th scope="row">1차 강화</th><td class="num">8:30</td><td>1.35배</td><td>1.2배</td><td>1.6배</td><td class="num">15점</td><td>45초마다</td></tr>
+          <tr><th scope="row">2차 강화</th><td class="num">11:30</td><td>1.8배</td><td>1.4배</td><td>2배</td><td class="num">20점</td><td>35초마다</td></tr>
+          <tr><th scope="row">지옥</th><td class="num">15:30</td><td>2.6배, 1분마다 20%씩 더</td><td>1.75배, 1분마다 8%씩 더</td><td>2.6배</td><td class="num">30점</td><td>20초마다 둘씩</td></tr>
         </tbody>
       </table></div>
       <p>단계가 오를 때마다 적의 이동 속도도 조금씩 빨라집니다. 지옥에서는 적이 나오는 속도가 2배가 됩니다.</p>

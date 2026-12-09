@@ -461,7 +461,7 @@ const gems = makePool(340, () => ({ x: 0, y: 0, vx: 0, vy: 0, val: 1, mag: false
 const hearts = makePool(12, () => ({ x: 0, y: 0, t: 0, mag: false, ms: 0, val: 20 }));
 const bombs = makePool(64, () => ({ x: 0, y: 0, vx: 0, vy: 0, fuse: 0, max: 1, rad: 0, dmg: 0, lv: 1, tgt: null, tgtUid: 0, seek: 0, fire: 0, zdps: 0, emp: 0, mis: 0, own: null }));
 const beams = makePool(40, () => ({ x1: 0, y1: 0, x2: 0, y2: 0, w: 0, life: 0, max: 1 }));
-const bolts = makePool(40, () => ({ pts: new Float32Array(48), n: 0, life: 0, max: 1, w: 2, seed: 0 }));
+const bolts = makePool(40, () => ({ pts: new Float32Array(96), n: 0, life: 0, max: 1, w: 2, seed: 0 }));
 const POOLS = [enemies, shots, ebullets, parts, rings, texts, gems, hearts, bombs, beams, bolts];
 
 /* 머리가 지나온 경로. 몸 마디는 이 경로 위를 따라온다. */
@@ -566,7 +566,7 @@ function newGame(demo, mode) {
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0 }, lastHit: '', closedLog: false,
     fever: 0, feverN: 0, reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
-    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, keepCoins: 0, keepUsed: 0, boxHint: ''
+    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, keepCoins: 0, keepUsed: 0, boxHint: ''
   };
   G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
@@ -1407,6 +1407,32 @@ function flameTick(s, st) {
   if (any) SFX.burn();
 }
 
+function thunderTrail(s, st, dt) {
+  if (!s.th) { s.th = []; s.m1 = G.hx; s.m2 = G.hy; s.m0 = 0; }
+  const dx = G.hx - s.m1, dy = G.hy - s.m2;
+  s.m0 += Math.sqrt(dx * dx + dy * dy); s.m1 = G.hx; s.m2 = G.hy;
+  if (s.m0 >= st.step) {                             // 일정 거리를 달릴 때마다 그 자리에 낙뢰를 예약한다
+    s.m0 = 0;
+    if (s.th.length < 16) { s.th.push(G.hx, G.hy, st.delay); ring(G.hx, G.hy, st.boomR, st.boomR * 0.5, st.delay, '#fff27a', 2); }
+  }
+  for (let i = s.th.length - 3; i >= 0; i -= 3) {
+    s.th[i + 2] -= dt;
+    if (s.th[i + 2] > 0) continue;
+    const x = s.th[i], y = s.th[i + 1], a = enemies.a;
+    s.th.splice(i, 3);
+    for (let j = 0, n = enemies.n; j < n; j++) {
+      const e = a[j];
+      if (e.dead) continue;
+      const ex = e.x - x, ey = e.y - y, rr = st.boomR + e.r;
+      if (ex * ex + ey * ey < rr * rr) hitEnemy(e, st.boom, C_BOLT, 0, 0);
+    }
+    const bo = bolts.n < bolts.cap ? bolts.a[bolts.n++] : bolts.a[(Math.random() * bolts.cap) | 0];   // 하늘에서 떨어지는 번개 줄기
+    bo.pts[0] = x + rand(-30, 30); bo.pts[1] = y - 420; bo.pts[2] = x + rand(-14, 14); bo.pts[3] = y - 200; bo.pts[4] = x; bo.pts[5] = y; bo.n = 3;
+    bo.max = bo.life = 0.22; bo.w = 4.5; bo.seed = Math.random() * 1000;
+    burst(x, y, '#fff27a', 10, 260, 3, 0.35); ring(x, y, 10, st.boomR, 0.25, '#ffffff', 4);
+    if (inView(x, y, 60)) SFX.zap();
+  }
+}
 function fireBolt(s, st) {
   let cur = findNearest(s.x, s.y, st.range, -1);
   if (!cur) return false;
@@ -1522,6 +1548,7 @@ function updateWeapons(dt) {
       case 'bolt': case 'storm':
         s.cd -= wdt;
         if (s.cd <= 0) { if (fireBolt(s, st)) s.cd += st.cd; else s.cd = 0.15; if (s.cd <= 0) s.cd = st.cd * 0.5; }
+        if (st.step) thunderTrail(s, st, dt);            // 천둥 질주: 달려간 자리에 낙뢰
         break;
       case 'laser':
         s.cd -= wdt;
@@ -2226,7 +2253,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.11';
+const GAME_VERSION = '1.6.13';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2256,7 +2283,11 @@ const HIDDEN = {
   inferno: { pas: 'magnet', name: '블랙홀', color: '#c58bff', desc: '불의 영역이 적을 끌어당기며 태운다.', info: '반경 265, 초당 피해 550, 주변의 적을 끌어당긴다',
     st: { dps: 550, rad: 265, pull: 95 } },
   prism: { pas: 'scales', name: '절대 결계', color: '#ffffff', desc: '결계가 막은 탄을 적에게 되돌려 보낸다.', info: '광선 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반',
-    st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 120, link: 120, lw: 12, down: 0.035, reflect: 200 } }
+    st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 120, link: 120, lw: 12, down: 0.035, reflect: 200 } },
+  storm: { pas: 'speed', name: '천둥 질주', color: '#fffbd0', desc: '번개가 끝없이 번지고, 달려간 자리마다 낙뢰가 떨어진다.', info: '40마리 연쇄, 피해 90. 140만큼 달릴 때마다 낙뢰(반경 100, 피해 200)',
+    st: { dmg: 90, cd: 0.42, chain: 40, range: 400, jump: 260, vis: 6, step: 140, boomR: 100, boom: 200, delay: 0.3 } },
+  bastion: { pas: 'maxhp', name: '불멸의 고리', color: '#b8ffe0', desc: '세 겹의 구체가 적을 베어 낼 때마다 생명력이 돌아온다.', info: '구체 15개(세 겹), 피해 110. 구체로 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)',
+    st: { orbs: 5, orbit: 54, orbR: 14, rot: 5.8, dmg: 110, orbit2: 100, orbR2: 16, orbit3: 148, orbR3: 16, healPer: 12, healCap: 10 } }
 };
 function segSt(s) { return fv(s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]); }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
 function hiddenReady() {                             // 각성할 수 있는 마디의 번호 (없으면 -1)
@@ -2567,10 +2598,20 @@ function updateFused(s, st, dt, wdt) {
     }
     case 'bastion': {
       s.orbA += st.rot * wdt; if (s.orbA > TAU) s.orbA -= TAU;
+      const k0 = G.kills, R3 = st.orbit3 ? st.orbit3 * (R2 / (st.orbit2 || R2 || 1)) : 0;      // 세 번째 겹은 두 번째 겹과 같은 비율로 벌어진다
       for (let k = 0; k < st.orbs; k++) {
         const a = s.orbA + k * TAU / st.orbs, a2 = -s.orbA * 0.7 + 0.4 + k * TAU / st.orbs;
         orbSweep(hx + Math.cos(a) * R1, hy + Math.sin(a) * R1, st.orbR, st.dmg, C_SHIELD);
         orbSweep(hx + Math.cos(a2) * R2, hy + Math.sin(a2) * R2, st.orbR2, st.dmg, C_SHIELD);
+        if (R3) { const a3 = s.orbA * 0.5 + 1.1 + k * TAU / st.orbs; orbSweep(hx + Math.cos(a3) * R3, hy + Math.sin(a3) * R3, st.orbR3, st.dmg, C_SHIELD); }
+      }
+      if (st.healPer) {                                // 불멸의 고리: 구체로 벤 수만큼 조금씩 회복한다 (1분 상한)
+        s.m2 += dt; if (s.m2 >= 60) { s.m2 -= 60; s.m1 = 0; }
+        s.m0 += G.kills - k0;
+        while (s.m0 >= st.healPer) {
+          s.m0 -= st.healPer;
+          if (s.m1 < st.healCap && G.hp < G.maxHp && !G.dead) { s.m1++; G.hp = Math.min(G.maxHp, G.hp + 1); G.orbHeal++; addText(hx + rand(-12, 12), hy - 26, '+1', '#6dffa8', 12); }
+        }
       }
       break;
     }
@@ -2909,7 +2950,7 @@ ENEMY.giant = { r: 62, hp: 3000, spd: 58, dmg: 20, xp: 0, color: '#3df0c0', hear
 const BOMBER_R = 180, BOMBER_FUSE = 1.15, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, FEVER_BODY = 5.2, FEVER_ODDS = 0.15, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_BEAM_T = 2.2;
 const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8'], ELITE_NAME = ['돌격', '포격', '광선'];
 ENEMY.fmob = { r: 11, hp: 1, spd: 45, dmg: 0, xp: 0, color: '#ffe36b', heart: 0 };      // 피버 중에만 나오는 황금 몬스터: 한 대 맞으면 죽고 경험치를 많이 준다
-const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbR', 'orbR2', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
+const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbit3', 'orbR', 'orbR2', 'orbR3', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
 const FV = new WeakMap();
 const hazards = makePool(48, () => ({ x: 0, y: 0, r: 0, t: 0, max: 1, dmg: 0, edmg: 0 }));
 const boxes = makePool(4, () => ({ x: 0, y: 0, t: 0 }));
@@ -5223,6 +5264,7 @@ function drawOrbs() {
       case 'bastion':
         drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#3de8ff', '#eaffff', 1);
         drawOrbSet(st.orbs, orbRad(s, st, true), st.orbR2, -s.orbA * 0.7 + 0.4, '#7df3ff', '#ffffff', -1);
+        if (st.orbit3) drawOrbSet(st.orbs, st.orbit3 * (orbRad(s, st, true) / (st.orbit2 || 1)), st.orbR3, s.orbA * 0.5 + 1.1, '#b8ffe0', '#ffffff', 1);   // 불멸의 고리: 세 번째 겹
         break;
       case 'turret': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#8dffb0', '#f2fff0', 1); break;
       case 'sunring': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#ff8a2e', '#fff1d0', 1); break;

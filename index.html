@@ -566,7 +566,7 @@ function newGame(demo, mode) {
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0 }, lastHit: '', closedLog: false,
     fever: 0, feverN: 0, reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
-    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, keepCoins: 0, keepUsed: 0, boxHint: ''
+    giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, perks: {}, perkLog: [], perkDue: 0, perkT: 0, regenT: 0, vacT: 30, freeRe: 0, fvMax: 12, boxTitle: '', keepCoins: 0, keepUsed: 0, boxHint: ''
   };
   G.coins = (!demo && G.mode === 'rank') ? CONT_COINS : 0;
   trailInit(G.hx, G.hy, G.ha);
@@ -735,6 +735,7 @@ function wallBounce() {
 
 function hurtPlayer(dmg, src) {
   if (G.demo || G.dead || G.cleared || G.inv > 0 || G.safe > 0 || G.lvlAnim > 0 || G.fever > 0) return false;
+  if (G.perks.pow) dmg *= 1.5;                       // 화력 특성의 대가
   dmg = Math.max(1, Math.round(dmg));
   G.hp -= dmg;
   if (G.hitN) { const hk = src || 'c'; G.hitN[hk] = (G.hitN[hk] || 0) + 1; G.lastHit = hk; }   // 지표용: 무엇에 맞았는지 (b 탄환, c 접촉, e 엘리트·보스 접촉, s 자기 몸, w 벽)
@@ -771,7 +772,7 @@ function graze(x, y) {
   G.gzComboT = 2.5;
   if (G.gzCombo > G.gzBest) G.gzBest = G.gzCombo;
   const pts = Math.min(150, 20 + 10 * (G.gzCombo - 1)); // 연속될수록 점수가 커진다
-  G.gzScore += pts;
+  G.gzScore += pts * (G.perks.score ? 2 : 1);
   burst(x, y, '#aef6ff', 4, 170, 2, 0.22);
   SFX.graze(G.gzCombo);
   if (G.grazeTxt <= 0) {
@@ -781,7 +782,7 @@ function graze(x, y) {
 }
 
 /* 마디가 늘어날수록 느려지고 회전이 둔해진다 (처음 2마디는 제외) */
-function lenPenalty() { return Math.max(0, G.segs.length - 2); }
+function lenPenalty() { return Math.max(0, G.segs.length - 2) * (G.perks.surv ? 1.5 : 1); }   // 생존 특성의 대가: 길이 패널티 1.5배
 function headSpeed() {
   return BASE_SPEED * (1 + 0.07 * G.pas.speed) * (1 - 0.01 * lenPenalty()) * (G.fever > 0 ? FEVER_SPD : 1);
 }
@@ -823,7 +824,7 @@ function spawnEnemy(kind, x, y) {
 }
 function resetEnemy(e, kind, x, y) {
   const d = ENEMY[kind], t = G.t, m = t / 60;
-  // 랭크 모드: 5분 뒤로 서서히, 강화 단계(9분 30초·12분 30초·18분)마다 크게 강해진다
+  // 랭크 모드: 5분 뒤로 서서히, 강화 단계(8분 30초·11분 30초·15분 30초)마다 크게 강해진다
   const rank = !G.demo && G.mode === 'rank', ph = rank ? PH[G.phase] : PH[0];
   const over = rank && m > 5 ? m - 5 : 0, hell = rank && G.phase >= 3 ? Math.max(0, m - PHASE_T[2] / 60) : 0;
   const hm = G.demo ? 1 : (1 + 0.14 * m + 0.1 * Math.pow(over, 1.2)) * ph.hp * (1 + 0.2 * hell);   // 체력은 완만하게 (대신 물량이 늘어난다)
@@ -1251,6 +1252,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
     if (e.g2 <= 0) { e.g2 = 0.45; addText(e.x + rand(-10, 10), e.y - e.r - 4, '보호막', '#9dff5a', 14); }
     return;
   }
+  if (G.perks.pow) dmg *= 1.25;                      // 화력 특성
   e.hp -= dmg;
   e.flash = 0.09;                                // 흰색 번쩍임
   if (kx !== 0 || ky !== 0) {
@@ -1272,7 +1274,7 @@ function killEnemy(e, silent) {
   if (silent) return;
   if (e.burnT > 0) burnBlast(e);                   // 타던 적이 죽으면 폭발한다
   G.kills++;
-  G.killPts += (G.mode === 'rank' && !G.demo) ? PH[G.phase].pts : 10;       // 강화 단계가 오를수록 처치 점수도 오른다
+  G.killPts += ((G.mode === 'rank' && !G.demo) ? PH[G.phase].pts : 10) * (G.perks.score ? 1.2 : 1);       // 강화 단계가 오를수록 처치 점수도 오른다
   G.combo++; G.comboT = 1.8; G.comboPop = 1;
   if (G.combo > G.bestCombo) G.bestCombo = G.combo;
   if (e.kind === 'elite') { dropGems(e.x, e.y, 12 + e.cnt * 4, e.cnt > 2 ? 3 : 2, 170); vacuumGems(); addReroll(1); if (Math.random() < (e.var === 2 ? 0.4 : 0.25)) dropBox(e.x, e.y); }   // 보석 대량 + 전부 끌어오기 + 리롤권, 가끔 상자(광선 엘리트는 더 자주)
@@ -1283,7 +1285,7 @@ function killEnemy(e, silent) {
   else { dropGems(e.x, e.y, 1, e.xp, 40); maybeBox(e); }
   // 회복 아이템은 드물게. 1차 강화 뒤로는 엘리트·보스만 준다
   if (e.kind === 'elite' || (G.phase < 1 && G.heartCd <= 0 && Math.random() < e.heart)) {
-    dropHeart(e.x, e.y, (e.kind === 'elite' && G.phase >= 2) ? 30 : 20);   // 2차 강화부터 엘리트의 회복은 30
+    dropHeart(e.x, e.y, ((e.kind === 'elite' && G.phase >= 2) ? 30 : 20) * ((e.kind === 'elite' && G.perks.surv) ? 2 : 1));   // 2차 강화부터 엘리트의 회복은 30
     if (e.kind !== 'elite') G.heartCd = 8;
   }
   if (big) {
@@ -1714,7 +1716,7 @@ function updatePickups(dt) {
       g.ms = Math.min(950, g.ms + 1500 * dt);
       const d = Math.sqrt(d2) || 0.001, step = g.ms * dt;
       if (d < HEAD_R + 6 || d <= step) {
-        G.xp += g.val * ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1);   // 강화 단계에서는 경험치가 늘어난다
+        G.xp += g.val * ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1) * (G.perks.util ? 0.8 : 1) * XPM.mul;   // 강화 단계에서는 경험치가 늘어난다
         G.gemCombo = Math.min(18, G.gemCombo + 1); G.gemComboT = 0.5;
         SFX.gem(G.gemCombo);
         puff(hx, hy, rand(-60, 60), rand(-60, 60), g.val >= 5 ? '#ffd24a' : '#3dffd0', 2.4, 0.25, 2);
@@ -1819,7 +1821,10 @@ function stepWorld(dt) {
       G.flash = Math.max(G.flash, 0.4);
       addShake(12);
       SFX.boss();
+      G.perkDue++; G.perkT = 1.4;                   // 잠시 뒤 단계 특성을 고른다
     }
+    stepPerks(dt);
+    if (state !== 'play') return;
   }
   // 성장 보정: 레벨업이 너무 늦어지면 보석을 끌어오고 경험치를 채워 준다
   // (첫 레벨업 15초 이내, 이후 간격 30초 이내 보장)
@@ -1864,6 +1869,10 @@ function cardInfo(c) {
     return { tag: (a.type === b.type ? '★ 초월' : '★ 융합') + ' · ' + ROLE[c.key], name: w.name, color: w.color,
       lvl: WEAPONS[a.type].name + ' Lv.' + a.lv + ' + ' + WEAPONS[b.type].name + ' Lv.' + b.lv,
       d1: w.desc, d2: w.info(), d3: '', d4: '두 마디가 하나로 합쳐진다 (추가 강화 불가)' + (hiddenHint('fuse', c.key) ? ' · ??? 숨은 힘이 느껴진다' : ''), icon: 'w', key: c.key, ilv: 5 };
+  }
+  if (c.kind === 'perk') {
+    const p = PERKS[c.key];
+    return { tag: '단계 특성', name: p.name, color: p.color, lvl: '', d1: p.good[0], d2: p.good.slice(1).join(' · '), d3: p.bad ? '대가: ' + p.bad : '대가 없음', d4: '', icon: 'k', key: c.key, ilv: 1 };
   }
   if (c.kind === 'hidden') {
     const s = G.segs[c.idx], h = HIDDEN[s.type], w = WEAPONS[s.type];
@@ -1947,6 +1956,7 @@ function rollCards() {
 
 function openCards() {
   banMode = false;
+  G.freeRe = G.perks.util ? 1 : 0;                  // 편의 특성: 레벨업마다 무료 리롤 1회
   cards = rollCards();
   cardHover = -1;
   state = 'levelup';
@@ -1977,6 +1987,8 @@ function pickCard(i) {
       G.fuseLog.push(c.key + '@' + Math.round(G.t));     // 지표용: 무엇을 언제 합쳤는지
       tgt = ns;
     }
+  } else if (c.kind === 'perk') {
+    takePerk(c.key);
   } else if (c.kind === 'hidden') {
     const s = G.segs[c.idx];
     if (s && HIDDEN[s.type] && !s.aw) {              // 무기가 각성한다: 수치와 효과가 히든 것으로 바뀐다
@@ -2253,15 +2265,17 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.13';
+const GAME_VERSION = '1.6.16';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
 function openNotes() { location.href = NOTES_URL; }   // 타이틀에서만 열리므로 같은 탭에서 이동한다 (노트 페이지에 돌아오는 버튼이 있다)
 const FUSE_LV = 5;
-// 첫 융합 보정: 첫 융합은 sureAt초(4분)부터 나오고, 그 뒤로는 조건이 되는 즉시 융합 카드가 나온다.
+// 첫 융합 보정: 첫 융합은 sureAt초(3분 30초)부터 나오고, 그 뒤로는 조건이 되는 즉시 융합 카드가 나온다.
 // 첫 융합 전에는 레벨 높은 두 마디의 강화 카드가 조금 더 자주 나온다(top, cat). 두 번째 융합부터는 보정이 없다.
-const FIRST_FUSE = { top: 2.2, cat: 3.6, sureAt: 240 };
+const FIRST_FUSE = { top: 2.2, cat: 3.6, sureAt: 210 };
+const XPM = { mul: 1.15 };                           // 경험치 획득 배율 (전 구간). 강화 단계를 앞당긴 만큼 성장도 빨라지게 15% 올렸다
+function gateText() { const t = FIRST_FUSE.sureAt, m = Math.floor(t / 60), sec = Math.round(t % 60); return m + '분' + (sec ? ' ' + sec + '초' : ''); }
 function fuseLocked() { return G.fusions === 0 && G.t < FIRST_FUSE.sureAt; }
 const RECIPES = {
   'sting+sting': 'gatling', 'flame+flame': 'inferno', 'bolt+bolt': 'storm', 'laser+laser': 'cross', 'shield+shield': 'bastion', 'bomb+bomb': 'nuke',
@@ -2378,7 +2392,7 @@ defFused('mines', '폭뢰 고리', ['shield', 'bomb'], '#c8f4ff', '#0c1c26', '�
   { orbs: 3, orbit: 72, orbR: 11, rot: 2.4, dmg: 200, rad: 95, regen: 1.0 });
 
 /* ---- 랭크 모드 강화 단계 ---- */
-const PHASE_T = [570, 750, 1080];                 // 9분 30초 1차 강화, 12분 30초 2차 강화, 18분 지옥
+const PHASE_T = [510, 690, 930];                  // 8분 30초 1차 강화, 11분 30초 2차 강화, 15분 30초 지옥 (판이 너무 길어지지 않게 앞당겼다)
 const PHASE_MSG = ['', '1차 강화! 적이 강해지고 경험치가 늘어난다', '2차 강화! 적이 더 빠르고 단단해진다', '지옥 돌입! 끝까지 버텨라'];
 const PH = [                                      // 체력 배수, 피해 배수, 속도 가산, 경험치 배수, 처치 점수
   { hp: 1, dmg: 1, spd: 0, xp: 1, pts: 10 },
@@ -2827,7 +2841,7 @@ function fuseHint(type, self) {                   // 지금 가진 마디와 합
     if (key && !seen[key]) { seen[key] = 1; out.push('+' + WEAPONS[segs[i].type].name + '=' + WEAPONS[key].name); }
   }
   if (!out.length) return 'Lv.' + FUSE_LV + '(최대) 마디 둘을 합치면 융합, 같은 무기는 초월';
-  return 'Lv.' + FUSE_LV + '끼리 합체' + (fuseLocked() ? '(첫 합체는 ' + Math.round(FIRST_FUSE.sureAt / 60) + '분부터)' : '') + ': ' + out.join(', ');
+  return 'Lv.' + FUSE_LV + '끼리 합체' + (fuseLocked() ? '(첫 합체는 ' + gateText() + '부터)' : '') + ': ' + out.join(', ');
 }
 
 /* ---- 그리기 ---- */
@@ -3240,7 +3254,7 @@ function stampedePass(ev, dt) {
   if (ev.tick > 0) return;
   ev.tick = 0.12;
   if (G.demo || G.dead || G.cleared || G.safe > 0 || G.lvlAnim > 0 || G.fever > 0) return;
-  const dmg = Math.max(3, Math.round(G.maxHp * 0.045));       // 무적 시간 없이 연속으로 깎인다. 2~3초 맞으면 쓰러진다
+  const dmg = Math.max(3, Math.round(G.maxHp * 0.045 * (G.perks.pow ? 1.5 : 1)));   // 무적 시간 없이 연속으로 깎인다. 2~3초 맞으면 쓰러진다
   G.hp -= dmg;
   G.hitN.m++; G.lastHit = 'm';
   G.hurtFlash = Math.max(G.hurtFlash, 0.7);
@@ -3257,7 +3271,7 @@ function dropBox(x, y) {
   const b = poolGet(boxes);
   if (!b) return;
   b.x = clamp(x, 30, W - 30); b.y = clamp(y, 30, H - 30); b.t = 0;
-  G.nextBox = G.t + rand(60, 120);                    // 다음 상자는 1~2분 뒤
+  G.nextBox = G.t + (G.perks.util ? rand(40, 80) : rand(60, 120));   // 다음 상자는 1~2분 뒤 (편의 특성이면 더 빨리)
   ring(b.x, b.y, 8, 60, 0.5, '#ffe36b', 4);
 }
 function maybeBox(e) {                               // 정해 둔 시각이 지난 뒤 처음 잡은 잡몹이 상자를 떨군다
@@ -3289,7 +3303,9 @@ function stepRoulette() {
   if (k !== G.rou.last) { G.rou.last = k; SFX.pop(); }
   if (stateT >= G.rou.dur) finishBox();
 }
-function boxCards(list, hint) {                      // 상자 보상 카드 화면을 연다
+function coinName() { return G.extra ? '부활 코인' : '점수 유지 코인'; }   // 보너스 게임에서는 랭킹과 무관하므로 이름을 달리 부른다
+function boxCards(list, hint, title) {               // 상자 보상·단계 특성 카드 화면을 연다
+  G.boxTitle = title || '상자 보상!';
   for (let i = 0; i < list.length; i++) { list[i].info = cardInfo(list[i]); list[i].wk = ''; list[i].lines = null; }
   cards = list; cardHover = -1; G.boxCards = true; G.boxHint = hint; banMode = false; state = 'levelup'; stateT = 0;
 }
@@ -3301,7 +3317,7 @@ function finishBox() {
   if (pick === 2) { startFever(); return; }
   if (pick === 3) {                                  // 점수 유지 코인: 죽으면 그 자리에서 되살아나고 점수와 랭킹 기록이 이어진다
     G.keepCoins++;
-    setBanner('점수 유지 코인 획득! 죽어도 점수가 이어진다', '#ffb13c');
+    setBanner(G.extra ? '부활 코인 획득! 보너스 게임이라 랭킹에는 반영되지 않습니다' : '점수 유지 코인 획득! 죽어도 점수가 이어진다', '#ffb13c');
     ring(G.hx, G.hy, 10, 240, 0.7, '#ffb13c', 7); burst(G.hx, G.hy, '#ffe36b', 30, 360, 3.4, 0.8);
     G.flash = Math.max(G.flash, 0.5); SFX.fuse();
     return;
@@ -3346,7 +3362,7 @@ function useKeepCoin() {                             // 죽는 순간 점수 유
   ring(G.hx, G.hy, 12, 340, 0.6, '#ffb13c', 6);
   burst(G.hx, G.hy, '#ffe36b', 36, 420, 3.6, 0.8);
   G.flash = Math.max(G.flash, 0.6); addShake(14);
-  setBanner('점수 유지 코인 사용! 점수는 그대로 이어집니다', '#ffb13c');
+  setBanner(G.extra ? '부활 코인 사용! 보너스 게임이라 랭킹 기록은 그대로입니다' : '점수 유지 코인 사용! 점수는 그대로 이어집니다', '#ffb13c');
   SFX.start();
   return true;
 }
@@ -3367,7 +3383,7 @@ function orbRad(s, st, second) {                     // 궤도 반경 (피버 �
 }
 function bodyScale() {                               // 피버 중 몸집 배율: 시작과 끝에 부드럽게 커지고 줄어든다
   if (!(G.fever > 0)) return 1;
-  return 1 + (FEVER_BODY - 1) * clamp(Math.min((FEVER_T - G.fever) / 0.35, G.fever / 0.35), 0, 1);   // 거대 괴수보다 조금 크다
+  return 1 + (FEVER_BODY - 1) * clamp(Math.min((G.fvMax - G.fever) / 0.35, G.fever / 0.35), 0, 1);   // 거대 괴수보다 조금 크다
 }
 function feverXp() { return G.fvXp || 1; }           // 황금 몬스터 한 마리의 경험치 (피버를 시작할 때 정한다)
 function toFmob(e) {
@@ -3391,7 +3407,7 @@ function feverBodyHit(e) {                           // 커진 몸통에 닿았�
   return false;
 }
 function startFever() {
-  G.fever = FEVER_T; G.feverN++;
+  G.fever = G.fvMax = FEVER_T * (G.perks.pow ? 1.5 : 1); G.feverN++;      // 화력 특성이면 1.5배 길다
   G.hp = G.maxHp;                                    // 체력을 전부 채운다
   const a = enemies.a;
   for (let i = 0, n = enemies.n; i < n; i++) {       // 화면의 잡몹이 모두 황금 몬스터로 바뀐다
@@ -3405,9 +3421,9 @@ function startFever() {
   G.fvT = 0; G.fvV = 0;
   // 경험치: 나올 황금 몬스터 수를 어림해 한 마리 몫을 정한다. 전부 쓸어 담으면 4~5레벨, 보통은 2~4레벨이 오른다
   const rate = (1.6 + 0.052 * G.t) * (G.phase >= 3 ? 2 : 1) * (G.boss ? 0.5 : 1) + 20;
-  const expect = Math.max(60, (conv + 90 + rate * FEVER_T) * 0.75);
+  const expect = Math.max(60, (conv + 90 + rate * G.fvMax) * 0.75);
   G.fvXp = Math.max(0.5, 4.05 * G.xpNeed / expect / ((G.mode === 'rank' && !G.demo) ? PH[G.phase].xp : 1));
-  setBanner('FEVER! ' + FEVER_T + '초 동안 쓸어 담아라', '#ffe36b');
+  setBanner('FEVER! ' + Math.round(G.fvMax) + '초 동안 쓸어 담아라', '#ffe36b');
   G.flash = Math.max(G.flash, 0.5);
   ring(G.hx, G.hy, 10, 260, 0.6, '#ffe36b', 6);
   addText(G.hx, G.hy - 30, 'HP 전부 회복', '#6dffa8', 18);
@@ -3471,8 +3487,9 @@ function addReroll(n) {
   addText(G.hx, G.hy - 44, '리롤권 +' + n, '#8fd0ff', 15);
 }
 function rerollCards() {
-  if (state !== 'levelup' || stateT < CARD_LOCK || G.reroll <= 0 || G.boxCards) return false;
-  G.reroll--; G.rerollUsed++;
+  if (state !== 'levelup' || stateT < CARD_LOCK || (G.reroll <= 0 && !(G.freeRe > 0)) || G.boxCards) return false;
+  if (G.freeRe > 0) G.freeRe--; else G.reroll--;        // 편의 특성의 무료 리롤을 먼저 쓴다
+  G.rerollUsed++;
   banMode = false;
   cards = rollCards(); cardHover = -1; stateT = 0.12;
   SFX.pop();
@@ -3706,13 +3723,16 @@ function drawEventHUD() {
     ctx.fillRect(0, 0, cssW, th); ctx.fillRect(0, cssH - th, cssW, th); ctx.fillRect(0, th, th, cssH - th * 2); ctx.fillRect(cssW - th, th, th, cssH - th * 2);
     const bw = Math.min(260 * s, cssW * 0.6), bx = cssW / 2 - bw / 2, by = cssH * 0.2;
     ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(bx, by, bw, 8 * s);
-    ctx.fillStyle = '#ffe36b'; ctx.fillRect(bx, by, bw * clamp(G.fever / FEVER_T, 0, 1), 8 * s);
+    ctx.fillStyle = '#ffe36b'; ctx.fillRect(bx, by, bw * clamp(G.fever / (G.fvMax || FEVER_T), 0, 1), 8 * s);
     ctx.font = F(15, 900); ctx.fillStyle = '#fff4c2';
     ctx.fillText('FEVER ' + G.fever.toFixed(1), cssW / 2, by - 12 * s);
   }
+  let pk = '';                                       // 고른 단계 특성
+  for (let i = 0; i < PERK_KEYS.length; i++) if (G.perks[PERK_KEYS[i]]) pk += (pk ? ' · ' : '') + PERKS[PERK_KEYS[i]].name;
+  if (pk) { ctx.textAlign = 'left'; ctx.font = F(11.5, 700); ctx.fillStyle = 'rgba(200,220,255,0.9)'; ctx.fillText('특성: ' + pk, 12 * s, cssH - 78 * s); ctx.textAlign = 'center'; }
   if (G.keepCoins > 0) {                             // 점수 유지 코인 보유 표시
     ctx.textAlign = 'left'; ctx.font = F(12.5, 800); ctx.fillStyle = '#ffb13c';
-    ctx.fillText('점수 유지 코인 ×' + G.keepCoins, 12 * s, cssH - 62 * s);
+    ctx.fillText(coinName() + ' ×' + G.keepCoins, 12 * s, cssH - 62 * s);
     ctx.textAlign = 'center';
   }
   const ev = G.ev;
@@ -3762,7 +3782,7 @@ function drawRoulette() {
   fitFont('랜덤 상자!', cssW * 0.8, 36, 'italic 900');
   ctx.fillStyle = '#fff4c2';
   glowText('랜덤 상자!', cssW / 2, cssH * 0.26, '#ffe36b', 18 * s);
-  const names = BOX_NAMES, cols = BOX_COLS, odds = ['42%', '42%', '15%', '극악 1%'], order = [0, 1, 2, 3];
+  const names = [BOX_NAMES[0], BOX_NAMES[1], BOX_NAMES[2], coinName()], cols = BOX_COLS, odds = ['42%', '42%', '15%', '극악 1%'];
   const cur = rouletteIndex(), done = stateT >= ro.dur * 0.8;
   const gap = 10 * s, cw = Math.min(150 * s, (cssW - 24 - gap * 3) / 4), ch = Math.max(cw * 1.15, 96 * s);
   const x0 = cssW / 2 - (cw * 4 + gap * 3) / 2, y0 = cssH * 0.5 - ch / 2;
@@ -3823,7 +3843,7 @@ function drawCardBar() {                             // 카드 바로 아래의 
   LR.x = x0; LR.y = y; LR.w = bw; LR.h = bh;
   LBN.x = x0 + bw + gap; LBN.y = y; LBN.w = bw; LBN.h = bh;
   const key = function (k) { return narrow ? '' : ' (' + k + ')'; };
-  barBtn(LR, G.reroll > 0, '#8fd0ff', '리롤' + key('R') + '  ×' + G.reroll, '카드를 전부 다시 뽑는다', false);
+  barBtn(LR, G.reroll > 0 || G.freeRe > 0, '#8fd0ff', '리롤' + key('R') + (G.freeRe > 0 ? '  무료 1회' : '  ×' + G.reroll), '카드를 전부 다시 뽑는다', false);
   if (banMode) barBtn(LBN, true, '#ff7a8f', '밴 취소' + key('B'), '봉인할 카드를 누르세요', true);
   else barBtn(LBN, canBanNow(), '#ff7a8f', '밴' + key('B') + '  ' + G.bans.length + '/' + BAN_MAX, '리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인', false);
   if (G.bans.length) {
@@ -3859,11 +3879,12 @@ function guideLines() {                              // 강화 단계와 그 밖
     const p = PH[i], t = i === 0 ? '0:00' : fmtTime(PHASE_T[i - 1]);
     out.push({ h: names[i] + '  ' + t + '부터', t: '적 체력 ' + p.hp + '배 · 피해 ' + p.dmg + '배 · 경험치 ' + p.xp + '배 · 처치 ' + p.pts + '점 · 엘리트 ' + el[i] + '초마다' + (i === 3 ? ' · 1분마다 체력 +20%, 피해 +8%' : '') });
   }
-  out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + Math.round(FIRST_FUSE.sureAt / 60) + '분부터 나온다' });
+  out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + gateText() + '부터 나온다' });
   out.push({ h: '보스', t: '4분 30초에 처음, 그 뒤 2분 30초마다. 네 종류가 무작위로 나온다' });
-  out.push({ h: '회복', t: '9분 30초부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 폭격 대피, 피버로 회복한다' });
+  out.push({ h: '회복', t: '1차 강화(' + fmtTime(PHASE_T[0]) + ')부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 폭격 대피, 피버로 회복한다' });
   out.push({ h: '랜덤 상자', t: '패시브 +1 42% · 무기 +1 42% · 피버 15% · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐)' });
   out.push({ h: '리롤과 밴', t: '리롤권은 엘리트 1장, 보스 2장. 밴은 리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인(판당 ' + BAN_MAX + '종)' });
+  out.push({ h: '단계 특성', t: '강화 단계에 들어갈 때마다 생존·화력·점수·편의 가운데 하나를 고른다. 고른 것은 다시 나오지 않는다' });
   out.push({ h: '숨겨진 조합', t: '???' });
   return out;
 }
@@ -3933,6 +3954,91 @@ function drawGuide() {
   ctx.globalAlpha = guidePage > 0 ? 1 : 0.35; drawBtn(GBP, narrow ? '◀ 이전' : '◀ 이전 (←)', '#8fd0ff');
   ctx.globalAlpha = guidePage < guidePages - 1 ? 1 : 0.35; drawBtn(GBN, narrow ? '다음 ▶' : '다음 (→) ▶', '#8fd0ff');
   ctx.globalAlpha = 1; drawBtn(GBC, narrow ? '닫기' : '닫기 (G)', '#ffe36b');
+}
+
+/* ---- 단계 특성: 강화 단계(1차·2차·지옥)에 들어갈 때마다 하나씩 고른다. 얻는 것과 대가가 함께 온다. 고른 것은 다시 나오지 않는다 ---- */
+const PERK_KEYS = ['surv', 'pow', 'score', 'util'];
+const PERKS = {
+  surv: { name: '생존', color: '#6dffa8', good: ['10초마다 HP 1 회복', '엘리트가 떨구는 회복 2배'], bad: '마디 길이에 따른 이동·회전 감소 1.5배' },
+  pow: { name: '화력', color: '#ff7a3d', good: ['주는 피해 +25%', '피버 시간 1.5배'], bad: '받는 피해 +50%' },
+  score: { name: '점수', color: '#ffe36b', good: ['처치 점수 +20%', '아슬아슬 회피 점수 2배'], bad: '' },
+  util: { name: '편의', color: '#8fd0ff', good: ['상자가 더 자주 나옴(40~80초)', '레벨업마다 무료 리롤 1회 · 30초마다 경험치 전부 끌어오기'], bad: '경험치 획득 -20%' }
+};
+function openPerks() {
+  const list = [];
+  for (let i = 0; i < PERK_KEYS.length; i++) if (!G.perks[PERK_KEYS[i]]) list.push({ kind: 'perk', key: PERK_KEYS[i], wt: 1 });
+  if (!list.length) return;
+  boxCards(list, '특성을 하나 고르세요. 고른 것은 다시 나오지 않습니다', '단계 특성');
+  G.shx = 0; G.shy = 0; joy.active = false;
+}
+function takePerk(key) {
+  if (!PERKS[key] || G.perks[key]) return;
+  G.perks[key] = 1; G.perkLog.push(key + '@' + Math.round(G.t));
+  if (key === 'util') { G.vacT = 30; if (G.nextBox > G.t + 80) G.nextBox = G.t + rand(40, 80); }
+  setBanner('특성 획득: ' + PERKS[key].name, PERKS[key].color);
+  ring(G.hx, G.hy, 10, 220, 0.5, PERKS[key].color, 5);
+  SFX.fuse();
+}
+function stepPerks(dt) {                             // 매 프레임: 특성 선택 화면 열기와 지속 효과
+  if (G.perkDue > 0) {
+    G.perkT -= dt;
+    if (G.perkT <= 0 && G.lvlAnim <= 0 && !(G.fever > 0) && state === 'play') { G.perkDue--; G.perkT = 0.8; openPerks(); return; }
+  }
+  if (G.perks.surv) { G.regenT += dt; if (G.regenT >= 10) { G.regenT -= 10; if (G.hp < G.maxHp) G.hp = Math.min(G.maxHp, G.hp + 1); } }
+  if (G.perks.util) { G.vacT -= dt; if (G.vacT <= 0) { G.vacT = 30; vacuumGems(); } }
+}
+function drawPerkIcon(key, r, col) {                 // 카드 아이콘 (원점 기준)
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+  ctx.fillStyle = 'rgba(8,12,28,0.9)'; ctx.fill();
+  ctx.lineWidth = Math.max(1.5, r * 0.12); ctx.strokeStyle = col; ctx.stroke();
+  ctx.fillStyle = col;
+  const q = r * 0.52;
+  if (key === 'surv') { heartPath(ctx, 0, 0, q * 0.95); ctx.fill(); }
+  else if (key === 'pow') { ctx.beginPath(); ctx.moveTo(q * 0.2, -q); ctx.lineTo(-q * 0.6, q * 0.15); ctx.lineTo(-q * 0.05, q * 0.15); ctx.lineTo(-q * 0.2, q); ctx.lineTo(q * 0.6, -q * 0.15); ctx.lineTo(q * 0.05, -q * 0.15); ctx.closePath(); ctx.fill(); }
+  else if (key === 'score') { polyPath(ctx, 5, q * 1.1, -Math.PI / 2, q * 0.48); ctx.fill(); }
+  else { ctx.fillRect(-q * 0.85, -q * 0.6, q * 1.7, q * 1.2); ctx.fillStyle = '#0a1024'; ctx.fillRect(-q * 0.85, -q * 0.12, q * 1.7, q * 0.2); ctx.fillRect(-q * 0.14, -q * 0.6, q * 0.28, q * 1.2); }
+}
+
+/* ---- 업데이트 알림: 새 빌드를 처음 켰을 때 타이틀에 한 번 뜬다. 내용을 바꾸면 id도 바꾼다 ---- */
+const NEWS_KEY = 'serpent-arsenal.news';
+const NEWS = {
+  id: '2026-12-10', date: '12/10', title: '12/10 업데이트 · 시즌 2',
+  items: [
+    '시즌 2 랭킹 대결 시작 (12/13 일요일 23:59까지, 랭킹 초기화)',
+    '스토리 모드를 없애고 “게임 시작” 하나로',
+    '새 몬스터 2종, 엘리트 3종, 보스 4종',
+    '큰 사건 3종(융단 폭격·거대 괴수·대돌진), 랜덤 상자와 피버',
+    '레벨업 화면의 리롤과 밴',
+    '강화 단계마다 특성 선택 (생존·화력·점수·편의)',
+    '숨겨진 조합 5종',
+    '강화 단계를 앞당김(8:30 / 11:30 / 15:30), 경험치 +15%',
+    '일시정지 화면에서 G: 조합표와 강화 단계 보기'
+  ]
+};
+let newsOpen = false, newsChecked = false;
+function newsCheck() { if (newsChecked) return; newsChecked = true; newsOpen = lsGet(NEWS_KEY) !== NEWS.id; }
+function closeNews() { newsOpen = false; lsSet(NEWS_KEY, NEWS.id); }
+function drawNews() {
+  const s = uiS, n = NEWS.items.length;
+  ctx.fillStyle = 'rgba(3,5,14,0.82)'; ctx.fillRect(0, 0, cssW, cssH);
+  const pw = Math.min(cssW - 20, 560 * s), lh = Math.min(26 * s, (cssH - 150 * s) / n), ph = 104 * s + n * lh, px = (cssW - pw) / 2, py = Math.max(8, (cssH - ph) / 2);
+  rrPath(ctx, px, py, pw, ph, 14 * s);
+  ctx.fillStyle = 'rgba(10,14,32,0.98)'; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = '#ffe36b'; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  fitFont(NEWS.title, pw - 30 * s, 21, 900);
+  ctx.fillStyle = '#ffe36b'; ctx.fillText(NEWS.title, cssW / 2, py + 30 * s);
+  ctx.textAlign = 'left';
+  for (let i = 0; i < n; i++) {
+    const y = py + 62 * s + i * lh;
+    ctx.fillStyle = '#7dffe0'; ctx.beginPath(); ctx.arc(px + 22 * s, y, 3 * s, 0, TAU); ctx.fill();
+    fitFont(NEWS.items[i], pw - 52 * s, 13.5, 600);
+    ctx.fillStyle = '#eef3ff'; ctx.fillText(NEWS.items[i], px + 34 * s, y);
+  }
+  ctx.textAlign = 'center';
+  fitFont('아무 곳이나 누르면 닫힙니다 · 자세한 내용은 패치 노트(N)', pw - 24 * s, 12, 600);
+  ctx.fillStyle = 'rgba(200,220,255,0.85)';
+  ctx.fillText('아무 곳이나 누르면 닫힙니다 · 자세한 내용은 패치 노트(N)', cssW / 2, py + ph - 22 * s);
 }
 
 /* ====================================================================
@@ -4468,7 +4574,7 @@ function logRun(end, beacon) {                         // 한 판의 기록. end
   logSend('runs', { rid: G.rid, mode: G.mode, end: end, t: Math.round(G.t * 10) / 10, score: calcScore(end === 'clear'), lv: G.level, kills: G.kills, len: segs.length,
     boss: G.bossKills, ph: G.phase, fus: G.fusions, fz: fz.join(','), ft: G.fuseLog.join(','), segs: base.join(','), pas: pas.join(','),
     hits: 'b' + h.b + ',c' + h.c + ',e' + h.e + ',s' + h.s + ',w' + h.w + ',z' + h.z + ',x' + h.x + ',l' + h.l + ',o' + h.o + ',m' + h.m + ',k' + h.k + ',f' + h.f, by: G.lastHit || '',
-    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
+    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), pk: G.perkLog.join('+'), kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 }, beacon);
 }
 
 function lbTick() {                                    // 랭킹을 보고 있는 동안 20초마다 새로 고침
@@ -5745,6 +5851,7 @@ function drawCardIcon(info, x, y, r) {
   ctx.globalAlpha = ga;
   ctx.globalCompositeOperation = 'source-over';
   if (info.icon === 'w') drawWeaponShape(ctx, info.key, WEAPONS[info.key].fused ? r * 0.6 : r, info.ilv, false);
+  else if (info.icon === 'k') drawPerkIcon(info.key, r, info.color);
   else {
     ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
     ctx.fillStyle = 'rgba(8,12,28,0.9)'; ctx.fill();
@@ -5777,7 +5884,7 @@ function drawCards() {
   ctx.fillStyle = 'rgba(3,5,14,0.74)';
   ctx.fillRect(0, 0, cssW, cssH);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ttl = G.boxCards ? '상자 보상!' : 'LEVEL UP!';
+  const ttl = G.boxCards ? (G.boxTitle || '상자 보상!') : 'LEVEL UP!';
   fitFont(ttl, cssW * 0.8, 40, 'italic 900');
   ctx.fillStyle = '#eafff7';
   glowText(ttl, cssW / 2, 44 * s, G.boxCards ? '#ffe36b' : '#2bffb2', 20 * s);
@@ -6067,11 +6174,11 @@ function drawTitle() {
   ctx.fillStyle = 'rgba(170,190,230,0.8)';
   ctx.fillText('아무 키나 누르거나 화면을 눌러도 시작됩니다', cx, y);
   y += 24 * s;
-  const bw = 134 * s, bw2 = 172 * s, bh = 30 * s, bgap = 10 * s, bx = cx - (bw + bgap + bw2) / 2;
+  const bw = 134 * s, bw2 = Math.min(236 * s, cssW - 28 - 144 * s), bh = 30 * s, bgap = 10 * s, bx = cx - (bw + bgap + bw2) / 2;
   TR.board = { x: bx, y: y, w: bw, h: bh };
   TR.notes = { x: bx + bw + bgap, y: y, w: bw2, h: bh };
   drawBtn(TR.board, '랭킹 보기 (L)', '#ffe36b');
-  drawBtn(TR.notes, '패치 노트 v' + SHOW_VERSION + ' (N)', '#7dffe0');
+  drawBtn(TR.notes, cssW < 560 ? '패치 노트 · ' + NEWS.date + ' 업데이트' : '패치 노트 v' + SHOW_VERSION + ' · ' + NEWS.date + ' 업데이트 (N)', '#7dffe0');
 
   const rb = myRankBest();
   if (rb > 0) {
@@ -6087,6 +6194,8 @@ function drawTitle() {
   drawEventBox();
   drawPodium();
   if (titleBoard) drawTitleBoard();
+  newsCheck();
+  if (newsOpen && !titleBoard) drawNews();            // 새 빌드를 처음 켰을 때 한 번 뜨는 업데이트 알림
 }
 
 function drawStartBtn(r) {
@@ -6406,6 +6515,7 @@ window.addEventListener('keydown', function (e) {
   if (code === 'KeyM') { setMuted(!muted); return; }
 
   if (state === 'title') {
+    if (newsOpen) { closeNews(); if (code === 'KeyN') openNotes(); return; }      // 업데이트 알림: 아무 키나 누르면 닫힌다
     if (titleBoard) { titleBoard = false; return; }
     if (code === 'KeyL') { titleBoard = true; lbEnsure(); return; }
     if (code === 'KeyN') { openNotes(); return; }
@@ -6477,6 +6587,7 @@ canvas.addEventListener('pointerdown', function (e) {
   }
 
   if (state === 'title') {
+    if (newsOpen) { closeNews(); return; }
     if (titleBoard) { titleBoard = false; return; }
     if (hit(TR.board, p.x, p.y)) { titleBoard = true; lbEnsure(); return; }
     if (TR.notes && hit(TR.notes, p.x, p.y)) { openNotes(); return; }

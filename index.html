@@ -1935,7 +1935,7 @@ function rollCards() {
   }
   while (out.length < 3) out.push({ kind: G.phase >= 1 ? 'bonus' : 'heal', wt: 1 });   // 1차 강화 뒤로는 레벨업 회복이 없다
   // 융합·초월: 최대 레벨 마디가 둘 있으면 낮은 확률로 카드 한 장이 융합 카드로 바뀐다 (4번째에는 반드시)
-  const pairs = fuseLocked() ? [] : fusePairs();      // 첫 융합은 4분부터
+  const pairs = fuseLocked() ? [] : fusePairs();      // 첫 융합은 FIRST_FUSE.sureAt(3분 30초)부터
   if (pairs.length) {
     if (G.fusions === 0 || Math.random() < 0.3 || G.fuseMiss >= 3) {   // 첫 융합 카드는 조건이 되는 즉시, 그 뒤로는 30% 확률(네 번째에는 반드시)
       // 만들 수 있는 조합이 두 가지 이상이면 서로 다른 조합 두 장을 함께 보여 준다. 세 가지 이상이면 덜 보여 준 것부터 돌아가며 나온다
@@ -2279,7 +2279,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.21';
+const GAME_VERSION = '1.6.23';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2291,6 +2291,11 @@ const FIRST_FUSE = { top: 2.2, cat: 3.6, sureAt: 210 };
 const XPM = { mul: 1.15 };                           // 경험치 획득 배율 (전 구간). 강화 단계를 앞당긴 만큼 성장도 빨라지게 15% 올렸다
 function gateText() { const t = FIRST_FUSE.sureAt, m = Math.floor(t / 60), sec = Math.round(t % 60); return m + '분' + (sec ? ' ' + sec + '초' : ''); }
 function fuseLocked() { return G.fusions === 0 && G.t < FIRST_FUSE.sureAt; }
+function fuseWaitText(short) {                       // 합칠 마디는 준비됐는데 첫 융합 시각이 아직 안 됐을 때의 안내 (그 밖에는 빈 문자열)
+  if (G.demo || !fuseLocked() || !fusePairs().length) return '';
+  const left = Math.max(1, Math.ceil(FIRST_FUSE.sureAt - G.t));
+  return short ? '융합 준비 완료 · 첫 융합까지 ' + left + '초' : '융합 준비 완료! 첫 융합·초월 카드는 ' + gateText() + '부터 나옵니다 (' + left + '초 남음)';
+}
 const RECIPES = {
   'sting+sting': 'gatling', 'flame+flame': 'inferno', 'bolt+bolt': 'storm', 'laser+laser': 'cross', 'shield+shield': 'bastion', 'bomb+bomb': 'nuke',
   'flame+sting': 'dragon', 'bolt+sting': 'tneedle', 'laser+sting': 'railgun', 'shield+sting': 'turret', 'bomb+sting': 'swarm',
@@ -3761,6 +3766,8 @@ function drawEventHUD() {
     ctx.font = F(15, 900); ctx.fillStyle = '#fff4c2';
     ctx.fillText('FEVER ' + G.fever.toFixed(1), cssW / 2, by - 12 * s);
   }
+  const fw = fuseWaitText(true);                     // 융합 대기 안내
+  if (fw) { ctx.textAlign = 'left'; ctx.font = F(12, 800); ctx.fillStyle = '#ffe36b'; ctx.fillText(fw, 12 * s, cssH - 94 * s); ctx.textAlign = 'center'; }
   let pk = '';                                       // 고른 단계 특성
   for (let i = 0; i < PERK_KEYS.length; i++) if (G.perks[PERK_KEYS[i]]) pk += (pk ? ' · ' : '') + PERKS[PERK_KEYS[i]].name;
   if (pk) { ctx.textAlign = 'left'; ctx.font = F(11.5, 700); ctx.fillStyle = 'rgba(200,220,255,0.9)'; ctx.fillText('특성: ' + pk, 12 * s, cssH - 78 * s); ctx.textAlign = 'center'; }
@@ -5351,6 +5358,32 @@ function drawHead() {
   ctx.globalAlpha = 1;
 }
 
+/* 몸통 둘레 비우기: 적의 공격과 예고는 머리에만 맞는다. 그런데 예고 구역이 몸통 위에 겹쳐 그려지면 맞는 것처럼 보인다.
+   그래서 몸통을 따라 조금 넓게 잡은 자리를 배경으로 다시 칠해, 겹친 예고(선·원·부채꼴·불길·폭격 구역)를 끊어 보이게 한다.
+   머리 둘레는 비우지 않는다: 머리가 구역 안에 있으면 그대로 겹쳐 보여서 위험하다는 것이 드러난다 */
+function cutAroundBody() {
+  if (G.headGone || G.demo || !G.segs.length) return;
+  const bs = bodyScale(), n = G.segs.length, r = (SEG_R * 1.3 + 6) * bs, hr = (HEAD_R * 1.35 + 4) * bs;
+  const tailD = (HEAD_GAP + (n - 1) * SEG_GAP + 17) * bs, step = Math.max(4, r * 0.55);
+  worldT();
+  ctx.save();
+  ctx.beginPath();                                   // 1) 머리 둘레를 뺀 나머지
+  ctx.rect(camX - 400, camY - 400, VW + 800, VH + 800);
+  ctx.moveTo(G.hx + hr, G.hy); ctx.arc(G.hx, G.hy, hr, 0, TAU, true);
+  ctx.clip('evenodd');
+  ctx.beginPath();                                   // 2) 몸통을 따라 이어진 원들
+  for (let d = HEAD_GAP * 0.5 * bs; d < tailD + step; d += step) {
+    const p = trailAt(Math.min(d, tailD));
+    ctx.moveTo(p.x + r, p.y); ctx.arc(p.x, p.y, r, 0, TAU);
+  }
+  ctx.clip();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);                // 배경을 그 자리에만 다시 칠한다
+  ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bgCan, 0, 0);
+  drawArena();
+  ctx.restore();
+  worldT();
+}
 function drawSnake() {
   if (G.headGone) return;
   const segs = G.segs, n = segs.length;
@@ -5575,10 +5608,11 @@ function drawWorld() {
   drawFires();
   drawPickups();
   drawBoxes();
-  drawZones();
+  drawEnemies();
+  cutAroundBody();                                   // 예고 표시가 몸통 위를 덮지 않게 몸통 둘레를 비운다 (판정은 머리에만 있다)
+  drawZones();                                       // 아래 셋은 내 무기 효과라 비우지 않는다 (더하기 합성이라 적 위에 그려도 같아 보인다)
   drawBombs();
   drawAuras();
-  drawEnemies();
   drawSnake();
   drawFeverFx();
   drawOrbs();
@@ -5929,6 +5963,8 @@ function drawCards() {
   if (ctx.measureText(hint).width > cssW - 16) hint = 'Lv.' + G.level + ' 달성! 카드를 고르세요';   // 좁은 화면용
   if (G.boxCards) hint = G.boxHint || '카드를 고르세요';
   if (banMode) hint = '봉인할 무기 카드를 고르세요 (새 무기 카드만 봉인할 수 있습니다)';
+  const wait = (G.boxCards || banMode) ? '' : fuseWaitText(false);       // 합칠 마디가 준비됐는데 아직 시각이 안 됐으면 그 사실을 알린다
+  if (wait) { hint = wait; fitFont(hint, cssW - 16, 14, 800); ctx.fillStyle = '#ffe36b'; }
   ctx.fillText(hint, cssW / 2, 76 * s);
   const R = cardRects();
   for (let i = 0; i < cards.length; i++) {

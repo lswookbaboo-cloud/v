@@ -2346,7 +2346,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.6.41';
+const GAME_VERSION = '1.6.42';
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2395,7 +2395,7 @@ const HIDDEN_PAS = { haste: '공격 속도', magnet: '자석 범위', scales: '�
 let HIDDEN_LIST = null;
 function hiddenList() {
   if (HIDDEN_LIST) return HIDDEN_LIST;
-  const names = { sting: '침', flame: '화염', bolt: '번개', laser: '레이저', shield: '방패', bomb: '폭탄' };
+  const names = { sting: '침', flame: '화염', bolt: '번개', laser: WEAPONS.laser.name, shield: '방패', bomb: '폭탄' };
   HIDDEN_LIST = [];
   for (let i = 0; i < HIDDEN_ORDER.length; i++) {
     const key = HIDDEN_ORDER[i], h = HIDDEN[key], w = WEAPONS[key];
@@ -2406,12 +2406,12 @@ function hiddenList() {
   return HIDDEN_LIST;
 }
 function hiddenNote(kind, key) {                     // 카드에 붙는 히든 조합 안내 (없으면 빈 문자열)
-  const L = hiddenList();
+  const L = hiddenList(); let note = '';
   for (let i = 0; i < L.length; i++) {
     if (kind === 'fuse' && L[i].key === key) return '히든: ' + HIDDEN_PAS[L[i].pas] + ' Lv.' + MAX_LV + '와 만나면 ' + L[i].name;
-    if (kind === 'pas' && L[i].pas === key) return '히든: ' + L[i].base + ' + 이 패시브 Lv.' + MAX_LV + ' = ' + L[i].name;
+    if (kind === 'pas' && L[i].pas === key) note += (note ? ', ' : '히든(이 패시브 Lv.' + MAX_LV + '): ') + L[i].base + ' → ' + L[i].name;
   }
-  return '';
+  return note;
 }
 function segSt(s) { return fv(s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]); }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
 function hiddenReady() {                             // 각성할 수 있는 마디의 번호 (없으면 -1)
@@ -2463,8 +2463,8 @@ defFused('inferno', '지옥불', ['flame', 'flame'], '#ff5a1e', '#2a0c04', '머�
   { dps: 170, rad: 215 });
 defFused('storm', '뇌우', ['bolt', 'bolt'], '#fff27a', '#2a2606', '끊이지 않는 번개가 무리 전체를 훑는다.', '18마리 연쇄, 피해 62, 빠른 주기',
   { dmg: 62, cd: 0.45, chain: 18, range: 360, jump: 230, vis: 6 });
-defFused('cross', '십자 광선', ['laser', 'laser'], '#ff7df5', '#2a0a28', '앞뒤좌우 네 방향으로 굵은 광선을 쏜다.', '4방향, 길이 420, 피해 150',
-  { dmg: 150, cd: 0.55, len: 420, w: 18 });
+defFused('cross', '십자 부메랑', ['laser', 'laser'], '#ff7df5', '#2a0a28', '가장 가까운 적 쪽을 포함한 네 방향으로 큰 부메랑을 던진다. 돌아오며 한 번 더 벤다.', '4방향, 거리 400, 피해 170 (오갈 때 한 번씩)',
+  { dmg: 170, cd: 0.85, range: 400, n: 4, r: 28 });
 defFused('bastion', '이중 궤도', ['shield', 'shield'], '#7df3ff', '#06242e', '머리 주위를 두 겹으로 도는 구체가 탄과 적을 막아 낸다.', '구체 8개(두 겹), 피해 55',
   { orbs: 4, orbit: 54, orbR: 12, rot: 5.4, dmg: 55, orbit2: 100, orbR2: 14 });
 defFused('nuke', '대형 탄두', ['bomb', 'bomb'], '#ffffff', '#22232e', '느리지만 화면을 쓸어 버리는 초대형 폭탄.', '폭발 반경 250, 피해 660 (보스·엘리트 3배)',
@@ -2702,15 +2702,14 @@ function updateFused(s, st, dt, wdt) {
       }
       break;
     }
-    case 'cross': {
+    case 'cross': {                                  // 십자 부메랑: 여러 방향으로 큰 부메랑을 던진다 (히든은 여덟 방향)
       s.cd -= wdt;
       if (s.cd <= 0) {
-        if (anyEnemyNear(s.x, s.y, st.len + 60)) {
-          const cx = Math.cos(s.ang), cy = Math.sin(s.ang);
-          beamShot(s.x, s.y, cx, cy, st.len, st.w, st.dmg); beamShot(s.x, s.y, -cx, -cy, st.len, st.w, st.dmg);
-          beamShot(s.x, s.y, -cy, cx, st.len, st.w, st.dmg); beamShot(s.x, s.y, cy, -cx, st.len, st.w, st.dmg);
+        if (anyEnemyNear(s.x, s.y, st.range + 60)) {
+          const a0 = nearAngle(s.x, s.y, st.range + 60, s.ang);      // 한 줄기는 가장 가까운 적을 겨눈다
+          for (let k = 0; k < st.n; k++) throwRang(s.x, s.y, a0 + k * TAU / st.n, st.range, st.dmg, s, st.r);
           s.cd += st.cd; if (s.cd <= 0) s.cd = st.cd * 0.5;
-          s.glow = 1; addShake(2.5); SFX.laser();
+          s.glow = 1; SFX.rang();
         } else s.cd = 0.16;
       }
       break;
@@ -3955,6 +3954,7 @@ function drawBigEvent() {
   }
 }
 function drawStampedeBand(ev, b, R) {                // 지나가는 무리: 개체를 따로 두지 않고 격자로 그린다. 좌표는 무리가 가는 방향이 x인 틀 안이다
+  if (FEAT.xmas) { xmasHerd(ev, b, R); return; }
   const gA = 46, gL = 38, rows = Math.floor(ev.len / gA), jn = Math.ceil(Math.min(b.cover, R) / gL);
   ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -7308,12 +7308,18 @@ function frame(now) {
 
 /* ==== 부메랑 (크리스마스: 지팡이 사탕). 예전 레이저 자리의 기본 무기: 가까운 적에게 날아갔다가 돌아오며 지나는 적을 벤다 ==== */
 const C_RANG = '#ff4df0';
-const rangs = makePool(48, () => ({ x: 0, y: 0, sx: 0, sy: 0, dx: 0, dy: 0, t: 0, out: 0.5, range: 0, dmg: 0, r: 15, back: false, own: null, hs: new Set(), spin: 0 }));
+const rangs = makePool(110, () => ({ x: 0, y: 0, sx: 0, sy: 0, dx: 0, dy: 0, t: 0, out: 0.5, range: 0, dmg: 0, r: 15, back: false, own: null, hs: new Set(), spin: 0 }));
 POOLS.push(rangs);
-function throwRang(x, y, ang, range, dmg, own) {
+function throwRang(x, y, ang, range, dmg, own, r) {      // r: 크기 (기본 15)
   const b = poolGet(rangs);
   if (!b) return;
+  b.r = r || 15;
   b.x = b.sx = x; b.y = b.sy = y; b.dx = Math.cos(ang); b.dy = Math.sin(ang); b.t = 0; b.out = 0.3 + range / 900; b.range = range; b.dmg = dmg; b.back = false; b.own = own; b.hs.clear(); b.spin = Math.random() * TAU;
+}
+function nearAngle(x, y, range, def) {               // 가장 가까운 적이 있는 방향 (없으면 def)
+  const ea = enemies.a; let best = range * range, a = def;
+  for (let j = 0, n = enemies.n; j < n; j++) { const e = ea[j]; if (e.dead) continue; const dx = e.x - x, dy = e.y - y, dd = dx * dx + dy * dy; if (dd < best) { best = dd; a = Math.atan2(dy, dx); } }
+  return a;
 }
 function fireRang(s, st) {                           // 가까운 적부터 st.n개까지 하나씩 겨눠 던진다
   const ea = enemies.a, lim = st.range + 50, t3 = RANG_T;
@@ -7364,13 +7370,13 @@ function drawRangs() {
   if (!rangs.n) return;
   worldT();
   ctx.globalCompositeOperation = 'lighter';
-  for (let i = 0; i < rangs.n; i++) { const b = rangs.a[i]; drawGlow(b.x, b.y, 24, C_RANG, 0.5); }
+  for (let i = 0; i < rangs.n; i++) { const b = rangs.a[i]; drawGlow(b.x, b.y, b.r * 1.6, C_RANG, 0.5); }
   ctx.globalCompositeOperation = 'source-over';
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for (let i = 0; i < rangs.n; i++) {
     const b = rangs.a[i];
     if (!inView(b.x, b.y, 30)) continue;
-    at(b.x, b.y); ctx.rotate(b.spin);
+    at(b.x, b.y); ctx.rotate(b.spin); if (b.r !== 15) ctx.scale(b.r / 15, b.r / 15);
     if (FEAT.xmas) {                                 // 지팡이 사탕: 흰 바탕에 붉은 줄무늬
       for (let p = 0; p < 2; p++) {
         ctx.lineWidth = 6; ctx.strokeStyle = p === 0 ? '#ffffff' : '#e8344a';
@@ -7387,7 +7393,7 @@ function drawRangs() {
 
 /* ==== 꼬리 세트: 같은 기본 무기 다섯 마디를 한꺼번에 가지면 그 무기의 세트가 완성된다. 여섯 가지를 모두 Lv.3 이상으로 가지면 무지개.
         한 번 완성하면 그 뒤 융합으로 마디가 줄어도 그 판이 끝날 때까지 남는다 ==== */
-const SET_N = 5, SET_PTS = 3000, RAINBOW_LV = 3, RAINBOW_PTS = 10000, SET_GUARD_CD = 25;
+const SET_N = 4, SET_PTS = 3000, RAINBOW_LV = 2, RAINBOW_PTS = 10000, SET_GUARD_CD = 25;
 const SETS = {
   sting: { name: '가시 비', desc: '2.5초마다 머리에서 사방으로 침 열 발' },
   flame: { name: '불길 자국', desc: '지나간 자리에 불길이 남는다' },
@@ -7429,7 +7435,7 @@ function checkSets() {
   G.setHint = hint;
   if (!G.sets.rainbow && have === 6 && !G.rbTold) {  // 여섯 가지를 처음 다 모았을 때 한 번 알려 준다
     G.rbTold = true;
-    setBanner('여섯 가지를 다 모았다! 모두 Lv.' + RAINBOW_LV + '이 되면 무지개 완성 (' + ok + '/6)', '#ffffff');
+    setBanner('여섯 가지를 다 모았다! 모두 Lv.' + RAINBOW_LV + (RAINBOW_LV === 2 ? '가' : '이') + ' 되면 무지개 완성 (' + ok + '/6)', '#ffffff');
     SFX.select();
   }
 }
@@ -7488,6 +7494,19 @@ function stepSets(dt) {
   }
 }
 
+/* ==== 히든 추가 (시즌 3): 지팡이 초월과 덜 쓰이던 조합 넷. 패시브 하나가 무기 둘을 각성시킬 수 있다 ==== */
+HIDDEN.cross = { pas: 'magnet', name: '칼날 폭풍', color: '#ffd0fb', desc: '여덟 방향으로 더 크고 더 멀리 나는 부메랑을 던진다.', info: '8방향, 거리 470, 피해 220 (오갈 때 한 번씩)',
+  st: { dmg: 220, cd: 0.7, range: 470, n: 8, r: 32 } };
+HIDDEN.tesla = { pas: 'haste', name: '폭주 방전포', color: '#fff0ff', desc: '더 길고 굵은 광선이 훨씬 빠르게 돈다.', info: '길이 420, 피해 110, 회전 1.5배, 번개 4마리 연쇄',
+  st: { len: 420, w: 14, dmg: 110, rot: 5.0, chain: 4, zdmg: 50 } };
+HIDDEN.sunring = { pas: 'maxhp', name: '작은 태양', color: '#fff0b0', desc: '여덟 개의 불덩이가 더 넓게 돌며 고리 안을 불태운다.', info: '불덩이 8개(피해 140) + 고리 안 초당 240',
+  st: { orbs: 8, orbit: 135, orbR: 18, rot: 4.4, dmg: 140, rad: 135, dps: 240 } };
+HIDDEN.plasma = { pas: 'speed', name: '태풍의 눈', color: '#e0d0ff', desc: '폭풍이 더 넓어지고, 감전이 더 자주 더 멀리 번진다.', info: '반경 235, 초당 피해 230, 12마리 연쇄(피해 90)',
+  st: { rad: 235, dps: 230, zapCd: 0.6, chain: 12, zdmg: 90 } };
+HIDDEN.firewall = { pas: 'scales', name: '용암 장벽', color: '#ffb0a0', desc: '광선이 굵어지고, 남은 불길이 더 오래 더 뜨겁게 탄다.', info: '광선 피해 150 + 불길 4.2초(초당 260)',
+  st: { dmg: 150, cd: 0.8, len: 360, w: 14, zdps: 260, zlife: 4.2, zw: 30 } };
+HIDDEN_ORDER.push('cross', 'tesla', 'sunring', 'plasma', 'firewall');
+
 /* ==== 크리스마스 테마: 그림과 이름만 바꾼다. 판정과 수치는 그대로다. FEAT.xmas를 false로 두면 원래 모습으로 돌아간다 ==== */
 FEAT.xmas = true;
 const XM = { ginger: '#c9824a', gingerD: '#7a4520', snow: '#eef7ff', snowD: '#8fbfe8', tree: '#2aa85c', treeD: '#0f5a2c', red: '#e8344a', redD: '#7a1020', gold: '#ffd24a', goldD: '#9a6a00', woodD: '#5c3718', ink: '#16233d' };
@@ -7497,7 +7516,8 @@ function xmasApply() {                               // 이름과 빛깔을 바�
   ENEMY.basic.color = '#e09a5a'; ENEMY.dasher.color = '#cfe9ff'; ENEMY.tank.color = '#39c46e'; ENEMY.shooter.color = '#ff5b6e';
   ENEMY.bomber.color = '#ff7a3d'; ENEMY.blink.color = '#ff6b81'; ENEMY.giant.color = '#bfe6ff';
   ELITE_COL[0] = '#e0a060'; ELITE_COL[1] = '#bfe6ff'; ELITE_COL[2] = '#ffd24a';
-  WEAPONS.laser.name = '지팡이 사탕';
+  WEAPONS.laser.name = '지팡이 사탕'; WEAPONS.cross.name = '십자 지팡이'; HIDDEN.cross.name = '사탕 폭풍';
+  WEAPONS.cross.desc = '가장 가까운 적 쪽을 포함한 네 방향으로 큰 지팡이 사탕을 던진다. 돌아오며 한 번 더 벤다.'; HIDDEN.cross.desc = '여덟 방향으로 더 크고 더 멀리 나는 지팡이 사탕을 던진다.';
   ELITE_NAME[0] = '순록'; ELITE_NAME[1] = '눈사람'; ELITE_NAME[2] = '별';
   BOSS[0].name = '가짜 산타'; BOSS[0].color = '#ff3b52'; BOSS[1].name = '눈사람 왕'; BOSS[1].color = '#9fd4ff'; BOSS[2].name = '호두까기 왕'; BOSS[3].name = '눈꽃 결정'; BOSS[3].color = '#8fe3ff';
   DEATH.x[0] = '폭죽'; DEATH.k[0] = '썰매'; DEATH.m[0] = '순록 떼'; DEATH.c[0] = '쿠키·눈뭉치와 충돌'; DEATH.z[0] = '눈덩이 포격'; DEATH.l[0] = '별빛 광선'; DEATH.e[0] = '큰 적과 충돌';
@@ -7782,6 +7802,34 @@ function xmasZoneDeco(ev, sc) {                      // 모양을 알아보기 �
     ctx.save(); ctx.translate(x, y - 1.15 * R); polyPath(ctx, 5, 0.17 * R, -Math.PI / 2, 0.075 * R); ctx.fill(); ctx.restore();
   }
 }
+function xmasHerd(ev, b, R) {                        // 순록 떼: 위에서 내려다본 순록이 가는 쪽(+x)을 보고 달린다. 어느 방향으로 지나가도 같은 그림을 쓴다
+  const gA = 58, gL = 46, rows = Math.floor(ev.len / gA), jn = Math.ceil(Math.min(b.cover, R) / gL), t = G.t;
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let pass = 0; pass < 3; pass++) {             // 0: 뿔, 1: 몸과 머리, 2: 꼬리와 코
+    ctx.beginPath();
+    for (let k = 0; k <= rows; k++) {
+      const base = b.front - (k * gA + 22);
+      if (base < -R - 30 || base > R + 30) continue;
+      for (let j = -jn; j <= jn; j++) {
+        const lat = j * gL + ((k & 1) ? gL * 0.5 : 0) + (hash01(k * 31.7 + j * 7.3) - 0.5) * 12;
+        if (Math.abs(lat - b.c1) < b.hw + 12 || Math.abs(lat - b.c2) < b.hw + 12) continue;      // 통로는 비운다
+        const p = base + (hash01(k * 3.1 + j * 17.9) - 0.5) * 16 + Math.sin(t * 16 + k * 1.7 + j) * 2.5;   // 달리며 앞뒤로 출렁인다
+        if (pass === 0) {
+          for (let g = -1; g <= 1; g += 2) { ctx.moveTo(p + 12, lat + g * 4); ctx.lineTo(p + 7, lat + g * 14); ctx.moveTo(p + 9.5, lat + g * 9); ctx.lineTo(p + 16, lat + g * 13); }
+        } else if (pass === 1) {
+          ctx.moveTo(p + 11, lat); ctx.ellipse(p - 3, lat, 14, 7, 0, 0, TAU);
+          ctx.moveTo(p + 19, lat); ctx.arc(p + 14, lat, 5.2, 0, TAU);
+        } else {
+          ctx.moveTo(p - 15, lat); ctx.arc(p - 17, lat, 2.4, 0, TAU);
+          ctx.moveTo(p + 21, lat); ctx.arc(p + 19.5, lat, 1.8, 0, TAU);
+        }
+      }
+    }
+    if (pass === 0) { ctx.lineWidth = 2.2; ctx.strokeStyle = '#f0d9ae'; ctx.stroke(); }
+    else if (pass === 1) { ctx.fillStyle = '#9a6238'; ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = '#4f3115'; ctx.stroke(); }
+    else { ctx.fillStyle = '#fff4e0'; ctx.fill(); }
+  }
+}
 function xmasBulb(col, gl) {                         // 마디는 전구 줄의 전구: 소켓과 유리알 (그 위에 무기 모양이 그려진다)
   ctx.fillStyle = '#28303f'; ctx.strokeStyle = '#8a93a8'; ctx.lineWidth = 1.5;
   rrPath(ctx, -SEG_R * 1.6, -SEG_R * 0.42, SEG_R * 0.62, SEG_R * 0.84, 2); ctx.fill(); ctx.stroke();
@@ -7879,7 +7927,7 @@ const XSFX = {
 if (FEAT.xmas) for (const k in XSFX) SFX[k] = XSFX[k];
 
 /* 배경 음악. 음 높이는 미디 번호(0은 쉼), 한 칸은 8분음표. tp는 가락을 올리는 반음 수, hat은 방울이 울리는 칸 간격 */
-const MUS = { track: -1, step: 0, next: 0, idle: true };
+const MUS = { track: -1, step: 0, next: 0, idle: true }, MUS_FEVER = 1.4;
 const MUS_TRACKS = [
   { name: '징글벨 (1857)', bpm: 104, tp: 12, hat: 4, bv: 0.09,
     lead: [64,0,64,0,64,0,0,0, 64,0,64,0,64,0,0,0, 64,0,67,0,60,0,0,62, 64,0,0,0,0,0,0,0, 65,0,65,0,65,0,0,65, 65,0,64,0,64,0,64,64, 64,0,62,0,62,0,64,0, 62,0,0,0,67,0,0,0],
@@ -7887,17 +7935,19 @@ const MUS_TRACKS = [
   { name: '덱 더 홀스 (전래)', bpm: 122, tp: 12, hat: 4, bv: 0.1,
     lead: [67,0,0,65,64,0,62,0, 60,0,62,0,64,0,60,0, 62,64,65,62,64,0,0,62, 60,0,59,0,60,0,0,0, 67,0,0,65,64,0,62,0, 60,0,62,0,64,0,60,0, 69,69,69,69,67,0,0,65, 64,0,62,0,60,0,0,0],
     bass: [48,0,0,0,43,0,0,0, 48,0,0,0,43,0,0,0, 43,0,0,0,50,0,0,0, 43,0,0,0,48,0,0,0, 48,0,0,0,43,0,0,0, 48,0,0,0,43,0,0,0, 41,0,0,0,48,0,0,0, 43,0,0,0,48,0,0,0] },
-  { name: '캐럴 오브 더 벨스 (1914)', bpm: 150, tp: 12, hat: 6, bv: 0.11,
-    lead: [70,0,69,70,67,0, 70,0,69,70,67,0, 70,0,69,70,67,0, 70,0,69,70,67,0, 74,0,72,74,70,0, 74,0,72,74,70,0, 74,0,72,74,70,0, 74,0,72,74,70,0],
-    bass: [43,0,0,43,0,0, 41,0,0,41,0,0, 39,0,0,39,0,0, 38,0,0,38,0,0, 43,0,0,43,0,0, 41,0,0,41,0,0, 39,0,0,39,0,0, 38,0,0,38,0,0] },
-  { name: '캐럴 오브 더 벨스 (지옥)', bpm: 184, tp: 12, hat: 2, bv: 0.085, oct: 1,
-    lead: [70,0,69,70,67,0, 70,0,69,70,67,0, 70,0,69,70,67,0, 70,0,69,70,67,0, 74,0,72,74,70,0, 74,0,72,74,70,0, 77,0,75,77,74,0, 77,0,75,77,74,0],
-    bass: [43,43,43,43,43,43, 41,41,41,41,41,41, 39,39,39,39,39,39, 38,38,38,38,38,38, 43,43,43,43,43,43, 41,41,41,41,41,41, 39,39,39,39,39,39, 38,38,38,38,38,38] }
+  { name: '위 위시 유 어 메리 크리스마스 (전래)', bpm: 152, tp: 0, hat: 6, bv: 0.095,      // 4분의 3박자: 한 마디가 여섯 칸
+    lead: [72,0,72,74,72,71, 69,0,69,0,69,0, 74,0,74,76,74,72, 71,0,67,0,67,0, 76,0,76,77,76,74, 72,0,69,0,67,67, 69,0,74,0,71,0, 72,0,0,0,67,0],
+    bass: [48,0,60,0,60,0, 41,0,53,0,53,0, 50,0,62,0,62,0, 43,0,55,0,55,0, 52,0,64,0,64,0, 45,0,57,0,57,0, 41,0,53,0,43,0, 48,0,60,0,43,0] },
+  { name: '징글벨 전곡, 빠르게 (1857)', bpm: 186, tp: 0, hat: 2, bv: 0.075, oct: 1,
+    lead: [67,0,76,0,74,0,72,0, 67,0,0,0,0,0,67,67, 67,0,76,0,74,0,72,0, 69,0,0,0,0,0,0,0, 69,0,77,0,76,0,74,0, 71,0,0,0,0,0,0,0, 79,0,79,0,77,0,74,0, 76,0,0,0,0,0,0,0,
+           76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0, 76,0,79,0,72,0,0,74, 76,0,0,0,0,0,0,0, 77,0,77,0,77,0,0,77, 77,0,76,0,76,0,76,76, 76,0,74,0,74,0,76,0, 74,0,0,0,79,0,0,0],
+    bass: [48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 41,41,41,41,41,41,41,41, 41,41,41,41,41,41,41,41, 43,43,43,43,43,43,43,43, 43,43,43,43,43,43,43,43, 48,48,48,48,48,48,48,48,
+           48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 41,41,41,41,41,41,41,41, 48,48,48,48,48,48,48,48, 50,50,50,50,50,50,50,50, 43,43,43,43,43,43,43,43] }
 ];
 function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function musTick() {                                 // 매 프레임 불린다. 0.25초 앞까지의 음을 미리 예약한다
   if (!FEAT.xmas || !AC || muted || !musBus || VOL.mus === 0 || AC.state !== 'running' || state !== 'play' || paused || G.demo || G.dead) { MUS.idle = true; return; }
-  const ti = G.mode === 'rank' ? G.phase : 0, tr = MUS_TRACKS[ti], now = AC.currentTime, sd = 30 / tr.bpm;
+  const ti = G.mode === 'rank' ? G.phase : 0, tr = MUS_TRACKS[ti], now = AC.currentTime, fev = G.fever > 0, sd = 30 / (tr.bpm * (fev ? MUS_FEVER : 1));   // 피버 중에는 빨라진다
   if (MUS.track !== ti) { MUS.track = ti; MUS.step = 0; MUS.idle = true; }       // 단계가 바뀌면 그 단계의 곡을 처음부터
   if (MUS.idle || MUS.next < now - 0.3) { MUS.idle = false; MUS.next = now + 0.06; }   // 멈췄다가 돌아오면 이어서
   let guard = 0;
@@ -7905,7 +7955,7 @@ function musTick() {                                 // 매 프레임 불린다.
     const i = MUS.step % tr.lead.length, dl = Math.max(0, MUS.next - now), ln = tr.lead[i], bn = tr.bass[i % tr.bass.length];
     if (ln) { const f = midiHz(ln + tr.tp); tone('sine', f, f, sd * 2.6, 0.085, dl, musBus); tone('sine', f * 2.76, f * 2.76, sd * 1.2, 0.02, dl, musBus); if (tr.oct) tone('sine', f * 2, f * 2, sd * 1.5, 0.028, dl, musBus); }
     if (bn) { const f = midiHz(bn); tone('triangle', f, f, sd * 1.9, tr.bv, dl, musBus); }
-    if (i % tr.hat === (tr.hat >> 1)) jingle(0.022, dl, musBus);
+    if (fev || i % tr.hat === (tr.hat >> 1)) jingle(fev ? 0.03 : 0.022, dl, musBus);      // 피버 중에는 방울이 쉬지 않고 울린다
     MUS.step++; MUS.next += sd;
   }
 }

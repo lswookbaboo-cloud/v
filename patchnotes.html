@@ -102,7 +102,27 @@
     footer { margin-left: 0; }
   }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
-</style>
+
+    /* v1.7 · 시즌 3 */
+    .v17 h2 { color: #ff5d6c; }
+    .hero { position: relative; overflow: hidden; margin: 26px 0 0 62px; padding: 24px 24px 20px; border-radius: 18px; border: 3px solid transparent;
+      background: linear-gradient(var(--panel), var(--panel)) padding-box, repeating-linear-gradient(135deg, #ff5d6c 0 14px, #fff 14px 28px, #4fd08a 28px 42px) border-box; }
+    .hero .kicker { margin: 0; color: var(--mint); font-weight: 800; letter-spacing: 0.14em; font-size: 0.8rem; }
+    .hero h2 { margin: 4px 0 6px; font-size: 2rem; line-height: 1.15; color: #fff; }
+    .hero h2 em { font-style: normal; color: var(--gold); }
+    .hero .tagline { margin: 0 0 16px; color: var(--ink); max-width: 36em; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; list-style: none; }
+    .chips li { padding: 7px 13px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); font-weight: 700; font-size: 0.93rem; }
+    .chips b { margin-right: 7px; color: var(--gold); }
+    .hero h3 { margin: 0 0 6px; font-size: 1rem; color: var(--gold); }
+    .hero ul.hl { margin: 0; padding-left: 1.15em; }
+    .hero ul.hl li { margin: 4px 0; }
+    .hero .flake { position: absolute; right: -14px; top: -14px; width: 150px; opacity: 0.16; pointer-events: none; }
+    .secret { margin: 16px 0 0; padding: 12px 15px; border-radius: 12px; border: 1px dashed #c58bff; background: rgba(197, 139, 255, 0.09); }
+    .secret b { color: #e6d2ff; }
+    .hero .foot { margin: 14px 0 0; color: var(--dim); font-size: 0.9rem; }
+    @media (max-width: 640px) { .hero { margin-left: 0; padding: 20px 16px 16px; } .hero h2 { font-size: 1.55rem; } }
+  </style>
 </head>
 <body>
 <div class="wrap">
@@ -115,37 +135,30 @@
     </div>
     <a class="play" href="index.html">게임 하러 가기</a>
   </header>
-  <section class="latest" aria-label="최근 업데이트">
-    <h2>12월 11일 · 숨겨진 조합 전부 공개</h2>
-    <p class="how">베이스 무기를 만들고 짝이 되는 패시브를 Lv.5까지 올리면, 다음 레벨업에 히든 카드가 반드시 나옵니다. 순서는 상관없습니다.</p>
-    <div class="scroll"><table>
-      <thead><tr><th scope="col">히든 무기</th><th scope="col">베이스 무기 (재료)</th><th scope="col">패시브 Lv.5</th><th scope="col">성능</th></tr></thead>
-      <tbody>
-        <tr><th scope="row">폭풍침</th><td class="mat">기관침 (침 + 침)</td><td>공격 속도</td><td>3발씩 연사, 피해 35, 관통 제한 없음. 화력은 기관침의 약 2.2배</td></tr>
-        <tr><th scope="row">블랙홀</th><td class="mat">지옥불 (화염 + 화염)</td><td>자석 범위</td><td>반경 265, 초당 피해 550, 주변의 적을 끌어당김</td></tr>
-        <tr><th scope="row">절대 결계</th><td class="mat">광선 결계 (레이저 + 방패)</td><td>몸통 충돌 피해 감소</td><td>광선 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반</td></tr>
-        <tr><th scope="row">천둥 질주</th><td class="mat">뇌우 (번개 + 번개)</td><td>이동 속도</td><td>40마리 연쇄, 피해 90. 140만큼 달릴 때마다 낙뢰(반경 100, 피해 200)</td></tr>
-        <tr><th scope="row">불멸의 고리</th><td class="mat">이중 궤도 (방패 + 방패)</td><td>최대 HP</td><td>구체 15개(세 겹), 피해 110. 구체로 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)</td></tr>
-      </tbody>
-    </table></div>
-    <p>게임 타이틀 화면과 일시정지 안내서(G)에서도 같은 내용을 볼 수 있습니다.</p>
-    <h3>12월 10일 업데이트 · 시즌 2</h3>
-    <ul>
-      <li>시즌 2 랭킹 대결이 시작됩니다. 12월 13일(일) 23:59까지이고, 랭킹은 10일 10시에 초기화됩니다.</li>
-      <li>스토리 모드를 없애고 “게임 시작” 하나로 합쳤습니다.</li>
-      <li>새 몬스터 2종, 엘리트 3종, 보스 4종이 나옵니다.</li>
-      <li>큰 사건 3종(융단 폭격, 거대 괴수, 대돌진)과 랜덤 상자, 피버가 생겼습니다.</li>
-      <li>레벨업 화면에서 리롤과 밴을 쓸 수 있습니다.</li>
-      <li>강화 단계에 들어갈 때마다 특성을 하나 고릅니다(생존, 화력, 점수, 편의).</li>
-      <li>숨겨진 조합 5종이 생겼습니다.</li>
-      <li>강화 단계를 앞당겼습니다(8분 30초, 11분 30초, 15분 30초). 경험치 획득은 15% 올랐습니다.</li>
-      <li>일시정지 화면에서 G 키로 조합표와 강화 단계를 볼 수 있습니다.</li>
-      <li>버그 수정: 이어하기 뒤 히든이 풀리던 문제, 원하는 융합 카드가 나오지 않던 문제, 보스가 맵 밖으로 나가던 문제 등을 고쳤습니다.</li>
+  <section class="hero" aria-label="최근 업데이트">
+    <svg class="flake" viewBox="0 0 100 100" aria-hidden="true"><g stroke="#bfe8ff" stroke-width="5" stroke-linecap="round" fill="none"><path d="M50 6v88M12 28l76 44M12 72l76-44"/><path d="M50 22l-10-10M50 22l10-10M50 78l-10 10M50 78l10 10M26 36l-14 2M26 36l-4-13M74 64l14-2M74 64l4 13M26 64l-14-2M26 64l-4 13M74 36l14 2M74 36l4-13"/></g></svg>
+    <p class="kicker">SEASON 3 · v1.7</p>
+    <h2>크리스마스에, <em>뱀이 온다</em></h2>
+    <p class="tagline">산타는 가짜고, 눈사람은 왕이고, 지팡이 사탕은 무기입니다. 보스는 이제 그냥 패서는 안 잡힙니다.</p>
+    <ul class="chips">
+      <li><b>시즌 3</b>12월 18일(금) 10:00 ~ 27일(일) 23:59</li>
+      <li><b>랭킹 이벤트</b>상품은 12월 18일에 공개</li>
+      <li><b>오픈 베타</b>18일 10:00 전까지 (기록은 기기에만)</li>
     </ul>
-    <p>자세한 내용은 아래 <a href="#v1-6">v1.6</a>과 <a href="#v1-5">v1.5</a> 항목에 있습니다.</p>
+    <h3>이번 버전에서 달라진 것</h3>
+    <ul class="hl">
+      <li><b>보스 4종 전면 개편.</b> 체력 세 칸, 한 칸마다 보호막. 보호막은 보스마다 다른 방법으로 직접 풀어야 하고, 풀면 그로기에 빠집니다.</li>
+      <li><b>지렁이 5종과 시작 무기 선택.</b> 튼튼이, 날쌘이, 욕심이, 둥둥이, 그리고 기본이.</li>
+      <li><b>지팡이 사탕 무기 개편.</b> 광선이 사라지고 던지는 지팡이가 됐습니다. 사탕 폭풍, 궤도 포격, 핵탄두, 네이팜도 새로 만들었습니다.</li>
+      <li><b>숨겨진 조합 8종, 꼬리 조합 9종.</b> 조합식은 알려 드리지 않습니다.</li>
+      <li><b>피버 게이지, 도감, 영어, 음량 조절.</b> 그리고 게임 전체가 크리스마스입니다.</li>
+    </ul>
+    <div class="secret"><b>단서는 게임 안에 있습니다.</b> 보스가 쓰러지며 남기는 말을 잘 들어 보세요. 도감(타이틀에서 C)에는 찾아낸 것만 적힙니다.</div>
+    <p class="foot">시즌이 시작되는 순간 랭킹이 초기화됩니다. 자세한 내용은 아래 <a href="#v1-7">v1.7</a> 항목에 있습니다.</p>
   </section>
   <nav aria-label="버전 바로 가기">
     <ul class="jump">
+      <li><a href="#v1-7">v1.7 크리스마스와 시즌 3</a></li>
       <li><a href="#v1-6">v1.6 보스와 숨겨진 조합</a></li>
       <li><a href="#v1-5">v1.5 몬스터와 사건</a></li>
       <li><a href="#v1-4">v1.4 조합 밸런스</a></li>
@@ -159,6 +172,82 @@
 
   <main class="body">
     <!-- 새 버전(1.7 같은 큰 버전)은 이 아래에 <section class="ver"> 하나를 추가한다. 작은 수정(1.6.1 같은 것)은 따로 섹션을 만들지 않고 해당 큰 버전 항목을 고쳐 적는다 -->
+    <section class="ver v17" id="v1-7">
+      <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><rect x="7" y="16" width="28" height="20" rx="3" fill="#2a0810" stroke="#ff5d6c" stroke-width="2.5"/><rect x="5" y="10" width="32" height="8" rx="2.5" fill="#2a0810" stroke="#ff5d6c" stroke-width="2.5"/><path d="M21 10v26" stroke="#ffe36b" stroke-width="3"/><path d="M21 10c-3-7-11-6-9-1 1 3 6 2 9 1zM21 10c3-7 11-6 9-1-1 3-6 2-9 1z" fill="none" stroke="#ffe36b" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <div class="vh"><h2>v1.7</h2><span class="vname">크리스마스와 시즌 3</span><time datetime="2026-12-16">2026년 12월 16일</time></div>
+      <p class="sum">보스를 다시 만들었고, 지렁이를 고를 수 있게 됐고, 무기 여럿이 바뀌었습니다. 시즌 3 랭킹은 12월 18일 10시에 열립니다.</p>
+
+      <h3>시즌 3</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>시즌 3 랭킹 이벤트.</b> 12월 18일(금) 10:00부터 12월 27일(일) 23:59까지입니다. 시작할 때 랭킹이 초기화됩니다. 상품은 12월 18일에 공개합니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>오픈 베타.</b> 시즌이 시작되기 전까지는 새 버전을 먼저 해 볼 수 있습니다. 이때의 기록은 서버에 올라가지 않고 기기에만 남습니다.</div></li>
+      </ul>
+
+      <h3>보스</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">개편</span><div><b>보스 4종을 새로 만들었습니다.</b> <br><b>가짜 산타</b>는 선물 열차로 고리를 만들어 조여 옵니다. 고리 안에서는 산타가 맞지 않고, 초록 출구로 나가야 때릴 수 있습니다. 출구는 산타가 방향을 바꿀 때마다 반대쪽으로 옮겨 갑니다.<br><b>눈사람 왕</b>은 눈 블록으로 머리를 가둡니다. 블록을 모두 부숴야 풀리고, 그동안 보스는 맞지 않으며 머리 위로 포탄이 떨어집니다.<br><b>호두까기 왕</b>은 수호 구체를 두르고 병정 행진과 칼 내려치기를 씁니다.<br><b>눈꽃 결정</b>은 빙결 파동으로 마디를 얼리고 분신을 만듭니다. 언 마디는 잠시 뒤 녹습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>체력 세 칸과 보호막.</b> 보스는 평소 받는 피해가 40% 줄어듭니다. 체력 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 푸는 방법이 다릅니다. 직접 풀면 체력 6%가 깎이고 6초 동안 그로기(피해 감소 없음)에 빠집니다. 20초 안에 못 풀면 보호막만 걷힙니다.<br><b>가짜 산타</b>: 산타 뒤에 늘어선 선물의 순서대로 같은 선물을 먹습니다.<br><b>눈사람 왕</b>: 결계 안에서 눈덩이에 닿지 않고 사이를 지나다닙니다. 덜 닿을수록 보스의 방어가 많이 깎입니다.<br><b>호두까기 왕</b>: 선이 다 그어지면 병정들이 한꺼번에 돌격합니다. 어느 선에도 걸치지 않은 빈 곳으로 비킵니다.<br><b>눈꽃 결정</b>: 잠깐 보여 준 눈꽃 무늬를 기억해 같은 무늬의 자리로 들어갑니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>보스 체력이 화력에 맞춰집니다.</b> 최근에 엘리트를 잡은 빠르기로 보스 체력이 정해집니다. 아무리 강해도 체력 한 칸이 순식간에 깎이지는 않고, 그로기가 끝나면 다음 보호막까지 평소 패턴을 볼 시간이 있습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>보스전 규칙.</b> 보스는 경기장 가운데 쪽에 내려앉고, 등장할 때 충격파가 화면의 몬스터를 쓸어 냅니다. 지옥 전에는 보스전 동안 일반 몬스터와 맵 패턴이 멈추고, 제한 시간 안에 못 잡으면 보스가 달아납니다. 지옥에서는 달아나지 않고 격노합니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>보스전 중에는 레벨업이 뜨지 않습니다.</b> 그동안 찬 경험치는 보스전이 끝난 뒤에 몰아서 고릅니다.</div></li>
+      </ul>
+
+      <h3>지렁이와 시작</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>지렁이 5종.</b> 준비 화면에서 고릅니다.<br><b>기본이</b>는 특징이 없습니다.<br><b>튼튼이</b>는 10초마다 회복하지만 이동과 회전이 느립니다.<br><b>날쌘이</b>는 공격 속도 +15%, 이동 +15%, 회전 +20%이고 HP가 25 적습니다.<br><b>욕심이</b>는 자석 범위 +40%, 경험치 +15%이고 받는 피해가 20% 많습니다.<br><b>둥둥이</b>는 주는 피해 +30%이고 회복 아이템 효과가 절반입니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>시작 무기 고르기.</b> 침 둘, 무기 셋, 무기 하나 Lv.3 가운데 하나로 시작합니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>기본이 보너스.</b> 기본 지렁이에 기본 시작 무기로 하면 처치 점수가 15% 늘어납니다.</div></li>
+      </ul>
+
+      <h3>무기</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">개편</span><div><b>레이저가 지팡이 사탕이 됐습니다.</b> 광선 대신 던지고 돌아오는 지팡이입니다. 여기서 나오는 무기도 함께 바뀌었습니다: 십자 지팡이, 불꽃 지팡이, 번개 바람개비, 사탕 결계.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>사탕 폭풍 (침 + 지팡이).</b> 10초마다 화면 가득 사탕이 쏟아져 화면 안의 모든 적에게 피해 1,800을 주고(보스·엘리트에게는 절반) 적 탄환을 지웁니다. 평소 공격은 없습니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>궤도 포격.</b> 1.3초마다 포탄이 떨어져 적 사이를 튕기며 일곱 번 터집니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>핵탄두.</b> 폭발 반경 350, 피해 660. 터진 자리에 방사능 지대가 4초 동안 남습니다.</div></li>
+        <li><span class="tag t-chg">개편</span><div><b>네이팜.</b> 불바다 대신 화상입니다. 폭발 반경 <span class="num"><span class="was">120</span> → <span class="now">180</span></span> 안의 적 모두에게 불이 붙고, 타던 적이 죽으면 폭발해 옆으로 옮겨붙습니다.</div></li>
+        <li><span class="tag t-up">상향</span><div><b>초월 무기.</b> 뇌우 피해 <span class="num"><span class="was">62</span> → <span class="now">80</span></span>, 이중 궤도 피해 <span class="num"><span class="was">55</span> → <span class="now">70</span></span>, 기관침 피해 <span class="num"><span class="was">26</span> → <span class="now">28</span></span>에 관통 <span class="num"><span class="was">2</span> → <span class="now">3</span></span>.</div></li>
+        <li><span class="tag t-up">상향</span><div><b>융합 무기.</b> 점화침 피해 <span class="num"><span class="was">28</span> → <span class="now">34</span></span>, 화상 <span class="num"><span class="was">80</span> → <span class="now">120</span></span>, 폭발 <span class="num"><span class="was">60</span> → <span class="now">90</span></span>. 사탕 결계 피해 <span class="num"><span class="was">40</span> → <span class="now">55</span></span>.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>폭탄의 보스·엘리트 배수.</b> 핵탄두만 3배이고, 나머지 폭탄은 모두 2배입니다. 기본 폭탄의 폭발 반경은 레벨과 상관없이 166입니다.</div></li>
+      </ul>
+
+      <h3>숨겨진 조합과 꼬리 조합</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>숨겨진 조합이 8종이 됐습니다.</b> 세 가지가 새로 생겼고, 전에 있던 것들도 조합식이나 효과가 바뀌었습니다. 이번에는 조합식을 공개하지 않습니다. 찾아낸 조합은 도감에 적히고, 그 뒤로는 카드에 안내가 붙습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>꼬리 조합 9종.</b> 마디를 어떻게 달았는지에 따라 보너스가 붙고 뱀의 겉모습이 달라집니다. 조건은 공개하지 않습니다. 조건에 가까워지면 진행도가 알림으로 뜹니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>보스가 남기는 말 17가지.</b> 보스는 쓰러지면서 무엇에 당했는지 한마디를 남깁니다.</div></li>
+      </ul>
+
+      <h3>피버와 성장</h3>
+      <ul class="chg">
+        <li><span class="tag t-chg">개편</span><div><b>피버 게이지.</b> 연속 처치를 이어 가는 동안 게이지가 차고, 다 차면 스택으로 쌓입니다. F 키나 게이지를 눌러 한꺼번에 씁니다. 연속 처치가 길수록 빨리 차서 2,000연속이면 48초에 한 스택이고, 지옥에서는 4,000연속까지 더 빨라집니다. 맞아도 게이지가 줄지 않습니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>선물 상자.</b> 무기나 패시브를 올려 주는 상자는 가진 것을 전부 보여 줍니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>레벨업 화면.</b> 건너뛰기(X)를 누르면 HP를 5 회복합니다. 강화 단계의 특성은 열두 가지 가운데 세 장이 나옵니다.</div></li>
+      </ul>
+
+      <h3>화면과 편의</h3>
+      <ul class="chg">
+        <li><span class="tag t-new">신규</span><div><b>타이틀의 패치 요약 창.</b> 새 버전을 처음 열면 “이번 패치에서 달라진 것”이 뜹니다. 패치 노트 버튼(N)으로 다시 볼 수 있습니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>도감.</b> 타이틀에서 C, 일시정지에서 G. 무기, 조합, 보스를 만나고 쓰러뜨린 기록이 남습니다. 기록은 이 기기에만 저장됩니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>일시정지 화면의 “내 무기”.</b> 가진 마디, 지금 합칠 수 있는 조합, 패시브, 특성, 꼬리 조합, 피버를 한눈에 봅니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>English.</b> 타이틀 오른쪽 위 버튼이나 E 키로 한국어와 영어를 바꿉니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>음량 조절.</b> 음악은 [ ], 효과음은 − + 로 다섯 단계입니다.</div></li>
+        <li><span class="tag t-new">신규</span><div><b>크리스마스.</b> 몬스터, 엘리트, 보스, 무기, 강화 단계의 날씨, 음악 네 곡이 모두 크리스마스 모습입니다.</div></li>
+      </ul>
+
+      <h3>맵 패턴과 몬스터</h3>
+      <ul class="chg">
+        <li><span class="tag t-foe">강화</span><div><b>순록 떼.</b> 지나가는 속도가 두 배가 됐습니다. 빨리 지나가는 만큼 통로 밖에 있어도 한두 번만 밟힙니다.</div></li>
+        <li><span class="tag t-foe">강화</span><div><b>순록 엘리트.</b> 돌진이 더 빠르고 더 멀리 갑니다. 예고선도 실제 거리만큼 길어졌습니다.</div></li>
+      </ul>
+
+      <h3>수정</h3>
+      <ul class="chg">
+        <li><span class="tag t-fix">수정</span><div><b>폭탄 강화 카드.</b> 폭탄을 올려 주는 카드가 오랫동안 나오지 않던 문제를 고쳤습니다.</div></li>
+        <li><span class="tag t-fix">수정</span><div><b>융단 폭격.</b> 안전 지대의 끝이 잘려 보이던 문제를 고쳤습니다.</div></li>
+      </ul>
+    </section>
+
     <section class="ver v16" id="v1-6">
       <svg class="node" viewBox="0 0 42 42" aria-hidden="true"><polygon points="21,3 25,10 33,8 32,16 39,21 32,26 33,34 25,32 21,39 17,32 9,34 10,26 3,21 10,16 9,8 17,10" fill="#1c0610" stroke="#ff2d55" stroke-width="2.5" stroke-linejoin="round"/><circle cx="21" cy="21" r="6" fill="#ffe9ec"/><circle cx="22.5" cy="21" r="3" fill="#2a0010"/></svg>
       <div class="vh"><h2>v1.6</h2><span class="vname">보스와 숨겨진 조합</span><time datetime="2026-12-08">2026년 12월 8일</time></div>
@@ -173,7 +262,7 @@
 
       <h3>무기</h3>
       <ul class="chg">
-        <li><span class="tag t-new">신규</span><div><b>숨겨진 조합 5종.</b> 융합·초월을 넘어서는 무기입니다. 처음에는 조건을 숨겼다가 12월 11일에 전부 공개했습니다. 베이스 무기를 만들고 짝이 되는 패시브를 Lv.5까지 올리면 다음 레벨업에 히든 카드가 반드시 나옵니다. 고르면 5,000점을 받습니다.
+        <li><span class="tag t-new">신규</span><div><b>숨겨진 조합 5종.</b> 융합·초월을 넘어서는 무기입니다. 처음에는 조건을 숨겼다가 12월 11일에 전부 공개했습니다. <b>v1.7에서 조합식과 효과가 바뀌었습니다. 아래 표는 v1.6 때의 것입니다.</b> 베이스 무기를 만들고 짝이 되는 패시브를 Lv.5까지 올리면 다음 레벨업에 히든 카드가 반드시 나옵니다. 고르면 5,000점을 받습니다.
           <div class="scroll"><table>
             <thead><tr><th scope="col">히든 무기</th><th scope="col">베이스 무기 (재료)</th><th scope="col">패시브 Lv.5</th><th scope="col">성능</th></tr></thead>
             <tbody>
@@ -214,7 +303,7 @@
         <li><span class="tag t-new">신규</span><div><b>게임 중 안내서.</b> 일시정지(P 또는 Esc) 화면에서 G 키나 버튼을 누르면 초월·융합 조합표와 강화 단계를 볼 수 있습니다.</div></li>
         <li><span class="tag t-chg">변경</span><div><b>예고 구역이 몸통에서 끊겨 보임.</b> 적의 공격은 머리에만 맞는데, 예고 구역이 몸통 위에 겹쳐 그려져 맞는 것처럼 보였습니다. 이제 선, 원, 부채꼴, 불길, 폭격 구역 모두 몸통 둘레에서는 끊겨 보입니다. 머리 둘레는 그대로라서, 머리가 구역 안에 있을 때만 겹쳐 보입니다. (플레이어 제안)</div></li>
         <li><span class="tag t-new">신규</span><div><b>첫 융합 대기 안내.</b> 최대 레벨 마디 둘을 갖췄는데 아직 첫 융합 시각(3분 30초) 전이면, 레벨업 화면과 게임 화면에 “융합 준비 완료, 몇 초 남음”이 표시됩니다.</div></li>
-        <li><span class="tag t-new">신규</span><div><b>업데이트 알림.</b> 새 버전을 처음 켜면 타이틀 화면에 바뀐 점 요약이 한 번 뜹니다. 패치 노트 버튼에는 최근 업데이트 날짜가 표시됩니다.</div></li>
+        <li><span class="tag t-chg">변경</span><div><b>패치 노트 버튼.</b> 최근 업데이트 날짜가 버튼에 표시됩니다.</div></li>
       </ul>
 
       <h3>버그 수정</h3>

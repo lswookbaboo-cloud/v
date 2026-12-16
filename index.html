@@ -590,7 +590,7 @@ function newGame(demo, mode) {
     combo: 0, comboT: 0, comboPop: 0, bestCombo: 0, grazes: 0, grazeTxt: 0, evN: 0, stT: 0, stDir: 0,
     bossN: 0, bossKills: 0, nextBoss: BOSS_TIME,
     uidSeq: 0, heartCd: 0, stRows: 2, gzCombo: 0, gzComboT: 0, gzBest: 0, gzScore: 0,
-    phase: 0, nextElite: 60, killPts: 0, fusions: 0, fuseMiss: 0, fuseDecl: 0, fusePairN: 0, skipN: 0, blockT: 0, bonus: 0,
+    phase: 0, nextElite: 60, eliteH: 0, killPts: 0, fusions: 0, fuseMiss: 0, fuseDecl: 0, fusePairN: 0, skipN: 0, blockT: 0, bonus: 0,
     coins: 0, conts: 0, extra: false, reg: null,
     rid: Math.random().toString(36).slice(2, 10), fuseLog: [], hitN: { b: 0, c: 0, e: 0, s: 0, w: 0, z: 0, x: 0, l: 0, o: 0, m: 0, k: 0, f: 0, t: 0 }, lastHit: '', closedLog: false,
     basic: 0, toasts: [], bannerToast: 0, bannerDur: 2.6, setProg: {}, bigDps: 0, fuseChips: [], devGod: false, devBoss: -1, candyT: 0, eyeR: 0, eyeK: 1, sunFv: 0,
@@ -948,11 +948,17 @@ const DASH_GROW_T = 5;
 const SYNC_MARK = 7, SYNC_BEAT = 2.2, ROW_ODDS = 0.4;  // 줄 사격: 표시값, 박자(초), 1차 강화 뒤 사격형이 셋씩 줄지어 나올 확률
 const EARLY_RUSH = 2.2;                               // 시작 직후 초당 더 나오는 적의 수
 const ELITE_EASY_T = 360;                            // 이 시각 전에는 엘리트가 돌격형만 나온다 (초반 안착)
+const ELITE_HELL_MAX = 2, ELITE_HELL_GAP = 28;       // 지옥: 동시에 살아 있는 엘리트는 둘까지, 나오는 주기는 28초 (직전 값: 제한 없음, 20초)
 function spawnElite() {
   const n = ++G.eliteN, p = edgePoint(12);
   const e = spawnEnemy('elite', p.x, p.y);
   if (!e) return;
-  e.maxHp = e.hp = Math.round((ELITE_HP[n] || (1850 + (n - 4) * 800)) * (1 + 0.25 * G.phase));
+  let kn = n, pm = 1 + 0.25 * G.phase;
+  if (G.mode === 'rank' && G.phase >= 3) {           // 지옥: 들어선 뒤로는 엘리트 체력이 천천히만 늘고(하나에 +800이던 것이 +160), 단계 배수도 1.75에서 1.4로 낮다. 전에는 지옥 끝 무렵 7만까지 올라 보스보다 단단했다
+    if (!G.eliteH) G.eliteH = n;
+    kn = G.eliteH + (n - G.eliteH) * 0.2; pm = 1.4;
+  }
+  e.maxHp = e.hp = Math.round((ELITE_HP[n] || (1850 + (kn - 4) * 800)) * pm);
   e.hitT0 = 0;
   e.cnt = Math.min(n, 7); e.timer = 1.4; e.dmg = Math.min(30, 12 + n * 2); e.r = Math.min(46, 30 + n * 2);
   if (n === 1 || G.t < ELITE_EASY_T) { e.var = 0; G.lastVar = 0; } else e.var = pickEliteVar();   // 6분 전에는 돌격형만, 그 뒤로는 돌격·포격·광선 가운데 직전과 다른 것
@@ -1042,9 +1048,14 @@ function updateSpawner(dt) {
   const rank = G.mode === 'rank', over = rank && t > GAME_TIME ? (t - GAME_TIME) / 60 : 0, ph = G.phase;
   if (bossHold()) { if (G.nextElite < t + 6) G.nextElite = t + 6; }      // 지옥 전 보스전: 엘리트도 쉰다
   else if ((rank || G.eliteN < 4) && t >= G.nextElite) {              // 60초마다 엘리트 (랭크 강화 단계에서는 더 자주)
-    spawnElite();
-    if (ph >= 2) spawnElite();                      // 2차 강화부터는 둘씩 나온다
-    G.nextElite = t + (ph >= 3 ? 20 : (ph === 2 ? 45 : (ph === 1 ? 45 : 60)));
+    let alive = 0;
+    if (ph >= 3) { const ea = enemies.a; for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'elite') alive++; }
+    if (ph >= 3 && alive >= ELITE_HELL_MAX) G.nextElite = t + 3;      // 지옥: 살아 있는 엘리트가 둘이면 더 나오지 않는다 (쌓이지 않게). 잡으면 곧 다음이 온다
+    else {
+      spawnElite();
+      if (ph >= 2 && !(ph >= 3 && alive + 1 >= ELITE_HELL_MAX)) spawnElite();      // 2차 강화부터는 둘씩 나온다 (지옥에서는 합쳐서 둘까지만)
+      G.nextElite = t + (ph >= 3 ? ELITE_HELL_GAP : (ph === 2 ? 45 : (ph === 1 ? 45 : 60)));
+    }
   }
   if (!G.boss && t >= G.nextBoss && (rank || !G.bossSpawned)) spawnBoss();       // 4분 30초 보스 (랭크: 이후 주기적으로)
   let rate = 1.6 + 0.052 * t;                                    // 체력 대신 물량이 늘어난다
@@ -1341,10 +1352,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
     if (e.capW !== w) { e.capW = w; e.capD = 0; }
     const lim = e.maxHp * (e.grog > 0 ? BOSS_CAP_G : BOSS_CAP) * 0.5 - e.capD;
     if (dmg > lim) dmg = Math.max(0, lim);
-    const gateHp = e.maxHp * (e.gate === 2 ? 0.66 : (e.gate === 1 ? 0.33 : 0));      // 다음 칸 경계
-    let floor = 0;
-    if (e.grog > 0) floor = gateHp + e.maxHp * GROG_KEEP;      // 그로기 중에는 경계 위 12%까지만
-    else if (G.t < e.lockEnd) floor = gateHp + (e.lockHp - gateHp) * (e.lockEnd - G.t) / e.lockDur;      // 그 뒤로는 정해진 시간에 걸쳐서만 경계까지 내려간다
+    const floor = Math.max(0, G.t >= e.flT1 ? e.flH1 : e.flH0 + (e.flH1 - e.flH0) * clamp((G.t - e.flT0) / (e.flT1 - e.flT0), 0, 1));      // 지금 이 순간 내려갈 수 있는 가장 낮은 체력: 시간에 따라 계속 내려가는 선이라, 때리는 동안에는 체력이 늘 깎여 보인다
     if (floor > 0 && e.hp - dmg < floor) dmg = Math.max(0, e.hp - floor);
     e.capD += dmg;
     if (dmg <= 0) return;
@@ -2481,7 +2489,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.7.2';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 이번 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대, 휴대폰의 보스 체력 막대 위치
+const GAME_VERSION = '1.7.3';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -5017,7 +5025,8 @@ function initBoss(e) {                               // spawnBoss가 체력·피
     if (want > e.maxHp) e.maxHp = e.hp = Math.min(want, e.maxHp * BOSS_HP_CAP);
   }
   e.capW = -1; e.capD = 0; e.pr = null; e.wallT = 0;
-  e.rIn = 0; e.lockHp = e.maxHp; e.lockDur = BOSS_BAR_T; e.lockEnd = G.t + INTRO_T + BOSS_BAR_T; e.grogDR = 0;
+  e.rIn = 0; e.lockEnd = 0; e.grogDR = 0;
+  e.flT0 = G.t + INTRO_T; e.flT1 = e.flT0 + BOSS_BAR_T; e.flH0 = e.maxHp; e.flH1 = e.maxHp * 0.66;      // 첫 칸은 등장 연출 뒤 10초에 걸쳐서만 깎인다
   e.guard = 0; e.g1 = 0; e.g2 = 0; e.g3 = 0; e.cnt2 = 0; e.px = e.x; e.py = e.y; e.pb = 0; e.pw = 0; e.st = 0;
   e.loot = []; e.enr = 0; e.intro = 0; e.wn = 0; e.gate = 2; e.inv = 0; e.invTx = 0; e.gim = null; e.grog = 0; e.tl = (G.mode === 'rank' && !G.demo) ? (G.phase >= 3 ? BOSS_LIMIT_HELL : BOSS_LIMIT + 15 * Math.max(0, G.bossN - 1)) : 0;      // 지옥 전: 뒤에 나오는 보스일수록 체력이 많으니 15초씩 더 준다 (90, 105, 120, 135초)
   e.dmg *= bossDmgK();                                // 지옥 전에는 보스의 피해가 절반
@@ -5035,9 +5044,10 @@ function updateBossAny(e, dt, dx, dy, d) {
   }
   if (e.grog > 0) {                                  // 그로기: 아무것도 못 한다
     e.grog -= dt; e.vx = 0; e.vy = 0;
-    if (e.grog <= 0) { e.grogDR = 0; e.lockHp = e.hp; e.lockDur = BOSS_REST_T; e.lockEnd = G.t + BOSS_REST_T; e.timer = Math.max(e.timer, 1.5); }      // 그로기가 끝났다: 다음 장치까지 평소 패턴을 볼 시간을 둔다
+    if (e.grog <= 0) { e.grogDR = 0; e.lockEnd = G.t + BOSS_REST_T; bossLine(e, gateHpOf(e), gateHpOf(e) - e.maxHp * BOSS_DIP, BOSS_REST_T); e.timer = Math.max(e.timer, 1.5); }      // 그로기가 끝났다: 6초 동안은 보호막이 서지 않는다 (평소 패턴을 볼 시간). 그동안 체력은 경계 아래로 조금 더 깎인다
     return;
   }
+  if (e.gate > 0 && G.mode === 'rank' && !G.demo && gateArmed(e) && e.hp <= gateHpOf(e)) { gateFire(e); return; }      // 쉬는 동안 경계 아래로 내려가 있었다: 때가 되면 그 자리에서 보호막이 선다
   const bdt = dt * (e.enr ? 1.35 : 1) * ((G.mode === 'rank' && G.phase >= 3) ? 1.15 : 1);      // 지옥에서는 보스의 박자가 빨라진다
   if (e.var === 1) bossMortar(e, bdt, dx, dy, d);
   else if (e.var === 2) bossHive(e, bdt, dx, dy);
@@ -8804,18 +8814,26 @@ function drawBossAdds(e, fl) {
         풀면 보스가 최대 체력의 6%를 잃고 6초 동안 그로기(피해 감소 없음)에 빠진다. 20초 안에 못 풀면 보호막은 저절로 걷히고 이득은 없다 (막히는 일은 없다) ---- */
 const PRISON_T = 14;                                  // 눈 감옥이 서 있는 시간 (다 부수지 못해도 이만큼 지나면 무너진다)
 const BOSS_BOX_X = 520, BOSS_BOX_Y = 400;            // 보스가 머무는 곳: 벽에서 이만큼 떨어진 가운데 구역 (경기장 2400x1500)
-const BOSS_BAR_T = 10, BOSS_REST_T = 8, GROG_KEEP = 0.12;      // 첫 체력 칸은 10초보다 빨리 깎이지 않는다. 그로기가 끝나면 다음 칸 경계까지 적어도 8초가 걸린다. 그로기 동안에는 다음 경계 위 12%까지만 깎인다 (그 12%는 평소 패턴을 보며 깎아야 한다)
+const BOSS_BAR_T = 10, BOSS_REST_T = 6, BOSS_DIP = 0.08;      // 체력이 멈춰 보이지 않게 고친 규칙: 그로기 중에는 다음 칸 경계까지 매끄럽게 깎인다(그로기가 끝날 때 경계에 닿는 빠르기가 한도). 그로기가 끝나면 6초 동안은 보호막이 서지 않고, 그동안 체력은 경계 아래로 8%까지 더 깎인다. 그 뒤에 보호막이 선다
+// (직전 규칙)      // 첫 체력 칸은 10초보다 빨리 깎이지 않는다. 그로기가 끝나면 다음 칸 경계까지 적어도 8초가 걸린다. 그로기 동안에는 다음 경계 위 12%까지만 깎인다 (그 12%는 평소 패턴을 보며 깎아야 한다)
 const BOSS_FIGHT = 14.4, BOSS_HP_CAP = 10, BOSS_CAP = 0.07, BOSS_CAP_G = 0.14;      // 보스 체력은 '최근 엘리트를 잡던 화력 x 14.4초'까지 늘어난다(기본 체력의 10배까지): 피해 감소 중에 체력 한 칸이 8초쯤 걸리게. 그리고 1초에 최대 체력의 7%(그로기 중 14%)까지만 깎인다
 const GIM_MAX = 20, GIM_HIT = 0.06, BOSS_DR = 0.4, GROG_T = 6;      // 보스는 평소 받는 피해가 40% 줄어든다. 보호막을 풀면 6초 동안 그로기: 그동안은 피해 감소가 없고 움직이지도 못한다. 20초 안에 못 풀면 아무 이득이 없다
-function bossGate(e, dmg) {
-  if (G.mode !== 'rank' || G.demo) return dmg;
-  const lim = e.maxHp * (e.gate === 2 ? 0.66 : 0.33);
-  if (e.hp - dmg > lim) return dmg;
-  dmg = Math.max(0, e.hp - lim);
+function bossLine(e, h0, h1, sec) { e.flT0 = G.t; e.flT1 = G.t + sec; e.flH0 = h0; e.flH1 = h1; }      // 체력의 하한선: 지금 h0에서 sec초 뒤 h1까지 곧게 내려간다
+function gateHpOf(e) { return e.maxHp * (e.gate === 2 ? 0.66 : (e.gate === 1 ? 0.33 : 0)); }      // 다음 칸 경계
+function gateArmed(e) { return !(e.grog > 0) && G.t >= e.lockEnd; }      // 보호막이 설 수 있는 때인가 (그로기 중과 그로기 뒤 6초 동안은 서지 않는다)
+function gateFire(e) {
   e.gate--;
   ring(e.x, e.y, e.r, e.r * 4, 0.5, '#ffffff', 5); burst(e.x, e.y, '#dff4ff', 24, 340, 3.2, 0.5);
   SFX.warn(); addShake(8);
   gimStart(e);
+}
+function bossGate(e, dmg) {
+  if (G.mode !== 'rank' || G.demo) return dmg;
+  if (!gateArmed(e)) return dmg;                     // 아직 보호막이 설 때가 아니다: 경계를 지나 그대로 깎인다 (얼마나 깎일지는 하한선이 정한다)
+  const lim = e.maxHp * (e.gate === 2 ? 0.66 : 0.33);
+  if (e.hp - dmg > lim) return dmg;
+  dmg = Math.max(0, e.hp - lim);
+  gateFire(e);
   return dmg;
 }
 function drawFlake(x, y, R, pat) {                   // 눈꽃 무늬 여덟 가지: 0 곧은 가지, 1 깃 달린 가지, 2 끝에 구슬, 3 육각 판, 4 끝에 가로대, 5 끝에 마름모, 6 가운데 고리, 7 육각 별. 선의 굵기와 색은 부르는 쪽이 정한다
@@ -9172,13 +9190,15 @@ function drawGim(e) {                                // 월드 좌표: 풀어야
 function gimDone(e, ok, k) {                          // k: 체력을 깎는 양의 배수 (눈사람 왕은 남긴 눈덩이만큼)
   e.gim = null; e.inv = 0;
   if (e.var === 0) { e.st = 2; e.timer = 1.0; }      // 열차는 곧 다시 조여 온다
-  if (!ok) { setBanner('보호막이 걷혔다', '#9fb4d8'); e.lockHp = e.hp; e.lockDur = BOSS_REST_T; e.lockEnd = G.t + BOSS_REST_T; return; }
+  if (!ok) { setBanner('보호막이 걷혔다', '#9fb4d8'); e.lockEnd = G.t + BOSS_REST_T; bossLine(e, gateHpOf(e), gateHpOf(e) - e.maxHp * BOSS_DIP, BOSS_REST_T); return; }
   const dmg = Math.min(Math.round(e.maxHp * GIM_HIT * (k === undefined ? 1 : k)), Math.max(0, Math.floor(e.hp) - 1));
   e.hp -= dmg; e.flash = 0.2;
   addText(e.x, e.y - e.r - 14, '-' + dmg, '#ffe36b', 20);
   setBanner('보호막이 깨졌다! 지금 몰아쳐라', '#ffe36b');
   ring(e.x, e.y, e.r, e.r * 5, 0.5, '#ffe36b', 7); burst(e.x, e.y, '#ffffff', 30, 380, 3.4, 0.6); addShake(10); SFX.fuse();
   e.grog = GROG_T;                                   // 그로기: 그동안 피해 감소가 사라지고 보스는 꼼짝 못 한다
+  e.lockEnd = G.t + GROG_T + BOSS_REST_T;
+  bossLine(e, e.hp, gateHpOf(e), GROG_T);            // 그로기 동안 체력은 다음 경계까지 매끄럽게 깎일 수 있다 (멈추지 않는다. 마지막 칸이면 0까지)
   if (e.guard > 0) {                                 // 호두까기 왕: 수호 구체도 함께 깨진다 (그로기 시간을 헛되이 쓰지 않게)
     const ea = enemies.a;
     for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'guard' && ea[i].own === e) { burst(ea[i].x, ea[i].y, '#9dff5a', 10, 220, 2.8, 0.4); ea[i].dead = true; }

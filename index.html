@@ -2536,7 +2536,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.7.15';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
+const GAME_VERSION = '1.7.16';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -5117,7 +5117,7 @@ function updateBossAny(e, dt, dx, dy, d) {
   }
   if (e.grog > 0) {                                  // 그로기: 아무것도 못 한다
     e.grog -= dt; e.vx = 0; e.vy = 0;
-    if (e.grog <= 0) { e.grogDR = 0; e.lockEnd = G.t + BOSS_REST_T; bossLine(e, gateHpOf(e), gateHpOf(e) - e.maxHp * BOSS_DIP, BOSS_REST_T); e.timer = Math.max(e.timer, 1.5); }      // 그로기가 끝났다: 6초 동안은 보호막이 서지 않는다 (평소 패턴을 볼 시간). 그동안 체력은 경계 아래로 조금 더 깎인다
+    if (e.grog <= 0) { e.grogDR = 0; e.lockEnd = 0; if (e.gate > 0) bossLine(e, gateHpOf(e) + e.maxHp * BOSS_KEEP, gateHpOf(e), BOSS_REST_T); else bossLine(e, 0, 0, 0); e.timer = Math.max(e.timer, 1.5); }      // 그로기가 끝났다: 6초 동안은 보호막이 서지 않는다 (평소 패턴을 볼 시간). 그동안 체력은 경계 아래로 조금 더 깎인다
     return;
   }
   if (e.gate > 0 && G.mode === 'rank' && !G.demo && gateArmed(e) && e.hp <= gateHpOf(e)) { gateFire(e); return; }      // 쉬는 동안 경계 아래로 내려가 있었다: 때가 되면 그 자리에서 보호막이 선다
@@ -8902,13 +8902,14 @@ function drawBossAdds(e, fl) {
         풀면 보스가 최대 체력의 6%를 잃고 6초 동안 그로기(피해 감소 없음)에 빠진다. 20초 안에 못 풀면 보호막은 저절로 걷히고 이득은 없다 (막히는 일은 없다) ---- */
 const PRISON_T = 14;                                  // 눈 감옥이 서 있는 시간 (다 부수지 못해도 이만큼 지나면 무너진다)
 const BOSS_BOX_X = 520, BOSS_BOX_Y = 400;            // 보스가 머무는 곳: 벽에서 이만큼 떨어진 가운데 구역 (경기장 2400x1500)
-const BOSS_BAR_T = 10, BOSS_REST_T = 6, BOSS_DIP = 0.08;      // 체력이 멈춰 보이지 않게 고친 규칙: 그로기 중에는 다음 칸 경계까지 매끄럽게 깎인다(그로기가 끝날 때 경계에 닿는 빠르기가 한도). 그로기가 끝나면 6초 동안은 보호막이 서지 않고, 그동안 체력은 경계 아래로 8%까지 더 깎인다. 그 뒤에 보호막이 선다
+const BOSS_BAR_T = 10, BOSS_REST_T = 6, BOSS_KEEP = 0.08;      // 그로기 동안에는 다음 선 위 8%까지 매끄럽게 깎이고, 그로기가 끝난 뒤 6초에 걸쳐 선까지 내려간다. 보호막은 체력이 선에 닿는 순간 선다 (선을 넘겨 더 깎인 뒤에 뒤늦게 서던 것을 고쳤다). 때리는 동안 체력은 늘 움직인다
+// 직전 규칙:      // 체력이 멈춰 보이지 않게 고친 규칙: 그로기 중에는 다음 칸 경계까지 매끄럽게 깎인다(그로기가 끝날 때 경계에 닿는 빠르기가 한도). 그로기가 끝나면 6초 동안은 보호막이 서지 않고, 그동안 체력은 경계 아래로 8%까지 더 깎인다. 그 뒤에 보호막이 선다
 // (직전 규칙)      // 첫 체력 칸은 10초보다 빨리 깎이지 않는다. 그로기가 끝나면 다음 칸 경계까지 적어도 8초가 걸린다. 그로기 동안에는 다음 경계 위 12%까지만 깎인다 (그 12%는 평소 패턴을 보며 깎아야 한다)
 const BOSS_FIGHT = 14.4, BOSS_HP_CAP = 10, BOSS_CAP = 0.07, BOSS_CAP_G = 0.14;      // 보스 체력은 '최근 엘리트를 잡던 화력 x 14.4초'까지 늘어난다(기본 체력의 10배까지): 피해 감소 중에 체력 한 칸이 8초쯤 걸리게. 그리고 1초에 최대 체력의 7%(그로기 중 14%)까지만 깎인다
 const GIM_MAX = 20, GIM_HIT = 0.06, BOSS_DR = 0.4, GROG_T = 6;      // 보스는 평소 받는 피해가 40% 줄어든다. 보호막을 풀면 6초 동안 그로기: 그동안은 피해 감소가 없고 움직이지도 못한다. 20초 안에 못 풀면 아무 이득이 없다
 function bossLine(e, h0, h1, sec) { e.flT0 = G.t; e.flT1 = G.t + sec; e.flH0 = h0; e.flH1 = h1; }      // 체력의 하한선: 지금 h0에서 sec초 뒤 h1까지 곧게 내려간다
 function gateHpOf(e) { return e.maxHp * (e.gate === 2 ? 0.66 : (e.gate === 1 ? 0.33 : 0)); }      // 다음 칸 경계
-function gateArmed(e) { return !(e.grog > 0) && G.t >= e.lockEnd; }      // 보호막이 설 수 있는 때인가 (그로기 중과 그로기 뒤 6초 동안은 서지 않는다)
+function gateArmed(e) { return !(e.grog > 0); }      // 보호막이 설 수 있는 때인가 (그로기 중과 그로기 뒤 6초 동안은 서지 않는다)
 function gateFire(e) {
   e.gate--;
   ring(e.x, e.y, e.r, e.r * 4, 0.5, '#ffffff', 5); burst(e.x, e.y, '#dff4ff', 24, 340, 3.2, 0.5);
@@ -9290,15 +9291,15 @@ function drawGimTop() {                              // 보호막 장치 가운�
 function gimDone(e, ok, k) {                          // k: 체력을 깎는 양의 배수 (눈사람 왕은 남긴 눈덩이만큼)
   e.gim = null; e.inv = 0;
   if (e.var === 0) { e.st = 2; e.timer = 1.0; }      // 열차는 곧 다시 조여 온다
-  if (!ok) { setBanner('보호막이 걷혔다', '#9fb4d8'); e.lockEnd = G.t + BOSS_REST_T; bossLine(e, gateHpOf(e), gateHpOf(e) - e.maxHp * BOSS_DIP, BOSS_REST_T); return; }
+  if (!ok) { setBanner('보호막이 걷혔다', '#9fb4d8'); e.lockEnd = 0; bossLine(e, e.hp, gateHpOf(e), BOSS_REST_T); return; }      // 못 풀었다: 다음 선까지는 적어도 6초에 걸쳐 깎인다
   const dmg = Math.min(Math.round(e.maxHp * GIM_HIT * (k === undefined ? 1 : k)), Math.max(0, Math.floor(e.hp) - 1));
   e.hp -= dmg; e.flash = 0.2;
   addText(e.x, e.y - e.r - 14, '-' + dmg, '#ffe36b', 20);
   setBanner('보호막이 깨졌다! 지금 몰아쳐라', '#ffe36b');
   ring(e.x, e.y, e.r, e.r * 5, 0.5, '#ffe36b', 7); burst(e.x, e.y, '#ffffff', 30, 380, 3.4, 0.6); addShake(10); SFX.fuse();
   e.grog = GROG_T;                                   // 그로기: 그동안 피해 감소가 사라지고 보스는 꼼짝 못 한다
-  e.lockEnd = G.t + GROG_T + BOSS_REST_T;
-  bossLine(e, e.hp, gateHpOf(e), GROG_T);            // 그로기 동안 체력은 다음 경계까지 매끄럽게 깎일 수 있다 (멈추지 않는다. 마지막 칸이면 0까지)
+  e.lockEnd = 0;
+  bossLine(e, e.hp, e.gate > 0 ? Math.min(e.hp, gateHpOf(e) + e.maxHp * BOSS_KEEP) : 0, GROG_T);            // 그로기 동안 체력은 다음 경계까지 매끄럽게 깎일 수 있다 (멈추지 않는다. 마지막 칸이면 0까지)
   if (e.guard > 0) {                                 // 호두까기 왕: 수호 구체도 함께 깨진다 (그로기 시간을 헛되이 쓰지 않게)
     const ea = enemies.a;
     for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'guard' && ea[i].own === e) { burst(ea[i].x, ea[i].y, '#9dff5a', 10, 220, 2.8, 0.4); ea[i].dead = true; }
@@ -9422,6 +9423,7 @@ function trainHit(e) {                               // 머리가 화차 고리�
 function drawTrain(e) {                              // 열차가 도는 길(점선), 화차들, 초록 틈
   if (!e.wn || e.intro > 0 || (e.gim && e.gim.type === 'seq')) return;      // 보호막 장치 중에는 큰 선물 고리를 따로 그린다
   worldT();
+  if (e.st === 2) ctx.globalAlpha = 0.4;             // 풀려 있는 동안에는 흐리게: 지금은 막지 않는다
   const gap = trainGap(e), head = 62 / e.R, arcW = TAU - gap - head, n = Math.max(4, Math.floor(arcW * e.R / TRAIN_SP)), step = arcW / n;
   ctx.setLineDash([6, 10]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,210,74,0.3)';
   ctx.beginPath(); ctx.arc(e.cx, e.cy, e.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
@@ -9452,13 +9454,15 @@ function drawTrain(e) {                              // 열차가 도는 길(점
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(50,8,18,0.8)'; ctx.stroke();
     ctx.fillStyle = '#ffe36b'; ctx.fillRect(-3, -14, 6, 28); ctx.fillRect(-17, -3, 34, 6);
   }
+  ctx.globalAlpha = 1;
 }
 function updateBoss(e, dt, dx, dy, d) {              // 가짜 산타: 조여 온다 → 다 조이면 한가운데에 선물이 떨어진다 → 풀리며 숨을 고른다 → 반대로 돌며 다시
   if (!e.wn) trainInit(e);
   const rage = e.hp < e.maxHp * 0.5, hell = G.phase >= 3;
-  if (e.st === 0) {                                  // 조여 오는 동안 도는 중심이 머리를 조금 느리게 따라온다: 달아나서는 벗어날 수 없고, 틈으로 나가야 한다. 다 조인 뒤에는 그 자리에 멈춘다
+  if (e.st === 2) {                                  // 고리가 풀려 있는 동안에만 중심이 머리 쪽으로 옮겨 온다: 다음 고리는 머리 둘레에서 조이기 시작한다.
+    // 조이는 동안(st 0, 1)에는 고리가 제자리에 있다. 전에는 조이는 내내 머리를 같은 빠르기로 따라와서, 돌아가는 출구까지 갈 수가 없었다
     const fx = G.hx - e.cx, fy = G.hy - e.cy, fd = Math.sqrt(fx * fx + fy * fy);
-    if (fd > 1) { const mv = Math.min(fd, headSpeed() * 0.9 * dt); e.cx += fx / fd * mv; e.cy += fy / fd * mv; }
+    if (fd > 1) { const mv = Math.min(fd, 560 * dt); e.cx += fx / fd * mv; e.cy += fy / fd * mv; }
     e.cx = clamp(e.cx, TRAIN_RMAX + 60, W - TRAIN_RMAX - 60); e.cy = clamp(e.cy, TRAIN_RMAX + 60, H - TRAIN_RMAX - 60);      // 고리가 벽에 닿지 않게: 벽과 고리 사이에 늘 지나갈 틈(60)이 남는다 (구석에서 벽과 고리 사이에 끼지 않게)
   }
   e.timer -= dt;
@@ -9490,7 +9494,7 @@ function updateBoss(e, dt, dx, dy, d) {              // 가짜 산타: 조여 �
   { const wl = bossWalled(e);                         // 고리 밖으로 나온 순간: 지금 때릴 수 있다고 알린다
     if (e.wasIn && !wl && e.st !== 2) { setBanner('고리 밖이다! 지금 산타를 때려라', '#6dffa8'); SFX.select(); }
     e.wasIn = wl ? 1 : 0; }
-  if (!G.demo && !G.dead && trainHit(e)) {           // 화차에 닿으면 튕겨 나온다: 뚫고 지나갈 수 없고, 나갈 길은 초록 틈뿐이다. 피해는 벽에 부딪힌 정도다 (지옥에서는 더 아프다)
+  if (!G.demo && !G.dead && e.st !== 2 && trainHit(e)) {           // 화차에 닿으면 튕겨 나온다: 뚫고 지나갈 수 없고, 나갈 길은 초록 틈뿐이다. 피해는 벽에 부딪힌 정도다 (지옥에서는 더 아프다). 풀려 있는 동안에는 막지 않는다
     const rx = G.hx - e.cx, ry = G.hy - e.cy, rd = Math.sqrt(rx * rx + ry * ry) || 1, ux = rx / rd, uy = ry / rd, sgn = rd < e.R ? 1 : -1;
     const vr = Math.cos(G.ha) * ux + Math.sin(G.ha) * uy;
     if (vr * sgn > 0) G.ha = Math.atan2(Math.sin(G.ha) - 2 * vr * uy, Math.cos(G.ha) - 2 * vr * ux);      // 고리 쪽으로 가고 있었으면 되튄다

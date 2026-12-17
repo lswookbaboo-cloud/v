@@ -65,9 +65,14 @@ const MAX_LV = 5;             // 무기·패시브 최대 레벨
 const MAX_ENEMIES = 250;      // 화면 위 적 상한
 const ENEMY_POOL = 420;       // 실제 풀 크기: 피버의 황금 몬스터가 쏟아질 자리
 const ENEMY_RESERVE = 10;     // 엘리트·보스용으로 비워 두는 슬롯
-const HEAD_R = 13;
-const SEG_R = 11;
+let HEAD_R = 13;                                     // 머리 반지름. 점수 특성을 고르면 20% 커진다 (bodySize가 정한다)
+let SEG_R = 11;                                      // 마디 반지름. 점수 특성을 고르면 50% 커진다
+function bodySize() {                                // 머리·마디 크기. 점수 특성의 대가: 머리 20%, 몸통 50% 커진다. 무지개 조합: 머리와 몸통이 15% 작아진다 (피하기 쉽고, 좁은 자리에 들어가 버티기도 쉽다)
+  const big = !!(G && G.perks && G.perks.score && !G.demo), k = (G && G.sets && G.sets.rainbow && !G.demo) ? 0.85 : 1;
+  HEAD_R = (big ? 15.6 : 13) * k; SEG_R = (big ? 16.5 : 11) * k;
+}
 const SEG_GAP = 22;
+function segGap() { return SEG_GAP * (G && G.sets && G.sets.rainbow ? 0.75 : 1); }      // 마디 사이 간격. 무지개 조합을 완성하면 25% 좁아진다 (긴 꼬리의 위험을 덜어 준다)
 const HEAD_GAP = 25;
 const TRAIL_STEP = 3;
 const TRAIL_N = 640;                  // 피버 때 몸집이 커져도 꼬리까지 그릴 수 있게 넉넉히
@@ -181,11 +186,11 @@ for (let i = 0; i < WKEYS.length; i++) {
 /* ---- 패시브 ---- */
 const PKEYS = ['speed', 'magnet', 'maxhp', 'haste', 'scales', 'luck', 'grit', 'fervor'];
 const PASSIVES = {
-  speed:  { name: '이동 속도 증가', short: '속도', color: '#7dffb0', info: (lv) => '이동 속도 +' + (lv * 7) + '%' },
+  speed:  { name: '이동 속도 증가', short: '속도', color: '#7dffb0', info: (lv) => '이동 속도 +' + (lv * 7) + '%, 꼬리 길이에 따른 이동·회전 감소 -' + (lv * 12) + '%' },
   magnet: { name: '자석 범위 증가', short: '자석', color: '#6fb6ff', info: (lv) => '보석을 끌어당기는 범위 +' + (lv * 30) + '%' },
   maxhp:  { name: '최대 HP 증가', short: '체력', color: '#ff7d98', info: (lv) => '최대 HP +' + (lv * 20) + ', 고르는 즉시 20 회복' },
   haste:  { name: '공격 속도 증가', short: '공속', color: '#ffd166', info: (lv) => '모든 무기의 공격 속도 +' + (lv * 10) + '%' },
-  scales: { name: '자기 몸통 충돌 피해 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '머리가 자기 몸통에 부딪힐 때 피해 ' + SELF_DMG[lv - 1] + ' → ' + SELF_DMG[lv] + ' (적·탄환 피해는 그대로)' },
+  scales: { name: '피해 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '받는 모든 피해 -' + (lv * 4) + '%, 자기 몸통 충돌 피해 ' + SELF_DMG[lv - 1] + ' → ' + SELF_DMG[lv] },      // 예전에는 자기 몸통 충돌 피해만 줄였다
   luck:   { name: '행운', short: '행운', color: '#ffe36b', info: (lv) => '상자가 나오는 간격 -' + (lv * 6) + '%, 회복 아이템이 나올 확률 +' + (lv * 20) + '%' },
   grit:   { name: '끈기', short: '끈기', color: '#ffa94d', info: (lv) => '맞은 뒤 무적 시간 ' + (1 + lv * 0.12).toFixed(2) + '초 (기본 1초)' },
   fervor: { name: '열광', short: '열광', color: '#ff6b9a', info: (lv) => '피버 게이지가 차는 속도 +' + (lv * 12) + '%' }
@@ -701,13 +706,13 @@ function placeSegs() {
   const segs = G.segs, bs = bodyScale();          // 피버 중에는 마디 사이도 벌어진다
   let px = G.hx, py = G.hy;
   for (let i = 0; i < segs.length; i++) {
-    const s = segs[i], p = trailAt((HEAD_GAP + i * SEG_GAP) * bs);
+    const s = segs[i], p = trailAt((HEAD_GAP + i * segGap()) * bs);
     s.x = p.x; s.y = p.y;
     const dx = px - s.x, dy = py - s.y;
     if (dx * dx + dy * dy > 0.01) s.ang = Math.atan2(dy, dx);
     px = s.x; py = s.y;
   }
-  const tp = trailAt((HEAD_GAP + (segs.length - 1) * SEG_GAP + 17) * bs);
+  const tp = trailAt((HEAD_GAP + (segs.length - 1) * segGap() + 17) * bs);
   G.tailX = tp.x; G.tailY = tp.y;
 }
 
@@ -790,6 +795,7 @@ function hurtPlayer(dmg, src) {
   if (G.perks.wall) { if (src === 'w') return false; if (src === 's') dmg *= 0.5; }      // 철벽 특성: 벽은 아프지 않고 제 몸통은 덜 아프다
   if (G.perks.pow) dmg *= 1.25;                      // 화력 특성의 대가
   dmg *= wormK('taken');                             // 지렁이 특성
+  if (src !== 's') dmg *= 1 - 0.04 * G.pas.scales;   // 비늘 패시브: 모든 피해 -4%/레벨 (자기 몸통 충돌은 따로 정해진 값을 쓴다)
   dmg = Math.max(1, Math.round(dmg));
   G.hp -= dmg;
   if (G.hitN) { const hk = src || 'c'; G.hitN[hk] = (G.hitN[hk] || 0) + 1; G.lastHit = hk; G.dmgBy[hk] = (G.dmgBy[hk] || 0) + dmg; }   // 지표용: 무엇에 맞았는지 (b 탄환, c 접촉, e 엘리트·보스 접촉, s 자기 몸, w 벽)
@@ -846,7 +852,8 @@ function graze(x, y) {
 }
 
 /* 마디가 늘어날수록 느려지고 회전이 둔해진다 (처음 2마디는 제외) */
-function lenPenalty() { return Math.max(0, G.segs.length - 2) * (G.perks.surv ? 1.5 : 1); }   // 생존 특성의 대가: 길이 패널티 1.5배
+function lenPenalty() { return Math.max(0, G.segs.length - 2) * (G.perks.surv ? 1.5 : 1) * (1 - 0.12 * G.pas.speed); }      // 이동 속도 패시브가 레벨당 12%씩 덜어 준다 (Lv.5면 -60%)
+//   // 생존 특성의 대가: 길이 패널티 1.5배
 function headSpeed() {
   return BASE_SPEED * (1 + 0.07 * G.pas.speed) * (1 - 0.01 * lenPenalty()) * (G.fever > 0 ? FEVER_SPD : 1) * (G.inSnow ? SNOW_SLOW : 1) * wormK('spd') * (G.perks.gale ? 1.15 : 1) * (G.perks.wall ? 0.94 : 1);   // 눈밭 위에서는 느려진다. 지렁이마다 빠르기가 다르다
 }
@@ -1942,6 +1949,7 @@ function updateFx(dt) {
   if (G.wallFlash > 0) G.wallFlash = Math.max(0, G.wallFlash - dt * 3);
   if (G.bannerT > 0) G.bannerT -= dt;
   if (G.candyT > 0) G.candyT -= dt;
+  if (state === 'play' && !G.demo) { const lt = longTail(); if (lt !== !!G.longOn) { G.longOn = lt ? 1 : 0; toast(lt ? '꼬리 ' + LONG_N + '마디! 최종 점수 +10%' : '꼬리가 ' + LONG_N + '마디보다 짧아졌다. 최종 점수 +10% 해제', lt ? '#ffe36b' : '#9fb4d8'); } }      // 긴 꼬리 보너스가 붙거나 떨어질 때 알린다
   if (state === 'play') stepToasts();
 }
 
@@ -2209,7 +2217,7 @@ function pickCard(i) {
     const s = G.segs[c.idx];
     if (s && HIDDEN[s.type] && !s.aw) {              // 무기가 각성한다: 수치와 효과가 히든 것으로 바뀐다
       s.aw = 1; s.glow = 2; s.pop = 0.3; dexAdd('h', s.type);
-      G.hiddenN++; G.bonus += 5000;
+      G.hiddenN++; G.bonus += HIDDEN_PTS;
       G.fuseLog.push('H:' + s.type + '@' + Math.round(G.t));
       tgt = s;
     }
@@ -2231,7 +2239,7 @@ function pickCard(i) {
   if (c.kind === 'hidden' && tgt) {
     ring(fx, fy, 10, 260, 0.7, '#ffffff', 7);
     G.flash = Math.max(G.flash, 0.6); addShake(12);
-    toast('히든 조합 발견! ' + HIDDEN[tgt.type].name + '  +5,000점', '#fff4a8');
+    toast('히든 조합 발견! ' + HIDDEN[tgt.type].name + '  +50,000점', '#fff4a8');
     SFX.fuse();
   }
   if (c.kind === 'fuse' && tgt) {
@@ -2343,9 +2351,12 @@ function stepClearing(rdt) {
   if (stateT > 2.1) finishRun(true);
 }
 
+function tailLen() { return ((state === 'dying' || state === 'over' || state === 'clear' || state === 'clearing') && G.finalBuild) ? G.finalBuild.length : G.segs.length; }      // 꼬리 길이. 판이 끝난 뒤에는 끝나는 순간의 길이 (죽으면 마디가 흩어지므로 그때 적어 둔 것을 본다)
+function longTail() { return G.mode === 'rank' && !G.demo && tailLen() >= LONG_N; }      // 긴 꼬리 보너스가 붙어 있는가
 function calcScore(cleared) {
   const time = G.mode === 'rank' ? G.t : Math.min(G.t, GAME_TIME);
-  return Math.floor(G.killPts + time * 10 + (G.level - 1) * 100 + G.bossKills * 5000 + (cleared ? 3000 : 0) + G.gzScore + G.fusions * 2000 + G.bonus);
+  const sum = G.killPts + time * 10 + (G.level - 1) * 100 + G.bossKills * 5000 + (cleared ? 3000 : 0) + G.gzScore + G.fusions * FUSE_PTS + G.bonus;
+  return Math.floor(sum * (longTail() ? LONG_K : 1));      // 지금 꼬리가 11마디 이상이면 +10% (판이 끝나는 순간의 길이로 정해진다)
 }
 
 function finishRun(cleared) {
@@ -2414,6 +2425,7 @@ function continueRun() {
 }
 
 function startGame(mode) {
+  HEAD_R = 13; SEG_R = 11;                           // 몸집은 판마다 기본 크기에서 시작한다 (점수 특성으로 커졌던 것을 되돌린다)
   if (mode === 'story' || mode === 'rank') gameMode = mode;    // 모드 선택은 없어졌다. 'story'는 내부 검사용으로만 남아 있다
   newGame(false, gameMode);           // 모든 상태·풀·타이머를 새로 만든다
   applyStart();                       // 고른 지렁이와 시작 무기
@@ -2493,7 +2505,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.7.4';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
+const GAME_VERSION = '1.7.6';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2539,7 +2551,7 @@ const HIDDEN = {
 /* 숨겨진 조합은 전부 공개했다 (12/11). 아래 목록 하나에서 일시정지 안내서와 카드 문구를 만든다 */
 const HIDDEN_ORDER = ['gatling', 'inferno', 'prism', 'storm', 'bastion'];
 const HIDDEN_S2 = { gatling: 1, inferno: 1, prism: 1, storm: 1, bastion: 1 };      // 지난 시즌에도 있던 히든: 도감에 베이스 무기가 보인다. 이번 시즌에 새로 생긴 히든은 찾아내기 전까지 베이스 무기(아이콘과 이름)도 가린다
-const HIDDEN_PAS = { haste: '공격 속도', magnet: '자석 범위', scales: '몸통 충돌 피해 감소', speed: '이동 속도', maxhp: '최대 HP', luck: '행운', grit: '끈기', fervor: '열광' };
+const HIDDEN_PAS = { haste: '공격 속도', magnet: '자석 범위', scales: '피해 감소', speed: '이동 속도', maxhp: '최대 HP', luck: '행운', grit: '끈기', fervor: '열광' };
 let HIDDEN_LIST = null;
 function hiddenList() {
   if (HIDDEN_LIST) return HIDDEN_LIST;
@@ -2623,8 +2635,8 @@ defFused('dragon', '점화침', ['sting', 'flame'], '#ff8a3c', '#2a1606', '불�
   { dmg: 34, cd: 0.3, shots: 2, pierce: 1, spd: 640, size: 5.5, range: 440, ign: 120, burnT: 3, boom: 90, boomR: 85 });      // 예전: 피해 28, 화상 80, 폭발 60
 defFused('tneedle', '뇌전침', ['sting', 'bolt'], '#e6ff4a', '#222808', '독침이 맞은 적에서 번개가 번진다.', '독침 2발(피해 48) + 8마리 연쇄(피해 56)',
   { dmg: 48, cd: 0.42, shots: 2, pierce: 0, spd: 640, size: 6, range: 400, zap: 1, zchain: 8, zdmg: 56, zjump: 190 });
-defFused('railgun', '칼날 폭풍', ['sting', 'laser'], '#ff9be8', '#2a0c22', '때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.', '10초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도가 빠르면 더 자주',
-  { dmg: 1800, cd: 10, big: 0.5 });      // 처음 값 30초: 지옥에서 혼자 초당 처치가 융합 가운데 가장 낮았다. 10초면 중간쯤(44)이다      // 이 자리의 내력: 레일건(지속 광선) → 사탕 창 → 분열 지팡이(지금은 십자 지팡이의 히든) → 사탕 폭풍
+defFused('railgun', '칼날 폭풍', ['sting', 'laser'], '#ff9be8', '#2a0c22', '때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.', '30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도와 상관없이 30초',
+  { dmg: 1800, cd: 30, big: 0.5 });      // 10초에 공격 속도까지 받던 것은 화면을 너무 자주 지웠다      // 처음 값 30초: 지옥에서 혼자 초당 처치가 융합 가운데 가장 낮았다. 10초면 중간쯤(44)이다      // 이 자리의 내력: 레일건(지속 광선) → 사탕 창 → 분열 지팡이(지금은 십자 지팡이의 히든) → 사탕 폭풍
 defFused('turret', '수호 포탑', ['sting', 'shield'], '#8dffb0', '#08261a', '머리 주위를 도는 구체가 탄을 막으며 독침을 쏜다.', '구체 5개(피해 40) + 연속 독침(피해 30)',
   { orbs: 5, orbit: 52, orbR: 12, rot: 3.6, dmg: 40, shotDmg: 30, shotCd: 0.1, spd: 620 });
 defFused('swarm', '벌떼 미사일', ['sting', 'bomb'], '#d9ffb0', '#1c2412', '유도 미사일을 한꺼번에 쏘아 올린다.', '유도 미사일 3발, 피해 60 (보스·엘리트 2배)',
@@ -2865,12 +2877,12 @@ function updateFused(s, st, dt, wdt) {
           addShake(9); SFX.bigKill();
         }
       }
-      s.cd -= wdt;
+      s.cd -= dt;                                    // 공격 속도와 상관없이 흐른다
       if (s.cd <= 0) {
         if (anyEnemyNear(G.hx, G.hy, 700)) {
           s.cd = st.cd; s.t2 = 0.3; G.candyT = 0.9; s.glow = 1;
           clearBullets(G.hx, G.hy, 1100);
-          toast(WEAPONS.railgun.name + '!', '#ff9bd0', 1.4); G.flash = Math.max(G.flash, 0.25); SFX.rang();
+          G.flash = Math.max(G.flash, 0.25); SFX.rang();      // 알림 문구는 띄우지 않는다 (30초마다 떠서 번거로웠다)
         } else s.cd = 0.3;
       }
       break;
@@ -4547,11 +4559,13 @@ function guideRows() {                               // 조합표는 무기 정�
   return GUIDE_ROWS;
 }
 function guideLines() {                              // 강화 단계와 그 밖의 규칙
-  const names = ['평소', '1차 강화', '2차 강화', '지옥'], el = [60, 45, 35, 20], out = [];
+  const names = ['평소', '1차 강화', '2차 강화', '지옥'], el = ['60초마다', '45초마다', '45초마다 둘씩', ELITE_HELL_GAP + '초마다 둘씩(동시에 ' + ELITE_HELL_MAX + '까지)'], out = [];      // 실제 등장 규칙과 같은 값 (예전 표에는 35초, 20초로 적혀 있었다)
   for (let i = 0; i < 4; i++) {
     const p = PH[i], t = i === 0 ? '0:00' : fmtTime(PHASE_T[i - 1]);
-    out.push({ h: names[i] + '  ' + t + '부터', t: '적 체력 ' + p.hp + '배 · 피해 ' + p.dmg + '배 · 경험치 ' + p.xp + '배 · 처치 ' + p.pts + '점 · 엘리트 ' + el[i] + '초마다' + (i === 3 ? ' · 1분마다 체력 +20%, 피해 +8%' : '') });
+    out.push({ h: names[i] + '  ' + t + '부터', t: '적 체력 ' + p.hp + '배 · 피해 ' + p.dmg + '배 · 경험치 ' + p.xp + '배 · 처치 ' + p.pts + '점 · 엘리트 ' + el[i] + (i === 3 ? ' · 1분마다 체력 +20%, 피해 +8%' : '') });
   }
+  out.push({ h: '점수', t: '처치 점수는 꼬리 조합 하나마다 +15%(무지개 +25%). 융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 판이 끝날 때 꼬리가 ' + LONG_N + '마디 이상이면 최종 점수 +10%' });
+  out.push({ h: '레벨업', t: '1차 강화(' + fmtTime(PHASE_T[0]) + ')부터는 레벨업마다 카드를 두 장 고른다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다' });
   out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + gateText() + '부터 나온다' });
   out.push({ h: '피버', t: '처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초), 지옥에서는 4,000연속이면 15초. F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다' });
   out.push({ h: '보스', t: '4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다' });
@@ -4677,7 +4691,7 @@ const PERK_KEYS = ['surv', 'pow', 'score', 'util', 'guard', 'zerk', 'sniper', 'r
 const PERKS = {
   surv: { name: '생존', color: '#6dffa8', good: ['10초마다 HP 1 회복', '엘리트가 떨구는 회복 2배'], bad: '마디 길이에 따른 이동·회전 감소 1.5배' },
   pow: { name: '화력', color: '#ff7a3d', good: ['주는 피해 +25%', '피버 시간 1.5배'], bad: '받는 피해 +25%' },
-  score: { name: '점수', color: '#ffe36b', good: ['처치 점수 +20%', '아슬아슬 회피 점수 2배'], bad: '' },
+  score: { name: '점수', color: '#ffe36b', good: ['처치 점수 +20%', '아슬아슬 회피 점수 2배'], bad: '머리 20% · 몸통 50% 커짐' },
   util: { name: '편의', color: '#8fd0ff', good: ['상자가 더 자주 나옴(40~80초)', '레벨업마다 무료 리롤 1회 · 30초마다 경험치 전부 끌어오기'], bad: '경험치 획득 -20%' },
   guard: { name: '수호', color: '#9fe8ff', good: ['20초마다 피해 한 번을 막는 보호막'], bad: '주는 피해 -10%' },
   zerk: { name: '광전사', color: '#ff4d6a', good: ['HP가 절반 이하일 때 주는 피해 +40%'], bad: '회복 아이템 효과 -30%' },
@@ -4706,6 +4720,7 @@ function takePerk(key) {
   if (key === 'guard') { G.guardUp = true; G.guardT = 0; }
   if (key === 'gale') { G.maxHp = Math.max(20, G.maxHp - 20); G.hp = Math.min(G.hp, G.maxHp); }      // 대가: 최대 HP가 줄어든다
   if (key === 'phoenix') { G.maxHp = Math.max(10, Math.round(G.maxHp * 0.5)); G.hp = Math.min(G.hp, G.maxHp); }      // 대가: 최대 HP가 절반이 된다 (되살아난 뒤에도 그대로)
+  bodySize();
   toast('특성 획득: ' + PERKS[key].name, PERKS[key].color);
   ring(G.hx, G.hy, 10, 220, 0.5, PERKS[key].color, 5);
   SFX.fuse();
@@ -4897,6 +4912,7 @@ function loadCode() { return G.load === 1 ? '3:' + SEL.w3.join('+') : (G.load ==
 function applyStart() {                              // 고른 지렁이와 시작 무기를 새 판에 적용한다
   const w = WORMS[SEL.worm] || WORMS[0];
   G.worm = WORMS[SEL.worm] ? SEL.worm : 0; G.load = SEL.load;
+  bodySize();                                        // 새 판은 기본 몸집으로
   G.basic = (G.worm === 0 && SEL.load === 0 && G.mode === 'rank' && !G.demo) ? 1 : 0;      // 기본이에 기본 시작 무기: 처치 점수 +15%
   if (G.basic) toast('기본에 충실하시네요! 처치 점수 +15%', '#5dffc0');
   if (w.hp) { G.maxHp += w.hp; G.hp = G.maxHp; }
@@ -5280,22 +5296,13 @@ let nickShown = false, nickSeq = 0;
    자세한 내용은 패치 노트 페이지에 있다. 내용을 바꾸려면 NEWS_ITEMS만 고치면 된다 (큰 버전이 바뀌면 다시 저절로 뜬다) */
 const NEWS_KEY = 'serpent-arsenal.news';
 const NEWS_ITEMS = [
-  ['보스', '#ff7a8a', [
-    '체력이 세 칸입니다. 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 다른 방법으로 직접 풀어야 합니다.',
-    '보호막을 풀면 보스가 6초 동안 그로기에 빠집니다. 평소에는 보스가 받는 피해가 40% 줄어듭니다.',
-    '가짜 산타는 조여 오는 고리 안에서는 맞지 않고, 눈사람 왕은 눈 감옥을 다 부숴야 맞습니다.']],
-  ['꼬리 조합', '#7dffe0', [
-    '마디를 어떻게 달았는지에 따라 보너스가 붙는 조합 아홉 가지가 생겼습니다. 조건은 직접 찾아야 합니다.']],
-  ['무기와 패시브', '#ffd166', [
-    '레이저가 던지는 지팡이 사탕으로 바뀌었고, 지팡이가 들어가는 초월·융합도 함께 바뀌었습니다.',
-    '사탕 폭풍이 새로 생겼고 궤도 포격, 핵탄두, 네이팜을 다시 만들었습니다.',
-    '히든은 여덟 가지가 됐고 조합식도 바뀌었습니다. 패시브 행운, 끈기, 열광이 새로 생겼습니다.']],
-  ['피버', '#ffe36b', [
-    '연속 처치를 이어 가면 게이지가 차서 스택으로 쌓입니다. F 키나 게이지를 누르면 모은 스택을 한꺼번에 씁니다(스택 하나에 2초).',
-    '피버 중에는 무적입니다. 위급하면 스택이 하나뿐이어도 써서 빠져나오세요.']],
-  ['그 밖에', '#c9a7ff', [
-    '지렁이 다섯 종류와 시작 무기를 고릅니다. 1차 강화부터는 레벨업마다 카드를 두 장 고릅니다.',
-    '보스전 중에는 레벨업이 뜨지 않고 끝난 뒤에 몰아서 고릅니다. 도감(C), English(E), 음량 조절이 생겼습니다.']]
+  ['점수가 바뀌었습니다', '#ffe36b', ['꼬리 조합·히든·융합 점수가 크게 올랐고, 끝날 때 꼬리가 11마디 이상이면 최종 점수 +10%입니다.']],
+  ['지렁이와 시작 무기', '#7dffb0', ['출전 준비 화면에서 지렁이 다섯 종류와 시작 무기를 고릅니다.']],
+  ['보스', '#ff7a8a', ['체력 세 칸마다 보호막을 두릅니다. 보스마다 다른 방법으로 직접 풀어야 그로기에 빠집니다.']],
+  ['히든 무기와 꼬리 조합', '#7dffe0', ['히든 여덟 가지와 꼬리 조합 아홉 가지의 조건은 12월 21일(월)에 공개합니다. 그 전에는 직접 찾아야 합니다.']],
+  ['무기와 패시브', '#ffd166', ['레이저가 지팡이 사탕으로 바뀌었고, 패시브는 셋이 늘었습니다.']],
+  ['피버', '#ff9bd0', ['연속 처치로 스택을 모아 F로 씁니다. 피버 중에는 무적이라 위급할 때 쓰면 됩니다.']],
+  ['그 밖에', '#c9a7ff', ['1차 강화부터 레벨업마다 카드 두 장, 도감(C), English(E).']]
 ];
 const NEWS_R = { panel: null, notes: null, close: null };
 let newsOpen = false, newsChecked = false;
@@ -5330,6 +5337,7 @@ function drawNews() {
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.font = F(11.5, 800); ctx.fillStyle = '#7dffe0'; ctx.fillText('SEASON 3 · v' + SHOW_VERSION, px + padX, py + Math.round(20 * s));
   fitFont('이번 패치에서 달라진 것', iw, 21, 900); ctx.fillStyle = '#ffffff'; ctx.fillText('이번 패치에서 달라진 것', px + padX, py + Math.round(43 * s));
+  ctx.font = F(11, 600); ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(190,205,240,0.85)'; ctx.fillText('자세한 내용은 패치 노트에', px + pw - padX, py + Math.round(20 * s)); ctx.textAlign = 'left';
   const y0 = py + headH;
   for (let i = 0; i < lay.rows.length; i++) {
     const r = lay.rows[i];
@@ -6414,7 +6422,7 @@ function drawHead() {
 function cutAroundBody() {
   if (G.headGone || G.demo || !G.segs.length) return;
   const bs = bodyScale(), n = G.segs.length, r = (SEG_R * 1.3 + 6) * bs, hr = (HEAD_R * 1.35 + 4) * bs;
-  const tailD = (HEAD_GAP + (n - 1) * SEG_GAP + 17) * bs, step = Math.max(4, r * 0.55);
+  const tailD = (HEAD_GAP + (n - 1) * segGap() + 17) * bs, step = Math.max(4, r * 0.55);
   worldT();
   ctx.save();
   ctx.beginPath();                                   // 1) 머리 둘레를 뺀 나머지
@@ -6438,7 +6446,7 @@ function cutAroundBody() {
 function drawSnake() {
   if (G.headGone) return;
   const segs = G.segs, n = segs.length;
-  const bs = bodyScale(), tailD = (n > 0 ? HEAD_GAP + (n - 1) * SEG_GAP + 17 : 16) * bs;   // 피버 중에는 몸집이 커진다
+  const bs = bodyScale(), tailD = (n > 0 ? HEAD_GAP + (n - 1) * segGap() + 17 : 16) * bs;   // 피버 중에는 몸집이 커진다
   worldT();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -6724,6 +6732,7 @@ function drawWorld() {
   drawRangs();
   drawBeamsBolts();
   drawParticles();
+  drawGimTop();                                      // 가짜 산타의 선물은 내 몸통·탄·불꽃 위에 보여야 한다
   drawTexts();
 }
 
@@ -7212,14 +7221,16 @@ function drawCards() {
 /* 타이틀 화면의 이벤트 안내. 시작 전에는 시작까지, 진행 중에는 마감까지 남은 시간을 실시간으로 보여 주고, 집계일이 지나면 저절로 사라진다.
    시각은 기기 시간대와 상관없이 한국 시간 기준으로 계산한다. 내용을 바꾸거나 없애려면 EVENT만 고치면 된다 */
 const EVENT = {
-  title: '시즌 3 랭킹 이벤트! 상품은 12/18(금) 공개',
+  title: '시즌 3 랭킹 대결! 3등까지 선물',
   when: '12/18(금) 10:00 시작 · 12/27(일) 23:59 마감',
   pre: '시작 전까지는 오픈 베타 · 시작할 때 랭킹 초기화',   // 시작 전에만 보이는 줄
   start: RANK_NEXT.start,                           // 시작: 한국 시간 12월 18일 10:00 (이때 랭킹이 새로 시작된다)
   end: RANK_NEXT.end,                               // 마감: 한국 시간 12월 27일 23:59가 지나는 순간 (= 28일 0시)
   endText: '마감됐습니다. 12/28(월)에 집계합니다',
   prizes: [
-    ['상품', '12/18(금)에 공개합니다', '#ffd24a']       // 정해지면 ['1위', '…', 색] 꼴로 줄을 바꿔 적는다
+    ['1위', '원하는 치킨 or 피자', '#ffd24a'],
+    ['2위', '배민/쿠팡/스벅 등 1만원 상품권', '#e9ecff'],
+    ['3위', '커피 1잔', '#ff9a5c']
   ],
   until: Date.UTC(2026, 11, 28, 15, 0, 0)           // 한국 시간 12월 29일 0시부터 숨긴다
 };
@@ -7641,6 +7652,7 @@ function drawPauseBuild(x0, y0, w, h) {
       if (G.setLog.length) ps.push('   ', W2, '꼬리 조합', '#7dffe0', ' +' + Math.round((setScoreK() - 1) * 100) + '%', W1);
       if (G.perks.score) ps.push('   ', W2, '점수 특성', PERKS.score.color, ' +20%', W1);
       line(ps);
+      if (longTail()) line(['긴 꼬리(' + LONG_N + '마디 이상)', '#ffe36b', '  최종 점수 +10%', W1]);
     }
   }
 }
@@ -8227,7 +8239,7 @@ function drawRangs() {
 
 /* ==== 꼬리 세트: 같은 기본 무기 다섯 마디를 한꺼번에 가지면 그 무기의 세트가 완성된다. 여섯 가지를 모두 Lv.3 이상으로 가지면 무지개.
         한 번 완성하면 그 뒤 융합으로 마디가 줄어도 그 판이 끝날 때까지 남는다 ==== */
-const SET_N = 4, SET_PTS = 3000, RAINBOW_LV = 2, RAINBOW_PTS = 10000, SET_GUARD_CD = 25;
+const SET_N = 4, SET_PTS = 30000, RAINBOW_LV = 2, RAINBOW_PTS = 100000, SET_GUARD_CD = 25;
 const SETS = {
   sting: { name: '가시 비', desc: '2.5초마다 머리에서 사방으로 침 열 발' },
   flame: { name: '불길 자국', desc: '지나간 자리에 불길이 남는다' },
@@ -8235,14 +8247,15 @@ const SETS = {
   laser: { name: '회오리', desc: '5초마다 사방으로 여섯 개가 날아갔다 돌아온다' },
   shield: { name: '수호막', desc: '25초마다 피해 한 번을 막는다' },
   bomb: { name: '연쇄 폭발', desc: '적을 잡으면 10% 확률로 터진다' },
-  rainbow: { name: '무지개', desc: '모든 무기 피해 +15%, 몸이 무지갯빛으로 빛난다' },
+  rainbow: { name: '무지개', desc: '모든 무기 피해 +15%, 꼬리가 25% 압축되고 몸집이 15% 작아진다' },
   odd: { name: '홀수 박자', desc: '3초마다 충격파가 주변의 적을 밀쳐 낸다' },      // 타이틀에 늘어선 무기의 첫째·셋째·다섯째(침·번개·방패)를 모두 Lv.3 이상으로
   even: { name: '짝수 박자', desc: '4초마다 폭죽 두 발이 가까운 적에게 터진다' }     // 둘째·넷째·여섯째(화염·지팡이·폭탄)를 모두 Lv.3 이상으로
 };
 const PAR_LV = 3, PAR_PUSH_R = 200, PAR_POP_R = 95, PAR_ODD = ['sting', 'bolt', 'shield'], PAR_EVEN = ['flame', 'laser', 'bomb'];
 const SET_KEYS = ['sting', 'flame', 'bolt', 'laser', 'shield', 'bomb', 'rainbow', 'odd', 'even'];
 const SET_AIM = { x: 0, y: 0, vx: 0, vy: 0 }, SET_OWN = {};
-const BASIC_SCORE = 1.15, SET_SCORE = 0.06, RAINBOW_SCORE = 0.04;         // 보상 2: 조합 하나마다 처치 점수 +6% (무지개는 +10%). 판이 끝날 때까지 이어진다
+const BASIC_SCORE = 1.15, SET_SCORE = 0.15, RAINBOW_SCORE = 0.10;         // 보상 2: 조합 하나마다 처치 점수 +15% (무지개는 +25%). 판이 끝날 때까지 이어진다 (직전 값 +6%, +10%)
+const HIDDEN_PTS = 50000, FUSE_PTS = 20000, LONG_N = 11, LONG_K = 1.1;      // 히든 하나 50,000점(직전 5,000), 융합·초월 하나 20,000점(직전 2,000). 판이 끝날 때 꼬리가 11마디 이상이면 최종 점수 +10%
 function setScoreK() { return 1 + SET_SCORE * G.setLog.length + (G.sets.rainbow ? RAINBOW_SCORE : 0); }
 function setCol(k) { return k === 'rainbow' ? '#ffffff' : (k === 'odd' ? '#8fe9ff' : (k === 'even' ? '#ffb07a' : WEAPONS[k].color)); }
 /* 꼬리 조합은 처음에는 알려 주지 않는다. 이 기기에서 한 번 완성한 조합만 카드와 화면에 진행 상황이 보인다.
@@ -8271,7 +8284,7 @@ const SET_RUMOR = {                                  // 보스의 마지막 말:
   'H:bastion': ['…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…', '…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…'],
   'H:cross': ['…십자 지팡이는 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…', '…십자 지팡이에 이동 속도를 5까지… 그러면 분열 지팡이가 된다던데…'],
   'H:sunring': ['…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…', '…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…'],
-  'H:plasma': ['…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…', '…플라스마 폭풍에 몸통 충돌 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…']
+  'H:plasma': ['…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…', '…플라스마 폭풍에 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…']
 };
 function bossSay(e) {                                // 보스가 쓰러지며 소문을 하나 흘린다: 아직 찾지 못한 꼬리 조합이나 히든 가운데 덜 들은 것부터. 조합·히든마다 말이 따로 있다
   if (G.demo) return;
@@ -8291,6 +8304,7 @@ function setDone(k) {
   if (G.sets[k]) return;
   const q = SETS[k], pts = k === 'rainbow' ? RAINBOW_PTS : SET_PTS, first = !SETS_KNOWN[k];
   G.sets[k] = 1; G.setLog.push(k); G.setAt.push(Math.round(G.t)); G.bonus += pts;
+  if (k === 'rainbow') bodySize();                   // 무지개: 몸집이 작아진다
   if (k === 'shield') G.setGuardUp = true;
   if (first) { SETS_KNOWN[k] = 1; setsSave(); }      // 한 번 찾은 조합은 이 기기에서 계속 보인다
   // 보상 1: 그 조합에 든 무기의 마디가 한 단계 오른다 (같은 무기 넷: 그 무기의 모든 마디 / 홀짝: 무기마다 가장 높은 마디 하나). 무지개는 마디를 올리지 않는다: 올리면 홀짝까지 저절로 완성되어 버린다. 대신 피해 +15%와 점수 +10%를 준다
@@ -8473,7 +8487,7 @@ function dexSetLines() {                             // 꼬리 조합 쪽: 찾�
     const cond = k === 'rainbow' ? '여섯 가지 무기 모두 Lv.' + RAINBOW_LV : (k === 'odd' ? PAR_ODD.map(nm).join(' · ') + ' 모두 Lv.' + PAR_LV : (k === 'even' ? PAR_EVEN.map(nm).join(' · ') + ' 모두 Lv.' + PAR_LV : nm(k) + ' ' + SET_N + '마디'));
     L.push({ h: SETS[k].name, t: cond + '   →   ' + SETS[k].desc, c: setCol(k) });
   }
-  if (Object.keys(SETS_KNOWN).length) L.push({ h: '보상', t: '완성하면 그 무기의 마디가 한 단계 오르고(무지개 제외), 조합 하나마다 처치 점수가 6%씩 늘어난다 (무지개는 10%)', c: '#6dffa8' });
+  if (Object.keys(SETS_KNOWN).length) L.push({ h: '보상', t: '완성하면 그 무기의 마디가 한 단계 오르고(무지개 제외), 조합 하나마다 처치 점수가 15%씩 늘어난다 (무지개는 25%). 완성할 때 30,000점(무지개 100,000점)도 받는다', c: '#6dffa8' });
   L.push({ h: '실마리', t: '쓰러지는 보스의 마지막 말에 귀를 기울여 보세요. 한 번 찾은 조합은 이 기기에 남습니다', c: '#ffe36b' });
   return L;
 }
@@ -8523,7 +8537,7 @@ function ltDo(s) {
 }
 function ltTok(q) { return q.split(/( \+ | = | → |\+|=)/).map(function (x, i) { return i % 2 ? x : ltDo(x); }).join(''); }
 function ltList(q, sep) { return q.split(sep).map(ltDo).join(sep); }
-const EN = {"5레벨 등업권": "Lv.5 Ticket", "★ 5레벨 등업권": "★ Lv.5 Ticket", "5레벨 등업권!": "Lv.5 Ticket!", "올릴 것이 없어 피버 스택 +1": "Nothing to raise, so Fever stack +1", "올릴 것이 없어 점수 +1,000": "Nothing to raise, so +1,000 points", "한 장 더! 두 번째 카드를 고르세요": "One more! Pick your second card", "패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐)": "Passive +1 44.5% · Weapon +1 44.5% · Lv.5 Ticket 10% (raise one thing you own straight to Lv.5) · Score-Keep Coin 1% (revive on the spot and keep your score)", "지렁이 다섯 종류와 시작 무기를 고릅니다. 1차 강화부터는 레벨업마다 카드를 두 장 고릅니다.": "Pick one of five worms and a starting loadout. From Phase 1 on, every level-up lets you pick two cards.", "보스전 중에는 레벨업이 뜨지 않고 끝난 뒤에 몰아서 고릅니다. 도감(C), English(E), 음량 조절이 생겼습니다.": "Level-ups do not appear during a boss fight; you pick them all afterwards. New: Codex (C), English (E) and volume controls.", "이번 패치에서 달라진 것": "What changed in this patch", "무기와 패시브": "Weapons & passives", "그 밖에": "Also", "체력이 세 칸입니다. 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 다른 방법으로 직접 풀어야 합니다.": "Bosses have three health bars. Each time one is depleted the boss raises a shield, and every boss has its own way to break it.", "보호막을 풀면 보스가 6초 동안 그로기에 빠집니다. 평소에는 보스가 받는 피해가 40% 줄어듭니다.": "Break the shield and the boss is groggy for 6 seconds. Otherwise bosses take 40% less damage.", "가짜 산타는 조여 오는 고리 안에서는 맞지 않고, 눈사람 왕은 눈 감옥을 다 부숴야 맞습니다.": "Fake Santa cannot be hit from inside his closing ring, and the Snowman King cannot be hit until the snow prison is destroyed.", "마디를 어떻게 달았는지에 따라 보너스가 붙는 조합 아홉 가지가 생겼습니다. 조건은 직접 찾아야 합니다.": "Nine new combos grant bonuses depending on how your segments are arranged. You have to find the conditions yourself.", "레이저가 던지는 지팡이 사탕으로 바뀌었고, 지팡이가 들어가는 초월·융합도 함께 바뀌었습니다.": "The Laser is now a thrown Candy Cane, and the transcended and fused weapons that use it changed with it.", "사탕 폭풍이 새로 생겼고 궤도 포격, 핵탄두, 네이팜을 다시 만들었습니다.": "Candy Storm is new, and Orbital Strike, Nuke and Napalm were rebuilt.", "히든은 여덟 가지가 됐고 조합식도 바뀌었습니다. 패시브 행운, 끈기, 열광이 새로 생겼습니다.": "There are now eight hidden weapons with new recipes. Three passives are new: Luck, Grit and Fervor.", "연속 처치를 이어 가면 게이지가 차서 스택으로 쌓입니다. F 키나 게이지를 누르면 모은 스택을 한꺼번에 씁니다(스택 하나에 2초).": "Keep a kill streak going to fill the gauge into stacks. Press F or tap the gauge to spend every stack at once (2 seconds per stack).", "피버 중에는 무적입니다. 위급하면 스택이 하나뿐이어도 써서 빠져나오세요.": "You are invincible during Fever. In a pinch, use it even with a single stack to get out.", "지렁이 다섯 종류와 시작 무기를 고릅니다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고릅니다.": "Pick one of five worms and a starting loadout. Level-ups do not appear during a boss fight; you pick them all afterwards.", "도감(C), English(E), 음량 조절이 생겼습니다.": "New: Codex (C), English (E) and volume controls.", "패치 노트 전체 보기": "Full patch notes", "패치 노트 전체 보기 (N)": "Full patch notes (N)", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다.": "Five needles fan out and pierce everything.", "5발 부채꼴, 피해 22, 관통 제한 없음 · 고유: 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce · Unique: fires twice as fast during Fever", "반경 265, 초당 피해 500 · 고유: 적을 끌어당기고 5초마다 붕괴(피해 700)": "Radius 265, 500 dmg/s · Unique: pulls enemies in and collapses every 5s (dmg 700)", "울타리 피해 120, 꺼지는 시간 절반 · 고유: 막은 탄을 가까운 적에게 되쏜다(피해 200)": "Fence dmg 120, half the downtime · Unique: reflects blocked bullets at a nearby enemy (dmg 200)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.": "Lightning spreads without end and bolts strike around your head.", "40마리 연쇄, 피해 90 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 200, 공격 속도가 빠를수록 자주)": "Chains 40, dmg 90 · Unique: three bolts around your head every 0.9s (dmg 200, faster with attack speed)", "세 겹의 구체가 적을 벨 때마다 생명력이 돌아온다.": "Three rings of orbs restore your life as they cut enemies down.", "구체 15개(세 겹), 피해 110 · 고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "15 orbs (three rings), dmg 110 · Unique: heal 1 HP per 12 orb kills (max 10 per minute)", "던진 부메랑을 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the boomerangs you throw more. Miss and you throw fewer.", "던진 지팡이를 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the canes you throw more. Miss and you throw fewer.", "최대 20개, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "최대 20자루, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20 canes, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "여덟 개의 불덩이가 넓게 돌며 고리 안을 불태우고, 피버를 앞당긴다.": "Eight fireballs orbit wide, burn everything inside the ring, and bring Fever sooner.", "불덩이 8개(피해 140), 고리 안 초당 300 · 고유: 피버 게이지가 30% 빨리 찬다": "8 fireballs (dmg 140), 300/s inside the ring · Unique: Fever gauge fills 30% faster", "폭풍이 넓어지고, 그 안으로 들어온 적 탄환이 느려진다.": "The storm widens, and enemy bullets that enter it slow down.", "반경 235, 초당 피해 230, 12마리 연쇄 · 고유: 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 · Unique: enemy bullets inside move 50% slower", "시즌 3이 끝나서 이 기기에만 기록했습니다": "Season 3 is over, so this run was saved on this device only", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/18(금) 10:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Fri 12/18 at 10:00", "시즌 3 랭킹 이벤트! 상품은 12/18(금) 공개": "Season 3 ranking event! Prizes revealed Fri 12/18", "12/18(금) 10:00 시작 · 12/27(일) 23:59 마감": "Starts Fri 12/18 10:00 · ends Sun 12/27 23:59", "시작 전까지는 오픈 베타 · 시작할 때 랭킹 초기화": "Open beta until the start · rankings reset at the start", "마감됐습니다. 12/28(월)에 집계합니다": "Closed. Results are tallied on Mon 12/28", "상품": "Prizes", "12/18(금)에 공개합니다": "Revealed on Fri 12/18", "광역 정리": "Screen clear","때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, blades rain across the screen and sweep every enemy at once. It has no regular attack.", "때가 되면 화면 가득 사탕이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, candy rains across the screen and sweeps every enemy at once. It has no regular attack.", "10초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도가 빠르면 더 자주": "Every 10s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Faster with attack speed", "…십자 지팡이는 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…thrown by a fast snake, the Cross Cane splits and multiplies with every catch, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 분열 지팡이가 된다던데…": "…Cross Cane with Move Speed at 5… and it becomes the Splitting Cane, they say…", "폭풍이 더 넓어지고, 감전이 더 자주 더 멀리 번진다. 폭풍 안으로 들어온 적 탄환은 느려진다.": "The storm grows wider and its shocks spread more often and farther. Enemy bullets entering the storm slow down.", "반경 235, 초당 피해 230, 12마리 연쇄(피해 90). 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 (dmg 90). Enemy bullets inside move 50% slower","보호막! 결계 안에서 눈덩이에 닿지 말고 사이로 지나가라": "Shield! Stay inside the barrier and weave between the snowballs without touching them", "결계 밖으로 나갔다! 보호막만 걷혔다": "You left the barrier! The shield just dropped", "십자 부메랑을 그대로 던지다가, 때가 되면 화면 가득 칼날이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Boomerang, and when the time comes blades rain across the screen and sweep every enemy.", "십자 지팡이를 그대로 던지다가, 때가 되면 화면 가득 사탕이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Cane, and when the time comes candy rains across the screen and sweeps every enemy.", "평소에는 4방향 부메랑(피해 200). 35초마다 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way boomerangs (dmg 200). Every 35s a storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "평소에는 4방향 지팡이(피해 200). 35초마다 사탕 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way canes (dmg 200). Every 35s a Candy Storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "…십자 지팡이는 발 빠른 뱀이 던지면… 하늘에서 사탕이 쏟아진다던데…": "…thrown by a fast snake, the Cross Cane makes candy pour from the sky, they say…", "터지면서 닿은 적 모두에게 불을 붙인다. 타던 적이 죽으면 폭발해 불이 옮겨붙는다.": "Its blast sets every enemy it touches on fire. Burning enemies explode on death and spread the fire.", "폭발 반경 180, 피해 120 (보스·엘리트 2배) + 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "Blast radius 180, dmg 120 (×2 vs bosses & elites) + burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "반경 150, 피해 170(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, dmg 170 (×2 vs bosses & elites), clears bullets, stuns 1.5s", "유도 미사일 3발, 피해 60 (보스·엘리트 2배)": "3 homing missiles, dmg 60 (×2 vs bosses & elites)", "지뢰 3개, 반경 95, 피해 200(보스·엘리트 2배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다": "3 mines, radius 95, dmg 200 (×2 vs bosses & elites), regrow after 1s. Blasts clear nearby bullets","보호막! 눈덩이에 닿지 말고 사이로 지나가라. 남은 눈덩이가 보스의 방어를 깎는다": "Shield! Weave between the snowballs without touching them. The ones left will wear down the boss defense", "눈덩이가 방어를 다 깎았다! 지금 몰아쳐라": "The snowballs stripped all its defense! Attack now","레벨업 대기 (보스전 뒤)": "Level-up waiting (after the boss)", "다음 출구": "NEXT EXIT","아무 방향으로나 부메랑을 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws boomerangs in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.", "아무 방향으로나 지팡이를 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws candy canes in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.","고리 안에서는 산타가 안 맞는다! 초록 틈으로 나가라": "Santa takes no damage while you are inside the ring! Get out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The train is closing in again! Get out through the green gap to hit him", "고리 안에서는 안 맞는다": "No damage from inside the ring", "감옥 안에서는 안 맞는다": "No damage from inside the prison", "고리 밖이다! 지금 산타를 때려라": "You are outside the ring! Hit Santa now", "출구": "EXIT", "보호막! 선이 다 그어지면 병정들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Shield! When all the lines are drawn the soldiers charge at once. Get to an empty spot", "밟혔다! 선이 다시 그어진다": "Trampled! The lines are being drawn again", "받았다!": "Caught!", "받을 때마다 1→2→4→6→8→12→16→20개, 거리 520, 피해 330 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다. 한 박자 1.5~2.5초": "Each catch: 1→2→4→6→8→12→16→20 canes, range 520, dmg 330 (once each way). A miss drops one step. One beat is 1.5–2.5s","분열 부메랑": "Splitting Boomerang", "분열 지팡이": "Splitting Cane", "아무 방향으로나 던진 부메랑이 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Boomerangs thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "아무 방향으로나 던진 지팡이가 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Candy canes thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "받을 때마다 1→2→4→6→8→12→16개, 피해 150 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다": "Each catch: 1→2→4→6→8→12→16 canes, dmg 150 (once each way). A miss drops one step", "눈 감옥! 블록을 모두 부숴야 풀린다": "Snow prison! Break every block to get out", "눈 감옥이 무너졌다": "The snow prison crumbled", "눈 감옥을 부쉈다!": "Snow prison broken!", "막힘": "Blocked", "눈 감옥을 모두 부숴야 맞는다": "Break the whole snow prison to hit the boss", "고리 안에서는 맞지 않는다. 초록 틈으로 나가라": "No damage from inside the ring. Slip out through the green gap", "선물 열차의 고리 안에서는 산타가 맞지 않는다. 초록 틈으로 나가라": "Santa takes no damage while you are inside the gift train ring. Slip out through the green gap", "눈 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the snow prison? Break every block. The boss takes no damage until then", "빙결 파동은 멀리 벗어나 피하라. 닿은 마디는 잠깐 언다": "Run far from the freezing wave. Segments it touches freeze briefly", "마디가 얼어붙었다! 잠시 뒤 녹는다": "Segments frozen! They thaw shortly","이 순서대로": "In this order","보호막! 산타 뒤에 늘어선 순서대로 같은 선물을 먹어라": "Shield! Eat the matching gifts in the order lined up behind Santa", "순서가 틀렸다! 처음부터 다시": "Wrong order! Start over", "눈보라에 따라잡혔다! 더 안쪽으로 돌아라": "The blizzard caught you! Circle closer in", "밟혔다! 병정들이 다시 온다": "Trampled! The soldiers are coming again", "보호막! 지금 보여 주는 눈꽃을 기억해 같은 모양의 자리로 들어가라": "Shield! Remember this snowflake and enter the spot with the same shape", "이 모양을 기억하라": "Remember this shape", "기억한 모양의 자리로": "Go to the shape you saw", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 160": "Every 1.3s, seven blasts: first radius 175, the rest 125, dmg 160","2발씩 초고속 연사, 피해 28, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "2-shot rapid fire, dmg 28, pierces 3. One stream targets bosses & elites first", "22마리 연쇄, 피해 80, 빠른 주기": "Chains 22, dmg 80, fast cycle", "구체 8개(두 겹), 피해 70": "8 orbs (2 rings), dmg 70", "2발 연사, 피해 34, 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "2-shot fire, dmg 34, burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "울타리에 닿는 적 피해 55, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 55 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "거리 760, 피해 380 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 380 (once each way), pierces all", "8방향, 거리 470, 피해 180 (오갈 때 한 번씩)": "8 directions, range 470, dmg 180 (once each way)", "불붙은 부메랑을 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs toward the nearest enemy and the opposite way. Fire stays where they passed.", "불붙은 지팡이를 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes toward the nearest enemy and the opposite way. Fire stays where they passed.","관통 창": "Piercing Lance", "사탕 창": "Candy Lance", "불꽃 부메랑": "Flame Boomerang", "불꽃 지팡이": "Flame Cane", "번개 풍차": "Thunder Windmill", "번개 바람개비": "Thunder Pinwheel", "칼날 결계": "Blade Barrier", "사탕 결계": "Candy Barrier", "멀리 날아가는 커다란 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying lance at big enemies. It pierces everything it touches and cuts again on the way back.", "멀리 날아가는 커다란 지팡이 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying candy lance at big enemies. It pierces everything it touches and cuts again on the way back.", "거리 760, 피해 260 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 260 (once each way), pierces all", "불붙은 부메랑을 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs to both sides. Fire stays where they passed.", "불붙은 지팡이를 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes to both sides. Fire stays where they passed.", "부메랑 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Boomerang dmg 85 (once each way) + fire for 3.2s (130/s)", "지팡이 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Cane dmg 85 (once each way) + fire for 3.2s (130/s)", "긴 날이 마디를 축으로 쉬지 않고 돈다. 닿는 적에게 번개가 튄다.": "A long blade spins around the segment without rest. Lightning jumps to enemies it touches.", "커다란 지팡이가 마디를 축으로 바람개비처럼 돈다. 닿는 적에게 번개가 튄다.": "A giant candy cane spins around the segment like a pinwheel. Lightning jumps to enemies it touches.", "양쪽으로 도는 날, 길이 340, 피해 55 + 번개": "Two-way spinning blade, length 340, dmg 55 + lightning", "양쪽으로 도는 지팡이, 길이 340, 피해 55 + 번개": "Two-way spinning cane, length 340, dmg 55 + lightning", "머리를 둘러싼 세모 울타리가 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A triangular fence spins around the head. It cuts enemies and erases bullets it touches.", "박하사탕 셋을 지팡이로 엮은 울타리가 머리 둘레를 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A fence of three peppermints linked by candy canes spins around the head. It cuts enemies and erases bullets it touches.", "울타리에 닿는 적 피해 40, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 40 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "울타리 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반": "Fence dmg 120, blocked bullets are fired back at a nearby enemy (dmg 200), half the downtime", "…사탕 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Candy Barrier sends bullets back for a snake that will not give up, they say…", "…사탕 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Candy Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다. 피버가 켜지면 폭풍이 된다.": "Five streams of stingers fan out and pierce everything. In Fever it becomes a storm.", "5발 부채꼴 연사, 피해 22, 관통 제한 없음. 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce. Fires twice as fast during Fever", "불의 영역이 적을 끌어당기며 태우고, 주기적으로 붕괴한다.": "The fire field pulls enemies in and burns them, and collapses at intervals.", "반경 265, 초당 피해 500, 주변의 적을 끌어당긴다. 5초마다 붕괴(피해 700, 더 넓게 끌어당김)": "Radius 265, 500 dmg/s, pulls nearby enemies in. Collapses every 5s (dmg 700, wider pull)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 쉬지 않고 떨어진다.": "Lightning spreads without end, and thunderbolts keep falling around the head.", "40마리 연쇄, 피해 90. 0.9초마다 머리 둘레 세 곳에 낙뢰(반경 100, 피해 200). 공격 속도가 빠를수록 자주 떨어진다": "Chains 40, dmg 90. Every 0.9s, thunderbolts strike three spots around the head (radius 100, dmg 200). Faster with attack speed","4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 4:30, then one of four every 2:30. Bosses normally take 40% less damage and have three health bars. When a bar is gone a shield goes up; break it yourself and the boss is groggy for 6s (no damage reduction). Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not killed within the time limit; in Hell it enrages after 90s. Level-ups do not appear during a boss fight; you pick them all afterwards.","탄을 쏘는 적을 먼저 잡거나 방패 구체로 막으세요": "Kill the enemies that shoot first, or block with shield orbs","보스의 선물 폭탄": "Boss gift bomb", "열차가 다 조이면 한가운데에 선물이 떨어집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes, a gift drops in the middle. Move to the edge or slip out through the green gap","합체": "Fuse", "…침을 여럿 달고 다니는 뱀 위로는… 가시가 비처럼 쏟아진다던데…": "…they say thorns rain down on a snake that carries many Stings…", "…침 마디가 넷이면… 가시 비가 내린다던데…": "…four Sting segments… and thorns rain down, they say…", "…불을 여럿 두른 뱀은… 지나간 자리가 탄다던데…": "…a snake wrapped in many flames… the ground burns where it has been, they say…", "…화염 오라 마디가 넷이면… 지나간 자리에 불길이 남는다던데…": "…four Flame Aura segments… and fire stays where you passed, they say…", "…번개를 여럿 품은 뱀 곁에는… 벼락이 떨어진다던데…": "…lightning strikes beside a snake that holds many bolts, they say…", "…번개 마디가 넷이면… 가까운 적에게 벼락이 친다던데…": "…four Lightning segments… and thunder strikes nearby enemies, they say…", "…지팡이를 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…wind circles a snake that carries many canes, they say…", "…지팡이 사탕 마디가 넷이면… 회오리가 적을 밀어낸다던데…": "…four Candy Cane segments… and a whirlwind pushes enemies away, they say…", "…방패를 여럿 두른 뱀은… 한 대쯤은 안 맞는다던데…": "…a snake ringed with many shields… shrugs off a hit now and then, they say…", "…방패 마디가 넷이면… 막이 한 대를 대신 맞아 준다던데…": "…four Shield segments… and a barrier takes one hit for you, they say…", "…폭탄을 여럿 끌고 다니는 뱀에게 죽으면… 같이 터진다던데…": "…die to a snake dragging many bombs… and you blow up with it, they say…", "…폭탄 꼬리 마디가 넷이면… 죽은 적이 잇달아 터진다던데…": "…four Bomb Tail segments… and fallen enemies explode one after another, they say…", "…기관침은 흥이 끝까지 오르면… 멈추지 않는 폭풍이 된다던데…": "…when its frenzy peaks, the Gatling Sting becomes a storm that never stops, they say…", "…기관침에 열광을 5까지… 그러면 폭풍침이 깨어난다던데…": "…Gatling Sting with Frenzy at 5… and Storm Sting awakens, they say…", "…지옥불은 몸집이 끝까지 커지면… 모든 걸 끌어당긴다던데…": "…when its body grows to the limit, Inferno pulls everything in, they say…", "…지옥불에 최대 HP를 5까지… 그러면 블랙홀이 열린다던데…": "…Inferno with Max HP at 5… and a Black Hole opens, they say…", "…광선 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Beam Barrier sends bullets back for a snake that will not give up, they say…", "…광선 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Beam Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "…뇌우는 손이 끝까지 빨라지면… 발밑에서 벼락이 친다던데…": "…when its hands are at their fastest, Thunderstorm strikes from under your feet, they say…", "…뇌우에 공격 속도를 5까지… 그러면 천둥 질주가 시작된다던데…": "…Thunderstorm with Attack Speed at 5… and the Thunder Run begins, they say…", "…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…": "…the Twin Orbit gives a lucky snake its life back, little by little, they say…", "…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…": "…Twin Orbit with Luck at 5… and the Ring of Immortality turns, they say…", "…십자 지팡이는 발 빠른 뱀이 던지면… 여덟 갈래로 퍼진다던데…": "…thrown by a fast snake, the Cross Cane spreads eight ways, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 사탕 폭풍이 분다던데…": "…Cross Cane with Move Speed at 5… and the Candy Storm blows, they say…", "…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…": "…when its pull is at its strongest, the Sun Ring becomes a small sun, they say…", "…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…": "…Sun Ring with Magnet Range at 5… and the Little Sun rises, they say…", "…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…": "…when its scales are at their hardest, the Plasma Storm opens its eye, they say…", "…플라스마 폭풍에 몸통 충돌 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Self-collision Reduction at 5… and the Eye of the Typhoon opens, they say…","보호막! 보스와 같은 모양의 눈꽃 자리로 들어가라": "Shield! Enter the snowflake spot that matches the boss", "모양이 다르다! 마디가 얼어붙었다": "Wrong shape! Segments frozen", "마디가 얼어붙었다! 같은 모양의 자리로 들어가라": "Segments frozen! Get into the matching spot", "이 모양의 자리로": "Go to this shape","선물 열차가 조여 온다! 초록 틈으로 빠져나가라": "The gift train is closing in! Slip out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 빠져나가라": "The train is closing in again! Slip out through the green gap", "선물 열차가 조여 온다. 초록 틈으로 빠져나가라": "The gift train is closing in. Slip out through the green gap", "화차는 부술 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The wagons cannot be destroyed. Slip out through the green gap when it comes around","핵탄두": "Nuke", "화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.": "A screen-clearing giant bomb. It leaves a radiation zone where it lands.", "폭발 반경 350, 피해 660 (보스·엘리트 3배). 방사능 지대 4초(초당 150)": "Blast radius 350, dmg 660 (×3 vs bosses & elites). Radiation zone 4s (150/s)", "하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.": "A shell drops from the sky and bounces between enemies, exploding again and again.", "다섯 번 폭발, 반경 115, 피해 200 (보스·엘리트 2배)": "Five blasts, radius 115, dmg 200 (×2 vs bosses & elites)","기본이": "Basic", "기본 시작 무기와 함께면 처치 점수 +15%": "With the Basic loadout: kill score +15%", "특성 없음 (모든 수치가 기준값)": "No trait (all stats at baseline)", "침 Lv.1 두 마디로 시작 (기본이와 함께면 처치 점수 +15%)": "Start with two Lv.1 Sting segments (with Basic: kill score +15%)", "기본에 충실하시네요! 처치 점수 +15%": "Sticking to the basics! Kill score +15%", "기본에 충실": "Basics", "점수 특성": "Score perk", "처치 점수": "Kill score", "그로기! 피해 감소 없음": "GROGGY! No damage reduction", "보호막": "Shield","지금 합칠 수 있는 것": "Can fuse now", "조금만 더 올리면": "A few more levels", "없음": "None", "히든": "Hidden", "특성": "Perks", "꼬리 조합": "Tail combos","보호막! 선물을 숫자 순서대로 먹어라": "Shield! Eat the gifts in number order", "보호막! 병정 행진을 밟히지 않고 지나가라": "Shield! Get through the march without being trampled", "보호막! 파동이 닿기 전에 빛나는 자리로 들어가라": "Shield! Reach the glowing spot before the wave hits", "순서가 틀렸다! 1번부터 다시": "Wrong order! Start again from 1", "밟혔다! 한 번 더": "Trampled! One more time", "보호막이 깨졌다! 지금 몰아쳐라": "Shield broken! Strike now", "보호막이 걷혔다": "The shield faded", "마디가 얼어붙었다! 보스를 때리면 녹는다": "Segments frozen! Hit the boss to thaw them", "마디가 얼어붙었다! 다음 자리로 들어가라": "Segments frozen! Get into the next spot", "빙결 파동은 멀리 벗어나 피하라. 얼면 보스를 때려 녹여라": "Get clear of the freezing wave. If frozen, hit the boss to thaw","점수 유지 코인!": "Score-Keep Coin!","피버 스택 +1!": "Fever stack +1!","열광": "Fervor", "피버 스택 +1": "Fever stack +1", "피버가 가득 차 있어 점수 +1,000": "Fever is full, so score +1,000", "피버": "Fever", "처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초), 지옥에서는 4,000연속이면 15초. F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다": "The gauge fills while you keep killing. Longer streaks fill it faster: one stack per 28s at a 2,000 streak (45s at first), and in Hell 15s at a 4,000 streak. Press F or tap the gauge to spend all stacks. 2s per stack; three stacks at first, one more per phase","순록 떼가 두 번 온다! 통로를 갈아타라": "Two reindeer herds in a row! Switch lanes", "연속 대돌진! 통로를 갈아타라": "Two stampedes in a row! Switch lanes", "보상": "Reward", "완성하면 그 무기의 마디가 한 단계 오르고(무지개 제외), 조합 하나마다 처치 점수가 6%씩 늘어난다 (무지개는 10%)": "Completing one raises that weapon's segments by a level (except Rainbow), and each combo adds +6% kill score (Rainbow +10%)","선물 열차가 조여 온다. 화차를 부숴 빠져나가라": "The gift train is closing in. Smash a wagon and break out", "눈 블록에 갇히면 부수고 나가라": "If the snow blocks trap you, smash your way out", "수호 구체를 부수고, 병정 행진은 통로로 피하라": "Destroy the guard orbs, and take the lane when soldiers march", "마디가 얼면 진짜를 때려 녹여라": "If segments freeze, hit the real one to thaw them", "열차가 다시 조여 온다!": "The train is closing in again!", "선물 열차": "Gift train", "조여 오기 전에 화차 한 곳을 집중해서 부수고 그 틈으로 빠져나가세요": "Before it closes, focus on one wagon, break it, and slip out through the gap","행진": "Marcher", "북 치는 병정": "Drummer", "4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 90초 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다": "First at 4:30, then one of four every 2:30. Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not beaten in 90s; in Hell it enrages after 90s","마디를 빼앗겼다! 보스를 때려 되찾아라": "A segment was stolen! Hit the boss to get it back", "마디를 되찾았다!": "Segment recovered!", "보스가 달아났다 (보상 없음)": "The boss fled (no reward)", "보스 격노!": "The boss is enraged!",
+const EN = {"레벨업": "Level-up", "지렁이와 시작 무기": "Worms & starting weapons", "출전 준비 화면에서 지렁이 다섯 종류와 시작 무기를 고릅니다.": "On the loadout screen you pick one of five worms and your starting weapons.", "히든 무기와 꼬리 조합": "Hidden weapons & tail combos", "히든 여덟 가지와 꼬리 조합 아홉 가지의 조건은 12월 21일(월)에 공개합니다. 그 전에는 직접 찾아야 합니다.": "The conditions for the eight hidden weapons and nine tail combos will be revealed on Monday, Dec 21. Until then, find them yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane, and there are three new passives.", "1차 강화부터 레벨업마다 카드 두 장, 도감(C), English(E).": "Two cards per level-up from Phase 1, Codex (C), English (E).", "모든 무기 피해 +15%, 꼬리가 25% 압축되고 몸집이 15% 작아진다": "All weapon damage +15%; your tail is compressed 25% and your body is 15% smaller", "피해 감소": "Damage Reduction", "꼬리 11마디! 최종 점수 +10%": "11 segments! Final score +10%", "꼬리가 11마디보다 짧아졌다. 최종 점수 +10% 해제": "Tail is shorter than 11 segments. Final score +10% removed", "긴 꼬리(11마디 이상)": "Long tail (11+ segments)", "  최종 점수 +10%": "  final score +10%", "머리 20% · 몸통 50% 커짐": "Head 20% and body 50% larger", "모든 무기 피해 +15%, 꼬리가 25% 짧게 압축된다": "All weapon damage +15%, and your tail is compressed 25% shorter", "30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도와 상관없이 30초": "Every 30s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Always 30s, regardless of attack speed", "시즌 3 랭킹 대결! 3등까지 선물": "Season 3 ranking battle! Prizes for the top 3", "…플라스마 폭풍에 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Damage Reduction at 5… and the Eye of the Typhoon opens, they say…", "점수가 바뀌었습니다": "Scoring has changed", "꼬리 조합·히든·융합 점수가 크게 올랐고, 끝날 때 꼬리가 11마디 이상이면 최종 점수 +10%입니다.": "Tail combos, hidden weapons and fusions are worth far more, and ending a run with 11+ segments adds 10% to your final score.", "체력 세 칸마다 보호막을 두릅니다. 보스마다 다른 방법으로 직접 풀어야 그로기에 빠집니다.": "A shield goes up at each of three health bars. Break it the way each boss demands to make it groggy.", "마디 구성에 따라 보너스가 붙는 조합 아홉 가지. 조건은 직접 찾아야 합니다.": "Nine combos grant bonuses depending on your segments. Find the conditions yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 히든은 여덟 가지, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane; there are eight hidden weapons and three new passives.", "연속 처치로 스택을 모아 F로 씁니다. 피버 중에는 무적이라 위급할 때 쓰면 됩니다.": "Build stacks with kill streaks and spend them with F. You are invincible during Fever, so use it in a pinch.", "지렁이 다섯 종류, 1차 강화부터 카드 두 장, 도감(C), English(E).": "Five worms, two cards per level-up from Phase 1, Codex (C), English (E).", "자세한 내용은 패치 노트에": "Details are in the patch notes", "5레벨 등업권": "Lv.5 Ticket", "★ 5레벨 등업권": "★ Lv.5 Ticket", "5레벨 등업권!": "Lv.5 Ticket!", "올릴 것이 없어 피버 스택 +1": "Nothing to raise, so Fever stack +1", "올릴 것이 없어 점수 +1,000": "Nothing to raise, so +1,000 points", "한 장 더! 두 번째 카드를 고르세요": "One more! Pick your second card", "패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐)": "Passive +1 44.5% · Weapon +1 44.5% · Lv.5 Ticket 10% (raise one thing you own straight to Lv.5) · Score-Keep Coin 1% (revive on the spot and keep your score)", "지렁이 다섯 종류와 시작 무기를 고릅니다. 1차 강화부터는 레벨업마다 카드를 두 장 고릅니다.": "Pick one of five worms and a starting loadout. From Phase 1 on, every level-up lets you pick two cards.", "보스전 중에는 레벨업이 뜨지 않고 끝난 뒤에 몰아서 고릅니다. 도감(C), English(E), 음량 조절이 생겼습니다.": "Level-ups do not appear during a boss fight; you pick them all afterwards. New: Codex (C), English (E) and volume controls.", "이번 패치에서 달라진 것": "What changed in this patch", "무기와 패시브": "Weapons & passives", "그 밖에": "Also", "체력이 세 칸입니다. 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 다른 방법으로 직접 풀어야 합니다.": "Bosses have three health bars. Each time one is depleted the boss raises a shield, and every boss has its own way to break it.", "보호막을 풀면 보스가 6초 동안 그로기에 빠집니다. 평소에는 보스가 받는 피해가 40% 줄어듭니다.": "Break the shield and the boss is groggy for 6 seconds. Otherwise bosses take 40% less damage.", "가짜 산타는 조여 오는 고리 안에서는 맞지 않고, 눈사람 왕은 눈 감옥을 다 부숴야 맞습니다.": "Fake Santa cannot be hit from inside his closing ring, and the Snowman King cannot be hit until the snow prison is destroyed.", "마디를 어떻게 달았는지에 따라 보너스가 붙는 조합 아홉 가지가 생겼습니다. 조건은 직접 찾아야 합니다.": "Nine new combos grant bonuses depending on how your segments are arranged. You have to find the conditions yourself.", "레이저가 던지는 지팡이 사탕으로 바뀌었고, 지팡이가 들어가는 초월·융합도 함께 바뀌었습니다.": "The Laser is now a thrown Candy Cane, and the transcended and fused weapons that use it changed with it.", "사탕 폭풍이 새로 생겼고 궤도 포격, 핵탄두, 네이팜을 다시 만들었습니다.": "Candy Storm is new, and Orbital Strike, Nuke and Napalm were rebuilt.", "히든은 여덟 가지가 됐고 조합식도 바뀌었습니다. 패시브 행운, 끈기, 열광이 새로 생겼습니다.": "There are now eight hidden weapons with new recipes. Three passives are new: Luck, Grit and Fervor.", "연속 처치를 이어 가면 게이지가 차서 스택으로 쌓입니다. F 키나 게이지를 누르면 모은 스택을 한꺼번에 씁니다(스택 하나에 2초).": "Keep a kill streak going to fill the gauge into stacks. Press F or tap the gauge to spend every stack at once (2 seconds per stack).", "피버 중에는 무적입니다. 위급하면 스택이 하나뿐이어도 써서 빠져나오세요.": "You are invincible during Fever. In a pinch, use it even with a single stack to get out.", "지렁이 다섯 종류와 시작 무기를 고릅니다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고릅니다.": "Pick one of five worms and a starting loadout. Level-ups do not appear during a boss fight; you pick them all afterwards.", "도감(C), English(E), 음량 조절이 생겼습니다.": "New: Codex (C), English (E) and volume controls.", "패치 노트 전체 보기": "Full patch notes", "패치 노트 전체 보기 (N)": "Full patch notes (N)", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다.": "Five needles fan out and pierce everything.", "5발 부채꼴, 피해 22, 관통 제한 없음 · 고유: 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce · Unique: fires twice as fast during Fever", "반경 265, 초당 피해 500 · 고유: 적을 끌어당기고 5초마다 붕괴(피해 700)": "Radius 265, 500 dmg/s · Unique: pulls enemies in and collapses every 5s (dmg 700)", "울타리 피해 120, 꺼지는 시간 절반 · 고유: 막은 탄을 가까운 적에게 되쏜다(피해 200)": "Fence dmg 120, half the downtime · Unique: reflects blocked bullets at a nearby enemy (dmg 200)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.": "Lightning spreads without end and bolts strike around your head.", "40마리 연쇄, 피해 90 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 200, 공격 속도가 빠를수록 자주)": "Chains 40, dmg 90 · Unique: three bolts around your head every 0.9s (dmg 200, faster with attack speed)", "세 겹의 구체가 적을 벨 때마다 생명력이 돌아온다.": "Three rings of orbs restore your life as they cut enemies down.", "구체 15개(세 겹), 피해 110 · 고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "15 orbs (three rings), dmg 110 · Unique: heal 1 HP per 12 orb kills (max 10 per minute)", "던진 부메랑을 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the boomerangs you throw more. Miss and you throw fewer.", "던진 지팡이를 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the canes you throw more. Miss and you throw fewer.", "최대 20개, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "최대 20자루, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20 canes, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "여덟 개의 불덩이가 넓게 돌며 고리 안을 불태우고, 피버를 앞당긴다.": "Eight fireballs orbit wide, burn everything inside the ring, and bring Fever sooner.", "불덩이 8개(피해 140), 고리 안 초당 300 · 고유: 피버 게이지가 30% 빨리 찬다": "8 fireballs (dmg 140), 300/s inside the ring · Unique: Fever gauge fills 30% faster", "폭풍이 넓어지고, 그 안으로 들어온 적 탄환이 느려진다.": "The storm widens, and enemy bullets that enter it slow down.", "반경 235, 초당 피해 230, 12마리 연쇄 · 고유: 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 · Unique: enemy bullets inside move 50% slower", "시즌 3이 끝나서 이 기기에만 기록했습니다": "Season 3 is over, so this run was saved on this device only", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/18(금) 10:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Fri 12/18 at 10:00", "시즌 3 랭킹 이벤트! 상품은 12/18(금) 공개": "Season 3 ranking event! Prizes revealed Fri 12/18", "12/18(금) 10:00 시작 · 12/27(일) 23:59 마감": "Starts Fri 12/18 10:00 · ends Sun 12/27 23:59", "시작 전까지는 오픈 베타 · 시작할 때 랭킹 초기화": "Open beta until the start · rankings reset at the start", "마감됐습니다. 12/28(월)에 집계합니다": "Closed. Results are tallied on Mon 12/28", "상품": "Prizes", "12/18(금)에 공개합니다": "Revealed on Fri 12/18", "광역 정리": "Screen clear","때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, blades rain across the screen and sweep every enemy at once. It has no regular attack.", "때가 되면 화면 가득 사탕이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, candy rains across the screen and sweeps every enemy at once. It has no regular attack.", "10초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도가 빠르면 더 자주": "Every 10s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Faster with attack speed", "…십자 지팡이는 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…thrown by a fast snake, the Cross Cane splits and multiplies with every catch, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 분열 지팡이가 된다던데…": "…Cross Cane with Move Speed at 5… and it becomes the Splitting Cane, they say…", "폭풍이 더 넓어지고, 감전이 더 자주 더 멀리 번진다. 폭풍 안으로 들어온 적 탄환은 느려진다.": "The storm grows wider and its shocks spread more often and farther. Enemy bullets entering the storm slow down.", "반경 235, 초당 피해 230, 12마리 연쇄(피해 90). 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 (dmg 90). Enemy bullets inside move 50% slower","보호막! 결계 안에서 눈덩이에 닿지 말고 사이로 지나가라": "Shield! Stay inside the barrier and weave between the snowballs without touching them", "결계 밖으로 나갔다! 보호막만 걷혔다": "You left the barrier! The shield just dropped", "십자 부메랑을 그대로 던지다가, 때가 되면 화면 가득 칼날이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Boomerang, and when the time comes blades rain across the screen and sweep every enemy.", "십자 지팡이를 그대로 던지다가, 때가 되면 화면 가득 사탕이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Cane, and when the time comes candy rains across the screen and sweeps every enemy.", "평소에는 4방향 부메랑(피해 200). 35초마다 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way boomerangs (dmg 200). Every 35s a storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "평소에는 4방향 지팡이(피해 200). 35초마다 사탕 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way canes (dmg 200). Every 35s a Candy Storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "…십자 지팡이는 발 빠른 뱀이 던지면… 하늘에서 사탕이 쏟아진다던데…": "…thrown by a fast snake, the Cross Cane makes candy pour from the sky, they say…", "터지면서 닿은 적 모두에게 불을 붙인다. 타던 적이 죽으면 폭발해 불이 옮겨붙는다.": "Its blast sets every enemy it touches on fire. Burning enemies explode on death and spread the fire.", "폭발 반경 180, 피해 120 (보스·엘리트 2배) + 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "Blast radius 180, dmg 120 (×2 vs bosses & elites) + burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "반경 150, 피해 170(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, dmg 170 (×2 vs bosses & elites), clears bullets, stuns 1.5s", "유도 미사일 3발, 피해 60 (보스·엘리트 2배)": "3 homing missiles, dmg 60 (×2 vs bosses & elites)", "지뢰 3개, 반경 95, 피해 200(보스·엘리트 2배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다": "3 mines, radius 95, dmg 200 (×2 vs bosses & elites), regrow after 1s. Blasts clear nearby bullets","보호막! 눈덩이에 닿지 말고 사이로 지나가라. 남은 눈덩이가 보스의 방어를 깎는다": "Shield! Weave between the snowballs without touching them. The ones left will wear down the boss defense", "눈덩이가 방어를 다 깎았다! 지금 몰아쳐라": "The snowballs stripped all its defense! Attack now","레벨업 대기 (보스전 뒤)": "Level-up waiting (after the boss)", "다음 출구": "NEXT EXIT","아무 방향으로나 부메랑을 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws boomerangs in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.", "아무 방향으로나 지팡이를 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws candy canes in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.","고리 안에서는 산타가 안 맞는다! 초록 틈으로 나가라": "Santa takes no damage while you are inside the ring! Get out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The train is closing in again! Get out through the green gap to hit him", "고리 안에서는 안 맞는다": "No damage from inside the ring", "감옥 안에서는 안 맞는다": "No damage from inside the prison", "고리 밖이다! 지금 산타를 때려라": "You are outside the ring! Hit Santa now", "출구": "EXIT", "보호막! 선이 다 그어지면 병정들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Shield! When all the lines are drawn the soldiers charge at once. Get to an empty spot", "밟혔다! 선이 다시 그어진다": "Trampled! The lines are being drawn again", "받았다!": "Caught!", "받을 때마다 1→2→4→6→8→12→16→20개, 거리 520, 피해 330 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다. 한 박자 1.5~2.5초": "Each catch: 1→2→4→6→8→12→16→20 canes, range 520, dmg 330 (once each way). A miss drops one step. One beat is 1.5–2.5s","분열 부메랑": "Splitting Boomerang", "분열 지팡이": "Splitting Cane", "아무 방향으로나 던진 부메랑이 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Boomerangs thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "아무 방향으로나 던진 지팡이가 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Candy canes thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "받을 때마다 1→2→4→6→8→12→16개, 피해 150 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다": "Each catch: 1→2→4→6→8→12→16 canes, dmg 150 (once each way). A miss drops one step", "눈 감옥! 블록을 모두 부숴야 풀린다": "Snow prison! Break every block to get out", "눈 감옥이 무너졌다": "The snow prison crumbled", "눈 감옥을 부쉈다!": "Snow prison broken!", "막힘": "Blocked", "눈 감옥을 모두 부숴야 맞는다": "Break the whole snow prison to hit the boss", "고리 안에서는 맞지 않는다. 초록 틈으로 나가라": "No damage from inside the ring. Slip out through the green gap", "선물 열차의 고리 안에서는 산타가 맞지 않는다. 초록 틈으로 나가라": "Santa takes no damage while you are inside the gift train ring. Slip out through the green gap", "눈 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the snow prison? Break every block. The boss takes no damage until then", "빙결 파동은 멀리 벗어나 피하라. 닿은 마디는 잠깐 언다": "Run far from the freezing wave. Segments it touches freeze briefly", "마디가 얼어붙었다! 잠시 뒤 녹는다": "Segments frozen! They thaw shortly","이 순서대로": "In this order","보호막! 산타 뒤에 늘어선 순서대로 같은 선물을 먹어라": "Shield! Eat the matching gifts in the order lined up behind Santa", "순서가 틀렸다! 처음부터 다시": "Wrong order! Start over", "눈보라에 따라잡혔다! 더 안쪽으로 돌아라": "The blizzard caught you! Circle closer in", "밟혔다! 병정들이 다시 온다": "Trampled! The soldiers are coming again", "보호막! 지금 보여 주는 눈꽃을 기억해 같은 모양의 자리로 들어가라": "Shield! Remember this snowflake and enter the spot with the same shape", "이 모양을 기억하라": "Remember this shape", "기억한 모양의 자리로": "Go to the shape you saw", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 160": "Every 1.3s, seven blasts: first radius 175, the rest 125, dmg 160","2발씩 초고속 연사, 피해 28, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "2-shot rapid fire, dmg 28, pierces 3. One stream targets bosses & elites first", "22마리 연쇄, 피해 80, 빠른 주기": "Chains 22, dmg 80, fast cycle", "구체 8개(두 겹), 피해 70": "8 orbs (2 rings), dmg 70", "2발 연사, 피해 34, 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "2-shot fire, dmg 34, burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "울타리에 닿는 적 피해 55, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 55 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "거리 760, 피해 380 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 380 (once each way), pierces all", "8방향, 거리 470, 피해 180 (오갈 때 한 번씩)": "8 directions, range 470, dmg 180 (once each way)", "불붙은 부메랑을 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs toward the nearest enemy and the opposite way. Fire stays where they passed.", "불붙은 지팡이를 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes toward the nearest enemy and the opposite way. Fire stays where they passed.","관통 창": "Piercing Lance", "사탕 창": "Candy Lance", "불꽃 부메랑": "Flame Boomerang", "불꽃 지팡이": "Flame Cane", "번개 풍차": "Thunder Windmill", "번개 바람개비": "Thunder Pinwheel", "칼날 결계": "Blade Barrier", "사탕 결계": "Candy Barrier", "멀리 날아가는 커다란 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying lance at big enemies. It pierces everything it touches and cuts again on the way back.", "멀리 날아가는 커다란 지팡이 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying candy lance at big enemies. It pierces everything it touches and cuts again on the way back.", "거리 760, 피해 260 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 260 (once each way), pierces all", "불붙은 부메랑을 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs to both sides. Fire stays where they passed.", "불붙은 지팡이를 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes to both sides. Fire stays where they passed.", "부메랑 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Boomerang dmg 85 (once each way) + fire for 3.2s (130/s)", "지팡이 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Cane dmg 85 (once each way) + fire for 3.2s (130/s)", "긴 날이 마디를 축으로 쉬지 않고 돈다. 닿는 적에게 번개가 튄다.": "A long blade spins around the segment without rest. Lightning jumps to enemies it touches.", "커다란 지팡이가 마디를 축으로 바람개비처럼 돈다. 닿는 적에게 번개가 튄다.": "A giant candy cane spins around the segment like a pinwheel. Lightning jumps to enemies it touches.", "양쪽으로 도는 날, 길이 340, 피해 55 + 번개": "Two-way spinning blade, length 340, dmg 55 + lightning", "양쪽으로 도는 지팡이, 길이 340, 피해 55 + 번개": "Two-way spinning cane, length 340, dmg 55 + lightning", "머리를 둘러싼 세모 울타리가 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A triangular fence spins around the head. It cuts enemies and erases bullets it touches.", "박하사탕 셋을 지팡이로 엮은 울타리가 머리 둘레를 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A fence of three peppermints linked by candy canes spins around the head. It cuts enemies and erases bullets it touches.", "울타리에 닿는 적 피해 40, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 40 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "울타리 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반": "Fence dmg 120, blocked bullets are fired back at a nearby enemy (dmg 200), half the downtime", "…사탕 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Candy Barrier sends bullets back for a snake that will not give up, they say…", "…사탕 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Candy Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다. 피버가 켜지면 폭풍이 된다.": "Five streams of stingers fan out and pierce everything. In Fever it becomes a storm.", "5발 부채꼴 연사, 피해 22, 관통 제한 없음. 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce. Fires twice as fast during Fever", "불의 영역이 적을 끌어당기며 태우고, 주기적으로 붕괴한다.": "The fire field pulls enemies in and burns them, and collapses at intervals.", "반경 265, 초당 피해 500, 주변의 적을 끌어당긴다. 5초마다 붕괴(피해 700, 더 넓게 끌어당김)": "Radius 265, 500 dmg/s, pulls nearby enemies in. Collapses every 5s (dmg 700, wider pull)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 쉬지 않고 떨어진다.": "Lightning spreads without end, and thunderbolts keep falling around the head.", "40마리 연쇄, 피해 90. 0.9초마다 머리 둘레 세 곳에 낙뢰(반경 100, 피해 200). 공격 속도가 빠를수록 자주 떨어진다": "Chains 40, dmg 90. Every 0.9s, thunderbolts strike three spots around the head (radius 100, dmg 200). Faster with attack speed","4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 4:30, then one of four every 2:30. Bosses normally take 40% less damage and have three health bars. When a bar is gone a shield goes up; break it yourself and the boss is groggy for 6s (no damage reduction). Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not killed within the time limit; in Hell it enrages after 90s. Level-ups do not appear during a boss fight; you pick them all afterwards.","탄을 쏘는 적을 먼저 잡거나 방패 구체로 막으세요": "Kill the enemies that shoot first, or block with shield orbs","보스의 선물 폭탄": "Boss gift bomb", "열차가 다 조이면 한가운데에 선물이 떨어집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes, a gift drops in the middle. Move to the edge or slip out through the green gap","합체": "Fuse", "…침을 여럿 달고 다니는 뱀 위로는… 가시가 비처럼 쏟아진다던데…": "…they say thorns rain down on a snake that carries many Stings…", "…침 마디가 넷이면… 가시 비가 내린다던데…": "…four Sting segments… and thorns rain down, they say…", "…불을 여럿 두른 뱀은… 지나간 자리가 탄다던데…": "…a snake wrapped in many flames… the ground burns where it has been, they say…", "…화염 오라 마디가 넷이면… 지나간 자리에 불길이 남는다던데…": "…four Flame Aura segments… and fire stays where you passed, they say…", "…번개를 여럿 품은 뱀 곁에는… 벼락이 떨어진다던데…": "…lightning strikes beside a snake that holds many bolts, they say…", "…번개 마디가 넷이면… 가까운 적에게 벼락이 친다던데…": "…four Lightning segments… and thunder strikes nearby enemies, they say…", "…지팡이를 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…wind circles a snake that carries many canes, they say…", "…지팡이 사탕 마디가 넷이면… 회오리가 적을 밀어낸다던데…": "…four Candy Cane segments… and a whirlwind pushes enemies away, they say…", "…방패를 여럿 두른 뱀은… 한 대쯤은 안 맞는다던데…": "…a snake ringed with many shields… shrugs off a hit now and then, they say…", "…방패 마디가 넷이면… 막이 한 대를 대신 맞아 준다던데…": "…four Shield segments… and a barrier takes one hit for you, they say…", "…폭탄을 여럿 끌고 다니는 뱀에게 죽으면… 같이 터진다던데…": "…die to a snake dragging many bombs… and you blow up with it, they say…", "…폭탄 꼬리 마디가 넷이면… 죽은 적이 잇달아 터진다던데…": "…four Bomb Tail segments… and fallen enemies explode one after another, they say…", "…기관침은 흥이 끝까지 오르면… 멈추지 않는 폭풍이 된다던데…": "…when its frenzy peaks, the Gatling Sting becomes a storm that never stops, they say…", "…기관침에 열광을 5까지… 그러면 폭풍침이 깨어난다던데…": "…Gatling Sting with Frenzy at 5… and Storm Sting awakens, they say…", "…지옥불은 몸집이 끝까지 커지면… 모든 걸 끌어당긴다던데…": "…when its body grows to the limit, Inferno pulls everything in, they say…", "…지옥불에 최대 HP를 5까지… 그러면 블랙홀이 열린다던데…": "…Inferno with Max HP at 5… and a Black Hole opens, they say…", "…광선 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Beam Barrier sends bullets back for a snake that will not give up, they say…", "…광선 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Beam Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "…뇌우는 손이 끝까지 빨라지면… 발밑에서 벼락이 친다던데…": "…when its hands are at their fastest, Thunderstorm strikes from under your feet, they say…", "…뇌우에 공격 속도를 5까지… 그러면 천둥 질주가 시작된다던데…": "…Thunderstorm with Attack Speed at 5… and the Thunder Run begins, they say…", "…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…": "…the Twin Orbit gives a lucky snake its life back, little by little, they say…", "…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…": "…Twin Orbit with Luck at 5… and the Ring of Immortality turns, they say…", "…십자 지팡이는 발 빠른 뱀이 던지면… 여덟 갈래로 퍼진다던데…": "…thrown by a fast snake, the Cross Cane spreads eight ways, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 사탕 폭풍이 분다던데…": "…Cross Cane with Move Speed at 5… and the Candy Storm blows, they say…", "…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…": "…when its pull is at its strongest, the Sun Ring becomes a small sun, they say…", "…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…": "…Sun Ring with Magnet Range at 5… and the Little Sun rises, they say…", "…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…": "…when its scales are at their hardest, the Plasma Storm opens its eye, they say…", "…플라스마 폭풍에 몸통 충돌 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Self-collision Reduction at 5… and the Eye of the Typhoon opens, they say…","보호막! 보스와 같은 모양의 눈꽃 자리로 들어가라": "Shield! Enter the snowflake spot that matches the boss", "모양이 다르다! 마디가 얼어붙었다": "Wrong shape! Segments frozen", "마디가 얼어붙었다! 같은 모양의 자리로 들어가라": "Segments frozen! Get into the matching spot", "이 모양의 자리로": "Go to this shape","선물 열차가 조여 온다! 초록 틈으로 빠져나가라": "The gift train is closing in! Slip out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 빠져나가라": "The train is closing in again! Slip out through the green gap", "선물 열차가 조여 온다. 초록 틈으로 빠져나가라": "The gift train is closing in. Slip out through the green gap", "화차는 부술 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The wagons cannot be destroyed. Slip out through the green gap when it comes around","핵탄두": "Nuke", "화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.": "A screen-clearing giant bomb. It leaves a radiation zone where it lands.", "폭발 반경 350, 피해 660 (보스·엘리트 3배). 방사능 지대 4초(초당 150)": "Blast radius 350, dmg 660 (×3 vs bosses & elites). Radiation zone 4s (150/s)", "하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.": "A shell drops from the sky and bounces between enemies, exploding again and again.", "다섯 번 폭발, 반경 115, 피해 200 (보스·엘리트 2배)": "Five blasts, radius 115, dmg 200 (×2 vs bosses & elites)","기본이": "Basic", "기본 시작 무기와 함께면 처치 점수 +15%": "With the Basic loadout: kill score +15%", "특성 없음 (모든 수치가 기준값)": "No trait (all stats at baseline)", "침 Lv.1 두 마디로 시작 (기본이와 함께면 처치 점수 +15%)": "Start with two Lv.1 Sting segments (with Basic: kill score +15%)", "기본에 충실하시네요! 처치 점수 +15%": "Sticking to the basics! Kill score +15%", "기본에 충실": "Basics", "점수 특성": "Score perk", "처치 점수": "Kill score", "그로기! 피해 감소 없음": "GROGGY! No damage reduction", "보호막": "Shield","지금 합칠 수 있는 것": "Can fuse now", "조금만 더 올리면": "A few more levels", "없음": "None", "히든": "Hidden", "특성": "Perks", "꼬리 조합": "Tail combos","보호막! 선물을 숫자 순서대로 먹어라": "Shield! Eat the gifts in number order", "보호막! 병정 행진을 밟히지 않고 지나가라": "Shield! Get through the march without being trampled", "보호막! 파동이 닿기 전에 빛나는 자리로 들어가라": "Shield! Reach the glowing spot before the wave hits", "순서가 틀렸다! 1번부터 다시": "Wrong order! Start again from 1", "밟혔다! 한 번 더": "Trampled! One more time", "보호막이 깨졌다! 지금 몰아쳐라": "Shield broken! Strike now", "보호막이 걷혔다": "The shield faded", "마디가 얼어붙었다! 보스를 때리면 녹는다": "Segments frozen! Hit the boss to thaw them", "마디가 얼어붙었다! 다음 자리로 들어가라": "Segments frozen! Get into the next spot", "빙결 파동은 멀리 벗어나 피하라. 얼면 보스를 때려 녹여라": "Get clear of the freezing wave. If frozen, hit the boss to thaw","점수 유지 코인!": "Score-Keep Coin!","피버 스택 +1!": "Fever stack +1!","열광": "Fervor", "피버 스택 +1": "Fever stack +1", "피버가 가득 차 있어 점수 +1,000": "Fever is full, so score +1,000", "피버": "Fever", "처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초), 지옥에서는 4,000연속이면 15초. F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다": "The gauge fills while you keep killing. Longer streaks fill it faster: one stack per 28s at a 2,000 streak (45s at first), and in Hell 15s at a 4,000 streak. Press F or tap the gauge to spend all stacks. 2s per stack; three stacks at first, one more per phase","순록 떼가 두 번 온다! 통로를 갈아타라": "Two reindeer herds in a row! Switch lanes", "연속 대돌진! 통로를 갈아타라": "Two stampedes in a row! Switch lanes", "보상": "Reward", "완성하면 그 무기의 마디가 한 단계 오르고(무지개 제외), 조합 하나마다 처치 점수가 15%씩 늘어난다 (무지개는 25%). 완성할 때 30,000점(무지개 100,000점)도 받는다": "Completing one raises that weapon's segments by a level (except Rainbow), and each combo adds +15% kill score (Rainbow +25%) You also get 30,000 points on completion (100,000 for Rainbow)","선물 열차가 조여 온다. 화차를 부숴 빠져나가라": "The gift train is closing in. Smash a wagon and break out", "눈 블록에 갇히면 부수고 나가라": "If the snow blocks trap you, smash your way out", "수호 구체를 부수고, 병정 행진은 통로로 피하라": "Destroy the guard orbs, and take the lane when soldiers march", "마디가 얼면 진짜를 때려 녹여라": "If segments freeze, hit the real one to thaw them", "열차가 다시 조여 온다!": "The train is closing in again!", "선물 열차": "Gift train", "조여 오기 전에 화차 한 곳을 집중해서 부수고 그 틈으로 빠져나가세요": "Before it closes, focus on one wagon, break it, and slip out through the gap","행진": "Marcher", "북 치는 병정": "Drummer", "4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 90초 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다": "First at 4:30, then one of four every 2:30. Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not beaten in 90s; in Hell it enrages after 90s","마디를 빼앗겼다! 보스를 때려 되찾아라": "A segment was stolen! Hit the boss to get it back", "마디를 되찾았다!": "Segment recovered!", "보스가 달아났다 (보상 없음)": "The boss fled (no reward)", "보스 격노!": "The boss is enraged!",
 "마디가 얼어붙었다! 진짜를 때리면 녹는다": "Segments frozen! Hit the real one to thaw them", "얼음이 녹았다!": "Thawed!", "가짜!": "Fake!", "물렸다!": "Bitten!", "병정 행진! 초록 통로로 피하라": "Soldiers marching! Take the green lane", "눈 감옥! 블록을 부수고 나가라": "Snow prison! Break a block and get out","고르지 않고 넘긴다": "Take nothing and move on", "포기": "Skipped","3초마다 충격파가 주변의 적을 밀쳐 낸다": "Every 3s, a shockwave pushes nearby enemies away", "4초마다 폭죽 두 발이 가까운 적에게 터진다": "Every 4s, two firecrackers burst on nearby enemies",
 "…첫째, 셋째, 다섯째… 홀수끼리 뭉치면 파동이 인다던데…": "…the first, third and fifth… when the odd ones band together, a wave stirs, they say…",
 "…첫째, 셋째, 다섯째 무기를 모두 3까지 키우면… 충격파가 적을 밀쳐 낸다던데…": "…raise the first, third and fifth weapons all to 3… and a shockwave pushes enemies away, they say…",
@@ -8561,7 +8575,7 @@ const EN_RULES = [
   [/^돌진 떼 (\d+)줄 접근!$/, 'Charging pack: $1 rows incoming!'],
   [/^(.+) 처치! 상자 획득$/, function (m) { return ltDo(m[1]) + ' defeated! Box dropped'; }],
   [/^(.+) 출현! 잡으면 상자$/, function (m) { return ltDo(m[1]) + ' appears! Kill it for a box'; }],
-  [/^히든 조합 발견! (.+?)\s+\+5,000점$/, function (m) { return 'Hidden combo found! ' + ltDo(m[1]) + '  +5,000'; }],
+  [/^히든 조합 발견! (.+?)\s+\+50,000점$/, function (m) { return 'Hidden combo found! ' + ltDo(m[1]) + '  +50,000'; }],
   [/^초월: (.+)$/, function (m) { return 'Transcend: ' + ltDo(m[1]); }],
   [/^융합: (.+)$/, function (m) { return 'Fusion: ' + ltDo(m[1]); }],
   [/^특성 획득: (.+)$/, function (m) { return 'Perk gained: ' + ltDo(m[1]); }],
@@ -8634,7 +8648,9 @@ const EN_RULES = [
   [/^발견 (.+)$/, 'Found $1'],
   [/^✔ (\d+)회$/, '✔ ×$1'],
   [/^(평소|1차 강화|2차 강화|지옥)\s+(.+)부터$/, function (m) { return ltDo(m[1]) + '  from ' + m[2]; }],
-  [/^적 체력 ([\d.]+)배 · 피해 ([\d.]+)배 · 경험치 ([\d.]+)배 · 처치 (\d+)점 · 엘리트 (\d+)초마다( · 1분마다 체력 \+20%, 피해 \+8%)?$/, function (m) { return 'Enemy HP ×' + m[1] + ' · dmg ×' + m[2] + ' · XP ×' + m[3] + ' · ' + m[4] + ' pts per kill · elite every ' + m[5] + 's' + (m[6] ? ' · every minute: HP +20%, dmg +8%' : ''); }],
+  [/^적 체력 ([\d.]+)배 · 피해 ([\d.]+)배 · 경험치 ([\d.]+)배 · 처치 (\d+)점 · 엘리트 (\d+)초마다( 둘씩)?(\(동시에 (\d+)까지\))?( · 1분마다 체력 \+20%, 피해 \+8%)?$/, function (m) { return 'Enemy HP ×' + m[1] + ' · dmg ×' + m[2] + ' · XP ×' + m[3] + ' · ' + m[4] + ' pts per kill · ' + (m[6] ? 'two elites' : 'elite') + ' every ' + m[5] + 's' + (m[7] ? ' (max ' + m[8] + ' alive)' : '') + (m[9] ? ' · every minute: HP +20%, dmg +8%' : ''); }],
+  [/^처치 점수는 꼬리 조합 하나마다 \+15%\(무지개 \+25%\)\. 융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점\. 판이 끝날 때 꼬리가 (\d+)마디 이상이면 최종 점수 \+10%$/, 'Kill score +15% per tail combo (+25% for Rainbow). 20,000 per fusion or transcendence, 50,000 per hidden weapon, 5,000 per boss. Ending a run with $1+ segments adds 10% to the final score'],
+  [/^1차 강화\(([\d:]+)\)부터는 레벨업마다 카드를 두 장 고른다\. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다$/, 'From Phase 1 ($1) every level-up lets you pick two cards. Level-ups do not appear during a boss fight; you pick them all afterwards'],
   [/^최대 레벨\(Lv\.(\d+)\) 마디 둘을 합친다\. 첫 융합은 (.+)부터 나온다$/, function (m) { return 'Merge two max-level (Lv.' + m[1] + ') segments. The first fusion appears from ' + ltDo(m[2]); }],
   [/^최대 레벨\(Lv\.(\d+)\) 마디 둘 → 다른 무기는 융합, 같은 무기는 초월 \(레벨업 카드로 등장\)$/, 'Two Lv.$1 segments → Fusion, or Transcend if the same'],
   [/^1차 강화\((.+)\)부터 일반 몬스터는 회복을 떨구지 않는다\. 엘리트, 보스, 폭격 대피, 카드 포기\(HP \+5\)로 회복한다$/, 'From Phase 1 ($1) normal monsters stop dropping heals. Heal via elites, bosses, bombing shelters and skipping a card pick (HP +5)'],
@@ -8654,6 +8670,8 @@ const EN_RULES = [
   [/^빌드 (.+) · 시즌 3 종료$/, 'Build $1 · Season 3 ended'],
   [/^M 키: 소리 (켜기|끄기)\s+T 키: 타이틀로 나가기$/, function (m) { return 'M: sound ' + (m[1] === '켜기' ? 'on' : 'off') + '     T: quit to title'; }],
   [/^▶ (.+)$/, function (m) { return '▶ ' + ltDo(m[1]); }],
+  [/^받는 모든 피해 -(\d+)%, 자기 몸통 충돌 피해 (\d+) → (\d+)$/, 'All damage taken -$1%, self-collision damage $2 → $3'],
+  [/^이동 속도 \+(\d+)%, 꼬리 길이에 따른 이동·회전 감소 -(\d+)%$/, 'Move speed +$1%, tail-length slowdown -$2%'],
   [/^Lv\.(\d+) 달성! 카드를 두 장 고릅니다 · 첫 번째$/, 'Lv.$1! You pick two cards · first one'],
   [/^바로 Lv\.(\d+)로 올릴 것을 하나 고르세요$/, 'Pick one thing to raise straight to Lv.$1'],
   [/^히든 조합: (.+) Lv\.(\d+) → (.+)$/, function (m) { return 'Hidden combo: ' + ltDo(m[1]) + ' Lv.' + m[2] + ' → ' + ltDo(m[3]); }],
@@ -8885,6 +8903,7 @@ function drawFlake(x, y, R, pat) {                   // 눈꽃 무늬 여덟 가
   if (pat === 5) { for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 - Math.PI / 2, c = Math.cos(a), s2 = Math.sin(a), bx = x + c * R * 0.86, by = y + s2 * R * 0.86, d1 = R * 0.24, d2 = R * 0.15; ctx.beginPath(); ctx.moveTo(bx + c * d1, by + s2 * d1); ctx.lineTo(bx - s2 * d2, by + c * d2); ctx.lineTo(bx - c * d1, by - s2 * d1); ctx.lineTo(bx + s2 * d2, by - c * d2); ctx.closePath(); ctx.fill(); } }
   if (pat === 6) { ctx.beginPath(); ctx.arc(x, y, R * 0.5, 0, TAU); ctx.stroke(); }
 }
+const GIFT_SZ = 60, GIFT_PICK = 48;                  // 흩어진 선물의 크기와 먹는 거리 (직전 값 40, 36: 꼬리가 길고 탄이 많으면 보이지 않았다)
 const FLAKE_N = 8, GIFT_COL = ['#ff5d6c', '#4fd08a', '#6fb6ff', '#ffc94a', '#c58bff'];
 function drawGiftBox(x, y, sz, kind, alpha) {        // 선물 상자: 색과 가운데 무늬(별·동그라미·세모·네모·마름모)로 구분한다
   const h = sz / 2, r = sz * 0.2, cy = y + sz * 0.06;
@@ -8912,7 +8931,7 @@ function gimZonePlace(e) {                           // 눈꽃 자리 여럿을 
   const sep = (g.r * 2 + 12) * (g.r * 2 + 12);
   for (let k = 0; k < m; k++) {
     let px = 0, py = 0, good = false;
-    for (let tries = 0; tries < 60 && !good; tries++) {
+    for (let tries = 0; tries < 240 && !good; tries++) {      // 자리가 커서 빈 곳을 찾기 어렵다: 넉넉히 다시 뽑는다
       if (k < 2 && tries < 40) { const a = Math.random() * TAU, r = k === 0 ? rand(150, 330) : rand(240, 460); px = G.hx + Math.cos(a) * r; py = G.hy + Math.sin(a) * r; }      // 맞는 자리 하나는 닿을 만한 거리에 둔다
       else { px = rand(x0, Math.max(x0, x1)); py = rand(y0, Math.max(y0, y1)); }
       if (px < x0 || px > x1 || py < y0 || py > y1) continue;
@@ -8930,15 +8949,15 @@ function gimSeqPlace(e) {                            // 가짜 산타: 다섯 �
   for (let k = 0; k < 5; k++) {
     let px = 0, py = 0, good = false;
     for (let tries = 0; tries < 60 && !good; tries++) {
-      const a = Math.random() * TAU, r = rand(40, g.R - 62);
+      const a = Math.random() * TAU, r = rand(60, g.R - 76);
       px = g.cx + Math.cos(a) * r; py = g.cy + Math.sin(a) * r;
       const hx2 = px - G.hx, hy2 = py - G.hy;
-      good = hx2 * hx2 + hy2 * hy2 > 110 * 110;
-      for (let j = 0; j < g.nodes.length && good; j++) { const dx = px - g.nodes[j].x, dy = py - g.nodes[j].y; if (dx * dx + dy * dy < 74 * 74) good = false; }
+      good = hx2 * hx2 + hy2 * hy2 > 140 * 140;
+      for (let j = 0; j < g.nodes.length && good; j++) { const dx = px - g.nodes[j].x, dy = py - g.nodes[j].y; if (dx * dx + dy * dy < 120 * 120) good = false; }      // 서로 넉넉히 떨어뜨린다 (선물이 커졌다)
     }
     if (!good) {                                     // 자리를 못 찾았으면 머리 반대편 가장자리에 둔다
       const a = Math.atan2(g.cy - G.hy, g.cx - G.hx) + (k - 2) * 0.5;
-      px = g.cx + Math.cos(a) * (g.R - 70); py = g.cy + Math.sin(a) * (g.R - 70);
+      px = g.cx + Math.cos(a) * (g.R - 84); py = g.cy + Math.sin(a) * (g.R - 84);
     }
     g.nodes.push({ x: px, y: py, kind: k, got: 0 });
   }
@@ -8956,7 +8975,8 @@ function gimStart(e) {
     if (!e.wn) trainInit(e);
     const ks = [0, 1, 2, 3, 4];
     for (let k = 4; k > 0; k--) { const j = (Math.random() * (k + 1)) | 0, tmp = ks[k]; ks[k] = ks[j]; ks[j] = tmp; }
-    const g = e.gim = { type: 'seq', n: hell ? 4 : 3, next: 0, nodes: [], order: ks.slice(0, hell ? 4 : 3), cx: clamp(G.hx, 350, W - 350), cy: clamp(G.hy, 350, H - 350), R: clamp(Math.min(VW, VH) / 2 - 110, 190, 300) };      // 고리는 화면에 다 들어오는 크기로
+    const g = e.gim = { type: 'seq', n: hell ? 4 : 3, next: 0, nodes: [], order: ks.slice(0, hell ? 4 : 3), cx: G.hx, cy: G.hy, R: clamp(Math.min(VW, VH) / 2 - 60, 240, 360) };      // 고리는 화면에 다 들어오는 한 크게 (직전 값: 화면 절반 - 110, 190~300)
+    g.cx = clamp(G.hx, g.R + 40, W - g.R - 40); g.cy = clamp(G.hy, g.R + 40, H - g.R - 40);
     e.th = Math.atan2(e.y - g.cy, e.x - g.cx);
     gimSeqPlace(e);
     setBanner('보호막! 산타 뒤에 늘어선 순서대로 같은 선물을 먹어라', e.color);
@@ -9000,9 +9020,9 @@ function gimStep(e, dt, dx, dy, d) {
       const q = g.nodes[k];
       if (q.got) continue;
       const ex = q.x - G.hx, ey = q.y - G.hy;
-      if (ex * ex + ey * ey > 36 * 36) continue;
+      if (ex * ex + ey * ey > GIFT_PICK * GIFT_PICK) continue;
       if (q.kind === g.order[g.next]) {
-        const ba = e.th - e.dir * (0.42 + g.next * 0.36), bx = g.cx + Math.cos(ba) * g.R, by = g.cy + Math.sin(ba) * g.R;      // 고리에서 그 선물이 터져 나간다
+        const ba = e.th - e.dir * (0.42 + g.next * 0.3), bx = g.cx + Math.cos(ba) * g.R, by = g.cy + Math.sin(ba) * g.R;      // 고리에서 그 선물이 터져 나간다
         q.got = 1; g.next++;
         ring(q.x, q.y, 6, 60, 0.3, '#ffe36b', 4); burst(q.x, q.y, GIFT_COL[q.kind], 14, 240, 3, 0.4);
         burst(bx, by, GIFT_COL[q.kind], 20, 300, 3.4, 0.5); ring(bx, by, 8, 80, 0.35, '#ffffff', 4); SFX.select();
@@ -9116,18 +9136,7 @@ function drawGim(e) {                                // 월드 좌표: 풀어야
   if (g.type === 'seq') {
     ctx.setLineDash([6, 10]); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,210,74,0.35)';      // 산타가 도는 고리
     ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
-    for (let j = g.n - 1; j >= 0; j--) {             // 산타 뒤에 늘어선 큰 선물: 이 순서대로 먹는다. 이미 먹은 것은 사라지고, 지금 먹을 것이 빛난다
-      if (j < g.next) continue;
-      const ba = e.th - e.dir * (0.42 + j * 0.36), bx = g.cx + Math.cos(ba) * g.R, by = g.cy + Math.sin(ba) * g.R, nx = j === g.next;
-      if (nx) { drawGlow(bx, by, 60, '#ffe36b', 0.55); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,227,107,' + (0.65 + 0.35 * Math.sin(G.t * 9)) + ')'; ctx.beginPath(); ctx.arc(bx, by, 44 + 4 * Math.sin(G.t * 9), 0, TAU); ctx.stroke(); }
-      drawGiftBox(bx, by + (nx ? Math.sin(G.t * 9) * 4 : 0), nx ? 62 : 52, g.order[j], 1);
-    }
-    for (let k = 0; k < g.nodes.length; k++) {       // 흩어진 선물
-      const q = g.nodes[k];
-      if (q.got) continue;
-      drawGiftBox(q.x, q.y + Math.sin(G.t * 5 + k) * 3, 40, q.kind, 1);
-    }
-    label = g.next + ' / ' + g.n;
+    label = g.next + ' / ' + g.n;                     // 선물들은 drawGimTop에서 내 몸통과 탄 위에 그린다
   } else if (g.type === 'snow') {
     const holding = g.t >= g.fly && g.t < g.fly + g.hold, left = clamp(1 - (g.t - g.fly) / g.hold, 0, 1);
     if (g.t < g.fly + g.hold) {                      // 결계: 이 고리 밖으로 나가면 실패. 가까이 가면 붉어진다
@@ -9208,6 +9217,27 @@ function drawGim(e) {                                // 월드 좌표: 풀어야
   if (label) {
     ctx.font = '900 20px ' + FONT; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(8,10,24,0.9)'; ctx.strokeText(label, e.x, e.y - e.r * 1.55 - 18);
     ctx.fillStyle = '#ffe36b'; ctx.fillText(label, e.x, e.y - e.r * 1.55 - 18);
+  }
+}
+function drawGimTop() {                              // 보호막 장치 가운데 '꼭 보여야 하는 것'을 내 몸통·탄·불꽃 위에 그린다 (지금은 가짜 산타의 선물)
+  const e = G.boss;
+  if (!e || e.dead || !e.gim || e.gim.type !== 'seq') return;
+  const g = e.gim;
+  worldT();
+  for (let j = g.n - 1; j >= 0; j--) {               // 산타 뒤에 늘어선 큰 선물: 이 순서대로 먹는다. 이미 먹은 것은 사라지고, 지금 먹을 것이 빛난다
+    if (j < g.next) continue;
+    const ba = e.th - e.dir * (0.42 + j * 0.3), bx = g.cx + Math.cos(ba) * g.R, by = g.cy + Math.sin(ba) * g.R, nx = j === g.next;
+    ctx.beginPath(); ctx.arc(bx, by, 46, 0, TAU); ctx.fillStyle = 'rgba(8,10,24,0.78)'; ctx.fill();
+    if (nx) { ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,227,107,' + (0.65 + 0.35 * Math.sin(G.t * 9)) + ')'; ctx.beginPath(); ctx.arc(bx, by, 50 + 4 * Math.sin(G.t * 9), 0, TAU); ctx.stroke(); }
+    drawGiftBox(bx, by + (nx ? Math.sin(G.t * 9) * 4 : 0), nx ? 70 : 58, g.order[j], 1);
+  }
+  for (let k = 0; k < g.nodes.length; k++) {         // 흩어진 선물: 어두운 받침과 흰 테를 깔아 탄과 몸통 사이에서도 눈에 띄게 한다
+    const q = g.nodes[k];
+    if (q.got) continue;
+    const by = q.y + Math.sin(G.t * 5 + k) * 3;
+    ctx.beginPath(); ctx.arc(q.x, by, GIFT_SZ * 0.82, 0, TAU); ctx.fillStyle = 'rgba(8,10,24,0.8)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.3 * Math.sin(G.t * 6 + k)) + ')'; ctx.stroke();
+    drawGiftBox(q.x, by, GIFT_SZ, q.kind, 1);
   }
 }
 function gimDone(e, ok, k) {                          // k: 체력을 깎는 양의 배수 (눈사람 왕은 남긴 눈덩이만큼)

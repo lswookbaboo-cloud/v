@@ -2542,7 +2542,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.7.23';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
+const GAME_VERSION = '1.7.24';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2770,7 +2770,11 @@ function nearestBig(x, y, range) {
   return bestE;
 }
 function slowEnemy(e, t) { if (e.kind === 'boss') t *= 0.3; if (t > e.slowT) e.slowT = t; }
-function stunEnemy(e, t) { if (e.kind === 'boss') t *= 0.25; else if (e.kind === 'elite') t *= 0.5; if (t > e.stunT) e.stunT = t; }
+function stunEnemy(e, t) {                           // 기절: 엘리트는 절반 시간. 보스는 기절하지 않는다 (잠깐 느려질 뿐)
+  if (e.kind === 'boss' || e.kind === 'guard' || e.kind === 'block' || e.kind === 'wagon') { if (e.kind === 'boss') slowEnemy(e, t); return; }      // 보스가 기절하면 등장 연출, 보호막 장치, 그로기, 제한 시간, 산타의 고리가 그동안 통째로 멈췄다: EMP 몇 개면 장치가 영영 안 끝나고 그로기도 안 끝났다
+  if (e.kind === 'elite') t *= 0.5;
+  if (t > e.stunT) e.stunT = t;
+}
 function fireShot(x, y, e, spd, dmg, size, pierce, zap) {
   const p = poolGet(shots);
   if (!p) return;

@@ -376,6 +376,62 @@ function foeSprite(kind, fl) {
   }
   return foeCache[key] = c;
 }
+/* 큰 바다 생물: 엘리트, 보스, 거대 몬스터. 반지름을 1로 두고 그린다. 도는 것은 오른쪽을 본다 */
+const BIG_COL = { dark: { shark: '#8fa6b8', hermit: '#cf8d62', angler: '#9a7fb0', lobster: '#c96f5f', whale: '#7396b8', octo: '#a8729a', king: '#cc8058', queen: '#8f88cf', mola: '#8fb5a8', clam: '#cfc3a8' }, light: { shark: '#43525f', hermit: '#74503a', angler: '#544464', lobster: '#733e37', whale: '#38506a', octo: '#643c59', king: '#77452d', queen: '#4b4683', mola: '#46635a', clam: '#77705c' } };
+function bigSprite(kind, fl, rage) {
+  const key = 'B' + kind + (fl ? 1 : 0) + (rage ? 1 : 0); let c = foeCache[key]; if (c) return c;
+  c = document.createElement('canvas'); const N = kind === 'whale' || kind === 'octo' || kind === 'king' || kind === 'queen' || kind === 'mola' ? 420 : 240; c.width = c.height = N;
+  const g = c.getContext('2d'); if (!g) return c;
+  const col = fl ? SK.flash : BIG_COL[skinLight() ? 'light' : 'dark'][kind], D = SK.foeD, E = rage ? SK.shot : SK.eye;
+  g.translate(N / 2, N / 2); g.scale(N / 4.4, N / 4.4); g.lineJoin = g.lineCap = 'round'; g.lineWidth = 0.09; g.strokeStyle = D; g.fillStyle = col;
+  const fs = function () { g.fill(); g.stroke(); }, dot = function (x, y, q, f) { g.fillStyle = f; g.beginPath(); g.arc(x, y, q, 0, TAU); g.fill(); g.fillStyle = col; };
+  const eye = function (x, y, q) { dot(x, y, q, E); dot(x + q * 0.25, y, q * 0.5, D); };
+  const el = function (x, y, a, b, t) { g.beginPath(); g.ellipse(x, y, a, b, t || 0, 0, TAU); };
+  const poly = function (p) { g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); };
+  const legs = function (w) { g.lineWidth = w + 0.13; g.strokeStyle = D; g.stroke(); g.lineWidth = w; g.strokeStyle = col; g.stroke(); g.strokeStyle = D; g.lineWidth = 0.09; };
+  const claw = function (x, y, a, q) { g.save(); g.translate(x, y); g.rotate(a); g.scale(q, q); g.lineWidth = 0.09 / q; g.beginPath(); g.moveTo(-0.45, 0); g.bezierCurveTo(-0.4, -0.55, 0.35, -0.6, 0.75, -0.14); g.lineTo(0.2, -0.04); g.lineTo(0.7, 0.16); g.bezierCurveTo(0.3, 0.5, -0.4, 0.45, -0.45, 0); g.closePath(); fs(); g.restore(); };
+  if (kind === 'shark') {
+    poly([-0.9, 0, -1.65, -0.6, -1.4, 0, -1.65, 0.6]); fs(); poly([0.25, -0.35, -0.35, -1.2, -0.4, -0.35]); fs(); poly([0.25, 0.35, -0.35, 1.2, -0.4, 0.35]); fs();
+    g.beginPath(); g.moveTo(1.6, 0); g.bezierCurveTo(0.9, -0.65, -0.5, -0.6, -1.15, 0); g.bezierCurveTo(-0.5, 0.6, 0.9, 0.65, 1.6, 0); g.closePath(); fs();
+    g.lineWidth = 0.06; g.beginPath(); for (let i = 0; i < 3; i++) { g.moveTo(0.35 - i * 0.16, -0.38); g.lineTo(0.27 - i * 0.16, -0.18); g.moveTo(0.35 - i * 0.16, 0.38); g.lineTo(0.27 - i * 0.16, 0.18); } g.stroke(); poly([0, 0, -0.55, -0.1, -0.7, 0, -0.55, 0.1]); g.fillStyle = D; g.fill(); g.fillStyle = col; eye(0.95, -0.24, 0.12); eye(0.95, 0.24, 0.12);
+  } else if (kind === 'hermit') {
+    g.lineWidth = 0.13; g.beginPath(); for (let i = -1; i <= 1; i += 2) for (let k = 0; k < 3; k++) { g.moveTo(-0.1 + k * 0.3, i * 0.5); g.lineTo(0 + k * 0.42, i * 1.2); } legs(0.1);
+    g.beginPath(); g.rect(0.3, -0.24, 1.1, 0.48); fs(); g.fillStyle = D; el(1.4, 0, 0.12, 0.24); g.fill(); g.fillStyle = col; claw(0.85, -0.72, 0.35, 0.6); claw(0.85, 0.72, -0.35, 0.6);
+    g.beginPath(); g.arc(-0.2, 0, 0.92, 0, TAU); fs(); g.beginPath(); for (let i = 0; i < 40; i++) { const a = i * 0.36, q = 0.78 - i * 0.018; g.lineTo(-0.2 + Math.cos(a) * q, Math.sin(a) * q); } g.stroke(); eye(0.5, -0.3, 0.12); eye(0.5, 0.3, 0.12);
+  } else if (kind === 'angler') {
+    poly([-0.8, 0, -1.5, -0.55, -1.3, 0, -1.5, 0.55]); fs(); poly([-0.3, -0.7, -0.5, -1.25, 0.2, -0.8]); fs(); poly([-0.3, 0.7, -0.5, 1.25, 0.2, 0.8]); fs(); g.beginPath(); g.moveTo(1.15, -0.55); g.bezierCurveTo(0.5, -1.15, -0.75, -0.95, -0.95, 0); g.bezierCurveTo(-0.75, 0.95, 0.5, 1.15, 1.15, 0.55); g.lineTo(0.55, 0); g.closePath(); fs();
+    g.fillStyle = SK.eye; for (let i = 0; i < 3; i++) for (let q = -1; q <= 1; q += 2) { const x = 1.02 - i * 0.18, y = q * (0.44 - i * 0.15); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 0.1, y - q * 0.2); g.lineTo(x - 0.1, y - q * 0.04); g.closePath(); g.fill(); } g.fillStyle = col;
+    g.beginPath(); g.moveTo(0.1, 0); g.quadraticCurveTo(0.8, -0.35, 1.5, 0); g.stroke(); dot(1.55, 0, 0.2, SK.core); g.beginPath(); g.arc(1.55, 0, 0.2, 0, TAU); g.stroke(); eye(0.35, -0.5, 0.15); eye(0.35, 0.5, 0.15);
+  } else if (kind === 'lobster') {
+    g.lineWidth = 0.1; g.beginPath(); for (let i = -1; i <= 1; i += 2) { for (let k = 0; k < 3; k++) { g.moveTo(0.1 - k * 0.28, i * 0.3); g.lineTo(-0.05 - k * 0.36, i * 0.95); } g.moveTo(0.6, i * 0.15); g.quadraticCurveTo(1.2, i * 0.2, 1.75, i * 0.5); g.moveTo(0.35, i * 0.3); g.lineTo(0.75, i * 0.72); } legs(0.06);
+    claw(1.0, -0.8, 0.12, 0.72); claw(1.0, 0.8, -0.12, 0.72); poly([-1.1, 0, -1.75, -0.5, -1.6, 0, -1.75, 0.5]); fs(); for (let i = 3; i >= 0; i--) { el(-0.45 - i * 0.24, 0, 0.24, 0.4 - i * 0.045); fs(); } el(0.2, 0, 0.62, 0.45); fs(); eye(0.6, -0.2, 0.11); eye(0.6, 0.2, 0.11);
+  } else if (kind === 'whale') {
+    g.beginPath(); g.moveTo(-1.15, 0); g.bezierCurveTo(-1.5, -0.2, -1.6, -0.75, -2, -0.8); g.quadraticCurveTo(-1.75, -0.2, -1.8, 0); g.quadraticCurveTo(-1.75, 0.2, -2, 0.8); g.bezierCurveTo(-1.6, 0.75, -1.5, 0.2, -1.15, 0); g.closePath(); fs(); el(-0.1, -1.0, 0.55, 0.2, 0.7); fs(); el(-0.1, 1.0, 0.55, 0.2, -0.7); fs();
+    g.beginPath(); g.moveTo(1.45, 0); g.bezierCurveTo(1.4, -1.05, 0, -1.1, -1.3, -0.12); g.lineTo(-1.3, 0.12); g.bezierCurveTo(0, 1.1, 1.4, 1.05, 1.45, 0); g.closePath(); fs();
+    g.lineWidth = 0.05; g.beginPath(); for (let i = -3; i <= 3; i++) { g.moveTo(1.3 - Math.abs(i) * 0.05, i * 0.17); g.quadraticCurveTo(0.9, i * 0.19, 0.55, i * 0.16); } g.stroke(); g.fillStyle = D; el(0.15, 0, 0.13, 0.05); g.fill(); g.fillStyle = col; eye(0.75, -0.66, 0.13); eye(0.75, 0.66, 0.13); poly([-0.25, -0.18, -0.05, 0, -0.25, 0.18, -0.6, 0]); g.stroke();
+  } else if (kind === 'octo') {
+    for (let i = 0; i < 8; i++) { const a = Math.PI * (0.02 + i * 0.137), x = Math.cos(a), y = Math.sin(a), s = i % 2 ? 1 : -1; for (let p = 0; p < 2; p++) { g.strokeStyle = p ? col : D; g.lineWidth = p ? 0.24 : 0.38; g.beginPath(); g.moveTo(x * 0.5, 0.2 + y * 0.4); g.bezierCurveTo(x * 1.1 + s * 0.25, 0.3 + y * 0.8, x * 1.3 - s * 0.3, 0.4 + y * 1.0, x * 1.65, 0.35 + y * 1.35); g.stroke(); } } g.strokeStyle = D; g.lineWidth = 0.09;
+    g.beginPath(); g.moveTo(-0.72, 0.45); g.bezierCurveTo(-1.35, -0.7, -0.75, -1.5, 0, -1.5); g.bezierCurveTo(0.75, -1.5, 1.35, -0.7, 0.72, 0.45); g.quadraticCurveTo(0, 0.85, -0.72, 0.45); g.closePath(); fs(); poly([-0.5, -1.4, -0.62, -1.95, -0.25, -1.65, 0, -2.05, 0.25, -1.65, 0.62, -1.95, 0.5, -1.4]); g.fillStyle = fl ? col : '#d9b45a'; fs(); g.fillStyle = col; eye(-0.36, -0.05, 0.2); eye(0.36, -0.05, 0.2); g.beginPath(); g.moveTo(-0.62, -0.38); g.lineTo(-0.2, -0.24); g.moveTo(0.62, -0.38); g.lineTo(0.2, -0.24); g.stroke();
+  } else if (kind === 'king') {
+    g.lineWidth = 0.15; g.beginPath(); for (let i = -1; i <= 1; i += 2) for (let k = 0; k < 3; k++) { g.moveTo(i * 0.8, 0.1 + k * 0.22); g.lineTo(i * (1.45 - k * 0.08), -0.02 + k * 0.42); g.lineTo(i * (1.75 - k * 0.18), 0.5 + k * 0.42); } legs(0.13); g.beginPath(); g.moveTo(-0.75, -0.3); g.lineTo(-1.2, -0.8); g.moveTo(0.75, -0.3); g.lineTo(1.2, -0.8); legs(0.16); claw(-1.25, -1.15, -1.9, 0.95); claw(1.25, -1.15, -1.25, 0.95);
+    g.beginPath(); g.moveTo(-1.15, -0.05); g.bezierCurveTo(-1.0, -0.85, 1.0, -0.85, 1.15, -0.05); g.bezierCurveTo(1.0, 0.95, -1.0, 0.95, -1.15, -0.05); g.closePath(); fs(); poly([-0.55, -0.6, -0.65, -1.2, -0.28, -0.88, 0, -1.3, 0.28, -0.88, 0.65, -1.2, 0.55, -0.6]); g.fillStyle = fl ? col : '#d9b45a'; fs(); g.fillStyle = col; eye(-0.35, -0.2, 0.17); eye(0.35, -0.2, 0.17); g.beginPath(); g.arc(0, 0.2, 0.3, 0.3, Math.PI - 0.3); g.stroke();
+  } else if (kind === 'queen') {
+    for (let i = -3; i <= 3; i++) for (let p = 0; p < 2; p++) { g.strokeStyle = p ? col : D; g.lineWidth = p ? 0.11 : 0.22; g.beginPath(); g.moveTo(i * 0.32, 0.25); g.bezierCurveTo(i * 0.42 - 0.3, 0.8, i * 0.42 + 0.3, 1.25, i * 0.45, 1.95 - Math.abs(i) * 0.12); g.stroke(); } g.strokeStyle = D; g.lineWidth = 0.09;
+    g.beginPath(); g.moveTo(-1.3, 0.25); g.bezierCurveTo(-1.35, -1.55, 1.35, -1.55, 1.3, 0.25); for (let i = 0; i < 5; i++) g.quadraticCurveTo(1.04 - i * 0.52, 0.62, 0.78 - i * 0.52, 0.25); g.closePath(); fs(); g.lineWidth = 0.05; g.beginPath(); g.moveTo(-0.7, 0.1); g.quadraticCurveTo(-0.75, -0.65, -0.25, -0.95); g.moveTo(0.7, 0.1); g.quadraticCurveTo(0.75, -0.65, 0.25, -0.95); g.stroke(); g.lineWidth = 0.09;
+    poly([-0.45, -1.0, -0.55, -1.6, -0.22, -1.3, 0, -1.75, 0.22, -1.3, 0.55, -1.6, 0.45, -1.0]); g.fillStyle = fl ? col : '#d9b45a'; fs(); g.fillStyle = col; eye(-0.4, -0.3, 0.17); eye(0.4, -0.3, 0.17);
+  } else if (kind === 'mola') {
+    poly([-0.5, -0.8, -0.35, -1.95, 0.15, -0.85]); fs(); poly([-0.5, 0.8, -0.35, 1.95, 0.15, 0.85]); fs(); g.beginPath(); g.moveTo(1.15, -0.05); g.bezierCurveTo(1.0, -1.25, -0.9, -1.2, -1.0, -0.6); for (let i = 0; i < 4; i++) g.quadraticCurveTo(-1.35, -0.45 + i * 0.3, -1.0, -0.3 + i * 0.3); g.bezierCurveTo(-0.9, 1.2, 1.0, 1.25, 1.15, 0.05); g.closePath(); fs(); el(-0.05, 0.1, 0.25, 0.14, 0.3); g.stroke(); eye(0.6, -0.28, 0.17); el(1.12, 0, 0.08, 0.13); g.stroke(); dot(0.05, 0.6, 0.09, D); dot(-0.4, 0.45, 0.07, D); dot(-0.35, -0.55, 0.08, D);
+  } else {                                           // 조개: 진주를 문 수호 구체
+    g.beginPath(); g.moveTo(-0.3, 0.95); g.lineTo(-1.15, 0.05); for (let i = 0; i < 5; i++) { const a0 = Math.PI * (1 + i * 0.2), a1 = a0 + Math.PI * 0.2, am = (a0 + a1) / 2; g.quadraticCurveTo(Math.cos(am) * 1.4, Math.sin(am) * 1.35, Math.cos(a1) * 1.15, Math.sin(a1) * 1.1 + 0.05); } g.lineTo(0.3, 0.95); g.closePath(); fs();
+    g.lineWidth = 0.06; g.beginPath(); for (let i = 1; i < 5; i++) { const a = Math.PI * (1 + i * 0.2); g.moveTo(0, 0.85); g.lineTo(Math.cos(a) * 1.0, Math.sin(a) * 0.95); } g.stroke(); dot(0, 0.2, 0.32, SK.core); g.beginPath(); g.arc(0, 0.2, 0.32, 0, TAU); g.stroke();
+  }
+  return foeCache[key] = c;
+}
+function drawBig(kind, x, y, r, ang, fl, rage, t) {
+  const q = Math.sin((t || 0) * 3) * 0.03, w = r * 4.4; at(x, y); if (ang) { ctx.rotate(ang); if (kind !== 'mola' && kind !== 'king' && Math.cos(ang) < 0) ctx.scale(1, -1); }
+  ctx.drawImage(bigSprite(kind, false, rage), -w * (1 + q) / 2, -w * (1 - q) / 2, w * (1 + q), w * (1 - q));
+  if (fl) { ctx.globalAlpha = 0.3; ctx.drawImage(bigSprite(kind, true, rage), -w * (1 + q) / 2, -w * (1 - q) / 2, w * (1 + q), w * (1 - q)); ctx.globalAlpha = 1; }      // 계속 맞아도 제 색이 보이게 옅게 번쩍인다
+}
 function drawFoe(e, ang, k) {
   const q = Math.sin(e.t * 5 + e.r) * 0.05; at(e.x, e.y); if (ang) ctx.rotate(ang);
   const w = e.r * 4.4 * (k || 1); ctx.drawImage(foeSprite(e.kind, e.flash > 0), -w * (1 + q) / 2, -w * (1 - q) / 2, w * (1 + q), w * (1 - q));
@@ -710,7 +766,7 @@ function newGame(demo, mode) {
     basic: 0, phxAt: 0, phxBy: '', lastHp: 0, fvInv: 0, hellIntro: 0, longB: 0, longOn: 0, picks: 1, pickTotal: 1, toasts: [], bannerToast: 0, bannerDur: 2.6, setProg: {}, bigDps: 0, fuseChips: [], devGod: false, devBoss: -1, candyT: 0, eyeR: 0, eyeK: 1, sunFv: 0,
     // 아랫줄의 bossLog ~ comboMax는 지표용이다 (시즌 3에서 새로 생긴 시스템들)
     fever: 0, feverN: 0, fvG: 0, fvS: 0, fvPop: 0,
-    wDmg: {}, runT: 0, catN: 0, catT: 0, catAll: 0, blkN: 0, blkH: 0, blkT: 0, bossLog: [], bossCur: null, setAt: [], phLv: [], fvSec: 0, fvBox: 0, fvBoss: 0, fvFull: 0, elK: 0, boxPick: [0, 0, 0, 0], comboMax: 0,
+    wDmg: {}, runT: 0, catN: 0, catT: 0, catAll: 0, catMiss: 0, ctc: null, blkN: 0, blkH: 0, blkT: 0, prac: 0, brk: 0, inkT: 0, bossLog: [], bossCur: null, setAt: [], phLv: [], fvSec: 0, fvBox: 0, fvBoss: 0, fvFull: 0, elK: 0, boxPick: [0, 0, 0, 0], comboMax: 0,
     reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
     giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, perks: {}, perkLog: [], dmgBy: {}, phFx: null, phTitle: 0, slowmo: 0, guardUp: false, guardT: 0, guardN: 0, inSnow: false, snowMsg: 0, worm: 0, load: 0, healAcc: 0, wregT: 0, sets: {}, setLog: [], setHint: '', rbTold: false, say: null, setT: { sting: 1, flame: 0, bolt: 1, laser: 1.5, shield: 0, odd: 1.5, even: 2 }, setChk: 0, setBoom: [], setGuardUp: false, fuseShown: {}, fuseLast: {}, fuseSeq: 0, keepGot: 0, perkDue: 0, perkT: 0, regenT: 0, vacT: 30, freeRe: 0, fvMax: 12, boxTitle: '', keepCoins: 0, keepUsed: 0, boxHint: ''
   };
@@ -1006,17 +1062,22 @@ function spawnEnemy(kind, x, y) {
   resetEnemy(e, kind, x, y);
   return e;
 }
+function preK() {                                    // 1.8.2: 지옥 전이 너무 안전했다(5분을 넘긴 13판이 모두 지옥 도착). 2분부터 조금, 1차 강화부터 더 세진다
+  if (G.demo || G.mode !== 'rank' || G.phase >= 3) return 0;
+  return G.t < PHASE_T[0] ? 0.4 * clamp((G.t - 120) / 120, 0, 1) : 1;
+}
+function hellSoft() { return !G.demo && G.mode === 'rank' && G.phase >= 3 ? clamp(1 - (G.t - PHASE_T[2]) / 180, 0, 1) : 0; }      // 지옥에 들어선 뒤 3분에 걸쳐 제 세기가 된다
 function resetEnemy(e, kind, x, y) {
   const d = ENEMY[kind], t = gt(G.t), m = t / 60;
   // 랭크 모드: 5분 뒤로 서서히, 강화 단계(8분 30초·11분 30초·15분 30초)마다 크게 강해진다
   const rank = !G.demo && G.mode === 'rank', ph = rank ? PH[G.phase] : PH[0];
   const over = rank && m > 5 ? m - 5 : 0, hell = rank && G.phase >= 3 ? Math.max(0, m - OLD_PHASE_T[2] / 60) : 0;
-  const hm = G.demo ? 1 : (1 + 0.14 * m + 0.1 * Math.pow(over, 1.2)) * ph.hp * (1 + 0.2 * hell);   // 체력은 완만하게 (대신 물량이 늘어난다)
+  const hm = G.demo ? 1 : (1 + 0.14 * m + 0.1 * Math.pow(over, 1.2)) * ph.hp * (1 + 0.2 * hell) * (1 + 0.3 * preK()) * (1 - 0.15 * hellSoft());   // 체력은 완만하게 (대신 물량이 늘어난다)
   e.kind = kind; e.x = x; e.y = y; e.vx = 0; e.vy = 0; e.kx = 0; e.ky = 0;
   e.r = d.r;
   e.maxHp = e.hp = Math.round(d.hp * (d.cap ? Math.min(hm, d.cap) : hm));
   e.spd = d.spd * rand(0.92, 1.08);
-  e.dmg = d.dmg * (G.demo ? 1 : (1 + (t / GAME_TIME) * 0.3 + over * 0.05) * ph.dmg * (1 + 0.08 * hell));
+  e.dmg = d.dmg * (G.demo ? 1 : (1 + (t / GAME_TIME) * 0.3 + over * 0.05) * ph.dmg * (1 + 0.08 * hell) * (1 + 0.3 * preK()) * (1 - 0.25 * hellSoft()));
   e.xp = d.xp; e.color = d.color; e.flash = 0; e.t = rand(0, 10);
   e.ang = Math.atan2(G.hy - y, G.hx - x);
   e.st = 0; e.timer = 0; e.timer2 = 0; e.cnt = 0; e.pat = -1; e.sCd = 0; e.gz = 0; e.vis = true;
@@ -1187,8 +1248,9 @@ function updateSpawner(dt) {
   if (!G.boss && t >= G.nextBoss && (rank || !G.bossSpawned)) spawnBoss();       // 4분 30초 보스 (랭크: 이후 주기적으로)
   let rate = 1.6 + 0.052 * tw;                                    // 체력 대신 물량이 늘어난다
   if (rank) rate += EARLY_RUSH * clamp(1 - t / 160, 0, 1);       // 초반이 비어 보이지 않게: 처음에 가장 많이 얹고 4분에 걸쳐 줄인다
-  if (ph >= 3) rate *= 2;                                        // 지옥: 쏟아진다
-  if (bossHold() && !(G.fever > 0)) rate = 0;                    // 지옥 전 보스전: 일반 몬스터가 나오지 않는다 (보스가 직접 부른다). 피버의 황금 몬스터는 나온다
+  rate *= 1 + 0.25 * preK();
+  if (ph >= 3) rate *= 2 - 0.6 * hellSoft();                                        // 지옥: 쏟아진다
+  if (bossHold() && !(G.fever > 0)) rate *= 0.55;                    // 지옥 전 보스전: 일반 몬스터가 나오지 않는다 (보스가 직접 부른다). 피버의 황금 몬스터는 나온다
   if (G.hellIntro > 0) rate = 0;                                 // 지옥 안내가 떠 있는 동안에는 몬스터가 나오지 않는다
   else if (G.boss) rate *= 0.75;
   G.spawnAcc += rate * dt;
@@ -1373,6 +1435,7 @@ function updateEnemies(dt) {
       case 'boss': updateBossAny(e, dt, dx, dy, d); break;
       case 'guard': updateGuard(e, dt); break;
       case 'fmob': updateFmob(e, dt); break;
+      case 'node': updateNode(e); break;
       case 'block': updateBlock(e, dt); break;
       case 'wagon': updateWagon(e, dt); break;
       case 'clone': updateClone(e, dt, dx, dy, d); break;
@@ -1403,10 +1466,10 @@ function separateEnemies() {
   const a = enemies.a, n = enemies.n;
   for (let i = 0; i < n; i++) {
     const e = a[i];
-    if (e.dead || e.kind === 'boss' || e.kind === 'block' || e.kind === 'wagon') continue;
+    if (e.dead || e.kind === 'boss' || e.kind === 'node' || e.kind === 'block' || e.kind === 'wagon') continue;
     for (let j = i + 1; j < n; j++) {
       const f = a[j];
-      if (f.dead || f.kind === 'boss' || f.kind === 'block' || f.kind === 'wagon') continue;
+      if (f.dead || f.kind === 'boss' || f.kind === 'node' || f.kind === 'block' || f.kind === 'wagon') continue;
       const rr = e.r + f.r, dx = f.x - e.x;
       if (dx > rr || dx < -rr) continue;
       const dy = f.y - e.y;
@@ -1443,7 +1506,7 @@ function dropHeart(x, y, val) {
   h.t = 0; h.mag = false; h.ms = 0;
 }
 
-function bossWalled(e) {                             // 가두는 장치에 막혀 보스가 맞지 않는 상태인가: 눈 감옥이 서 있는 동안(눈사람 왕), 조여 오는 고리 안에 갇혀 있는 동안(가짜 산타)
+function bossWalled(e) {                             // 가두는 장치에 막혀 보스가 맞지 않는 상태인가: 얼음 감옥이 서 있는 동안(눈사람 왕), 조여 오는 고리 안에 갇혀 있는 동안(가짜 산타)
   if (e.kind !== 'boss' || G.mode !== 'rank' || G.demo || e.gim || e.grog > 0) return false;
   if (e.var === 1) return !!e.pr && !e.pr.out;
   if (e.var === 0) { if (!e.wn || e.st === 2) return false; const dx = G.hx - e.cx, dy = G.hy - e.cy; return dx * dx + dy * dy < (e.R - 12) * (e.R - 12); }
@@ -1461,7 +1524,7 @@ function synMul(e) {
   if (w === 'sting') { if (!(e.stkT > G.t)) e.stk = 0; k *= 1 + SYN.stk * e.stk; if (e.stk < SYN.stkMax) e.stk++; e.stkT = G.t + SYN.stkT; }
   else if (w === 'bolt' && e.r > 25) k *= SYN.big;
   else if (w === 'shield') k *= SYN.orb;
-  else if (w === 'laser' && G.catT > 0) k *= 1 + SYN.cat * G.catN;
+  else if (w === 'laser') k *= 1 + SYN.cat * G.catN;
   return k;
 }
 function synRad(src) { return synW() === 'bomb' && synOn(src) ? SYN.rad : 1; }      // 둥둥이: 폭발이 커진다
@@ -1471,8 +1534,34 @@ function synBlock(n) {                               // 튼튼이: 구체로 막
   G.blkN += n;
   while (G.blkN >= SYN.blk) { G.blkN -= SYN.blk; if (G.blkH < SYN.blkCap && G.hp < G.maxHp && !G.dead) { G.blkH++; const hv = healHp(1, false); if (hv > 0) addText(G.hx + rand(-12, 12), G.hy - 26, '+' + hv, '#6dffa8', 13); } }
 }
+const CAT_N = [1, 2, 3, 4, 5, 6, 7];                 // 받돌이: 연달아 받은 수에 따라 던지는 개수
+function stepCatch(dt) {                             // 받돌이: 머리에서 부메랑을 던지고, 가는 방향 조금 앞에 생기는 자리를 지나가면 받는다. 히든 '분열 부메랑'과 같은 규칙이다
+  if (synW() !== 'laser' || G.dead) return;
+  const h = G.segs.find(function (x) { return x.type === 'cross' && x.aw; });
+  if (h) { G.ctc = null; G.catN = Math.min(SYN.catMax, h.stage | 0); return; }      // 분열 부메랑이 있으면 그쪽을 받는 것으로 친다 (받을 자리가 둘 생기지 않게)
+  const st = HIDDEN.cross.st, c = G.ctc || (G.ctc = { stage: 0, fly: 0, got: 0, t2: 1, tT: 1, mx: 0, my: 0 });
+  c.t2 -= dt;
+  if (c.fly) {
+    const dx = G.hx - c.mx, dy = G.hy - c.my;
+    if (!c.got && dx * dx + dy * dy <= st.catch * st.catch) { c.got = 1; G.catAll++; ring(c.mx, c.my, 8, 70, 0.25, '#6dffa8', 4); SFX.select(); }
+    if (c.t2 > 0) return;
+    c.fly = 0; c.t2 = 0.5;
+    if (c.got) { c.stage = Math.min(SYN.catMax, c.stage + 1); addText(G.hx, G.hy - 28, '×' + CAT_N[c.stage], '#ffe36b', 16); }
+    else { G.catMiss++; c.stage = Math.max(0, c.stage - 1); ring(c.mx, c.my, st.catch, 10, 0.3, '#ff6b81', 4); SFX.bounce(); addText(c.mx, c.my - 22, '놓쳤다  ×' + CAT_N[c.stage], '#ff9aa8', 14); }
+    G.catN = c.stage;
+    return;
+  }
+  if (c.t2 > 0 || !anyEnemyNear(G.hx, G.hy, 640)) return;
+  const n = CAT_N[c.stage], T = st.T0, D = st.dist, a0 = Math.random() * TAU, s0 = SRC;
+  const ga = G.ha + (Math.random() < 0.5 ? -1 : 1) * rand(0.7, 1.1);      // 가는 방향에서 40~63도 옆: 틀어야 받는다
+  let mx = G.hx + Math.cos(ga) * D, my = G.hy + Math.sin(ga) * D;
+  if (mx < 70 || mx > W - 70 || my < 70 || my > H - 70) { mx = G.hx - Math.cos(ga) * D; my = G.hy - Math.sin(ga) * D; }
+  mx = clamp(mx, 70, W - 70); my = clamp(my, 70, H - 70);
+  SRC = 'laser'; for (let k = 0; k < n; k++) throwSplit(G.hx, G.hy, a0 + k * TAU / n, 330, 26 + G.level * 2.4, T, mx, my, 17, c); SRC = s0;
+  c.fly = 1; c.got = 0; c.t2 = c.tT = T; c.mx = mx; c.my = my; SFX.rang();
+}
 function stepSyn(dt) {
-  G.runT += dt; if (G.catT > 0) { G.catT -= dt; if (G.catT <= 0) G.catN = 0; }
+  G.runT += dt; stepCatch(dt);
   G.blkT += dt; if (G.blkT >= 60) { G.blkT -= 60; G.blkH = 0; }
 }
 function hitEnemy(e, dmg, color, kx, ky) {
@@ -1492,7 +1581,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
   }
   if (G.perks.pow) dmg *= 1.25;                      // 화력 특성
   if (G.perks.guard) dmg *= 0.9;                     // 수호 특성의 대가
-  const bigE = e.kind === 'boss' || e.kind === 'elite' || e.kind === 'giant' || e.kind === 'guard';
+  const bigE = e.kind === 'boss' || e.kind === 'elite' || e.kind === 'giant' || e.kind === 'guard' || e.kind === 'node';
   if (G.perks.sniper) dmg *= bigE ? 1.25 : 0.9;      // 저격 특성
   if (G.perks.reaper) dmg *= bigE ? 0.85 : 1.3;      // 학살 특성
   if (G.perks.frost) { dmg *= 0.95; if (!bigE && Math.random() < 0.2) e.slowT = Math.max(e.slowT || 0, 1.5); }   // 빙결 특성
@@ -1500,7 +1589,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
   if (G.sets.rainbow) dmg *= 1.15;                   // 무지개 세트
   if (G.perks.zerk && G.hp <= G.maxHp * 0.5) dmg *= 1.4;   // 광전사 특성
   if (e.kind === 'elite' && !e.hitT0) e.hitT0 = G.t;   // 엘리트를 처음 때린 시각 (잡는 데 걸린 시간으로 화력을 잰다)
-  if (e.kind === 'boss' && G.mode === 'rank' && !G.demo) dmg *= 1 - (e.grog > 0 ? (e.grogDR || 0) : BOSS_DR);      // 보스의 기본 피해 감소 (그로기 중에는 없다. 눈사람 왕은 눈덩이를 터뜨린 만큼 남는다)
+  if (e.kind === 'boss' && G.mode === 'rank' && !G.demo) dmg *= e.grog > 0 ? GROG_K : 1;      // 보스의 기본 피해 감소 (그로기 중에는 없다. 눈사람 왕은 눈덩이를 터뜨린 만큼 남는다)
   if (e.kind === 'boss' && G.mode === 'rank' && !G.demo && !window.__noBossCap) {      // 초당 피해 상한: 0.5초마다 최대 체력의 3.5%(그로기 중 7%)까지만 들어간다
     const w = (G.t * 2) | 0;
     if (e.capW !== w) { e.capW = w; e.capD = 0; }
@@ -1516,7 +1605,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
   e.hp -= dmg;
   e.flash = 0.09;                                // 흰색 번쩍임
   if (kx !== 0 || ky !== 0) {
-    const res = (e.kind === 'boss' || e.kind === 'giant' || e.kind === 'block' || e.kind === 'clone' || e.kind === 'wagon') ? 0 : (e.kind === 'elite' ? 0.12 : (e.kind === 'tank' ? 0.35 : 1));
+    const res = (e.kind === 'boss' || e.kind === 'node' || e.kind === 'giant' || e.kind === 'block' || e.kind === 'clone' || e.kind === 'wagon') ? 0 : (e.kind === 'elite' ? 0.12 : (e.kind === 'tank' ? 0.35 : 1));
     e.kx += kx * res; e.ky += ky * res;
   }
   addText(e.x + rand(-7, 7), e.y - e.r - 2, String(Math.max(1, Math.round(dmg))), color, dmg >= 40 ? 17 : (dmg >= 15 ? 14 : 12));
@@ -1527,7 +1616,9 @@ function hitEnemy(e, dmg, color, kx, ky) {
 function killEnemy(e, silent) {
   if (e.dead) return;
   e.dead = true;
+  if (e.kind === 'node') { nodeDown(e); return; }
   if (e.kind === 'block' || e.kind === 'clone') { addsDown(e, silent); return; }
+  if (G.boss && G.boss.var === 0 && G.boss.st === 3 && !silent) G.boss.eat++;      // 고래왕이 들이마시는 동안 잡은 적도 함께 삼켜진다
   if (e.kind === 'wagon') { wagonDown(e, silent); return; }
   const big = e.kind === 'elite' || e.kind === 'boss' || e.kind === 'giant';
   burst(e.x, e.y, e.color, big ? 46 : (e.kind === 'tank' ? 16 : 9), big ? 420 : 210, big ? 5 : 3, big ? 0.9 : 0.45);
@@ -1549,7 +1640,7 @@ function killEnemy(e, silent) {
     for (let q = 0; q < nb; q++) dropBox(e.x + (q - (nb - 1) / 2) * 64, e.y + (q % 2 ? 26 : 0));
     if (nb > 1) G.nextBox = Math.max(keep, G.t + 30);      // 보스 상자는 평소 상자의 주기를 미루지 않는다
   }
-  else if (e.kind === 'giant') { dropGems(e.x, e.y, 26, 4, 240); dropBox(e.x, e.y); G.giant = null; setBanner((FEAT.xmas ? '거대 눈덩이' : '거대 괴수') + ' 처치! 상자 획득', '#3df0c0'); }
+  else if (e.kind === 'giant') { dropGems(e.x, e.y, 26, 4, 240); dropBox(e.x, e.y); G.giant = null; setBanner((FEAT.xmas ? '거대 눈덩이' : '거대 개복치') + ' 처치! 상자 획득', '#3df0c0'); }
   else if (e.kind === 'guard') guardDown(e);
   else if (e.kind === 'fmob') dropGems(e.x, e.y, 1, feverXp(), 70);          // 황금 몬스터: 경험치를 많이 준다
   else { dropGems(e.x, e.y, 1, (e.sum ? Math.max(1, Math.round(e.xp * SUM_XP)) : e.xp) * (synW() === 'flame' && synOn(SRC) ? SYN.xp : 1), 40); if (!e.sum) maybeBox(e); }      // 보스가 부른 부하는 경험치가 적고 상자를 떨구지 않는다
@@ -2234,9 +2325,9 @@ function rollCards() {
   for (let i = 0; i < segs.length; i++) { if (!owned[segs[i].type]) { owned[segs[i].type] = true; nTypes++; } }
   const news = [], ups = [], pass = [];
   if (segs.length < maxSegs()) {
-    for (let i = 0; i < WKEYS.length; i++) if (!isBanned('w:' + WKEYS[i])) news.push({ kind: 'new', w: WKEYS[i], wt: WKEYS[i] === synW() ? 3 : (owned[WKEYS[i]] ? 1 : 2.6) });   // 봉인한 무기는 나오지 않는다
+    for (let i = 0; i < WKEYS.length; i++) if (!isBanned('w:' + WKEYS[i])) news.push({ kind: 'new', w: WKEYS[i], wt: WKEYS[i] === synW() ? 4 : (owned[WKEYS[i]] ? 1 : 2.6) });   // 봉인한 무기는 나오지 않는다
   }
-  for (let i = 0; i < segs.length; i++) if (segs[i].lv < MAX_LV && !WEAPONS[segs[i].type].fused) ups.push({ kind: 'up', idx: i, wt: (1 + Math.min(segs[i].dry || 0, 8) * 0.25) * (segs[i].type === synW() ? 1.6 : 1) });   // 강화 카드가 오래 안 나온 마디일수록 잘 나온다 (여덟 번 넘게 안 나왔으면 세 배)
+  for (let i = 0; i < segs.length; i++) if (segs[i].lv < MAX_LV && !WEAPONS[segs[i].type].fused) ups.push({ kind: 'up', idx: i, wt: (1 + Math.min(segs[i].dry || 0, 8) * 0.25) * (segs[i].type === synW() ? 2.6 : (synOn(segs[i].type) ? 1.6 : 1)) });   // 강화 카드가 오래 안 나온 마디일수록 잘 나온다 (여덟 번 넘게 안 나왔으면 세 배)
   for (let i = 0; i < PKEYS.length; i++) if (pasOk(PKEYS[i])) pass.push({ kind: 'pas', p: PKEYS[i], wt: G.pas[PKEYS[i]] > 0 ? 2 : 1 });   // 이미 고른 패시브는 두 배 자주 나온다 (패시브가 여덟 가지로 늘어도 하나를 끝까지 키울 수 있게)
   if (G.fusions === 0 && ups.length) {              // 첫 융합 전: 레벨이 높은 두 마디의 강화 카드가 더 자주 나온다
     const ord = ups.slice().sort(function (a, b) { return segs[b.idx].lv - segs[a.idx].lv; });
@@ -2693,7 +2784,7 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.8.1';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
+const GAME_VERSION = '1.9.0';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
@@ -2731,8 +2822,8 @@ const HIDDEN = {
     st: { dps: 380, rad: 265, pull: 95, pulse: 5, pulseDmg: 500 } },      // 지난 시즌: 초당 피해 550, 붕괴 없음
   prism: { pas: 'grit', name: '절대 결계', color: '#ffffff', desc: '결계가 막은 탄을 적에게 되돌려 보낸다.', info: '울타리 피해 120, 꺼지는 시간 절반 · 고유: 막은 탄을 가까운 적에게 되쏜다(피해 200)',
     st: { orbs: 3, orbit: 105, orbR: 11, rot: 2.6, dmg: 120, link: 120, lw: 12, down: 0.035, reflect: 200 } },
-  storm: { pas: 'haste', name: '천둥 질주', color: '#fffbd0', desc: '번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.', info: '40마리 연쇄, 피해 46 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)',
-    st: { dmg: 46, cd: 0.42, chain: 40, range: 400, jump: 260, vis: 6, pace: 0.9, around: 135, boomR: 100, boom: 120, delay: 0.3 } },      // 지난 시즌: 140만큼 달릴 때마다 그 자리에 낙뢰
+  storm: { pas: 'haste', name: '천둥 질주', color: '#fffbd0', desc: '번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.', info: '40마리 연쇄, 피해 40 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)',
+    st: { dmg: 40, cd: 0.42, chain: 40, range: 400, jump: 260, vis: 6, pace: 0.9, around: 135, boomR: 100, boom: 120, delay: 0.3 } },      // 지난 시즌: 140만큼 달릴 때마다 그 자리에 낙뢰
   bastion: { pas: 'luck', name: '불멸의 고리', color: '#b8ffe0', desc: '세 겹의 구체가 적을 벨 때마다 생명력이 돌아온다.', info: '구체 15개(세 겹), 피해 170 · 고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)',
     st: { orbs: 5, orbit: 54, orbR: 14, rot: 5.8, dmg: 170, orbit2: 100, orbR2: 16, orbit3: 148, orbR3: 16, healPer: 12, healCap: 10 } }
 };
@@ -2811,14 +2902,14 @@ defFused('gatling', '기관침', ['sting', 'sting'], '#d4ff5a', '#1a2608', '독�
   { dmg: 32, cd: 0.11, shots: 2, pierce: 3, spd: 700, size: 5.5, range: 420, big: 1 });      // 예전: 피해 26, 2마리 관통
 defFused('inferno', '지옥불', ['flame', 'flame'], '#ff5a1e', '#2a0c04', '머리를 중심으로 거대한 불의 영역이 모든 것을 태운다.', '반경 215, 초당 피해 310',
   { dps: 310, rad: 215 });
-defFused('storm', '뇌우', ['bolt', 'bolt'], '#fff27a', '#2a2606', '끊이지 않는 번개가 무리 전체를 훑는다.', '22마리 연쇄, 피해 80, 빠른 주기',
-  { dmg: 80, cd: 0.45, chain: 22, range: 360, jump: 230, vis: 6 });      // 예전: 18마리, 피해 62
+defFused('storm', '뇌우', ['bolt', 'bolt'], '#fff27a', '#2a2606', '끊이지 않는 번개가 무리 전체를 훑는다.', '22마리 연쇄, 피해 68, 빠른 주기',
+  { dmg: 68, cd: 0.45, chain: 22, range: 360, jump: 230, vis: 6 });      // 예전: 18마리, 피해 62
 defFused('cross', '십자 부메랑', ['laser', 'laser'], '#ff7df5', '#2a0a28', '가장 가까운 적 쪽을 포함한 네 방향으로 큰 부메랑을 던진다. 돌아오며 한 번 더 벤다.', '4방향, 거리 400, 피해 115 (오갈 때 한 번씩)',
   { dmg: 115, cd: 0.85, range: 400, n: 4, r: 28 });
 defFused('bastion', '이중 궤도', ['shield', 'shield'], '#7df3ff', '#06242e', '머리 주위를 두 겹으로 도는 구체가 탄과 적을 막아 낸다.', '구체 8개(두 겹), 피해 130',
   { orbs: 4, orbit: 54, orbR: 12, rot: 5.4, dmg: 130, orbit2: 100, orbR2: 14 });      // 예전: 피해 55
-defFused('nuke', '핵탄두', ['bomb', 'bomb'], '#ffffff', '#22232e', '화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.', '폭발 반경 350, 피해 210 (보스·엘리트 3배). 방사능 지대 4초(초당 50)',
-  { dmg: 210, cd: 2.2, rad: 350, rz: 4, zdps: 50 });      // 예전 이름은 대형 탄두, 반경 250
+defFused('nuke', '핵탄두', ['bomb', 'bomb'], '#ffffff', '#22232e', '화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.', '폭발 반경 350, 피해 180 (보스·엘리트 3배). 방사능 지대 4초(초당 42)',
+  { dmg: 180, cd: 2.2, rad: 350, rz: 4, zdps: 42 });      // 예전 이름은 대형 탄두, 반경 250
 // ---- 융합 (다른 무기 둘) ----
 defFused('dragon', '점화침', ['sting', 'flame'], '#ff8a3c', '#2a1606', '불붙은 침에 맞은 적이 타오르고, 타던 적이 죽으면 폭발해 불이 옮겨붙는다.', '2발 연사, 피해 64, 3초 동안 초당 160 화상. 타 죽으면 폭발(반경 85, 피해 120)',
   { dmg: 64, cd: 0.3, shots: 2, pierce: 1, spd: 640, size: 5.5, range: 440, ign: 160, burnT: 3, boom: 120, boomR: 85 });      // 예전: 피해 28, 화상 80, 폭발 60
@@ -2846,8 +2937,8 @@ defFused('emp', 'EMP 폭탄', ['bolt', 'bomb'], '#9fe8ff', '#0c2030', '폭발이
   { dmg: 240, cd: 1.5, rad: 150, emp: 1 });
 defFused('prism', '칼날 결계', ['laser', 'shield'], '#ff9bd0', '#2a0c1c', '머리를 둘러싼 세모 울타리가 돈다. 닿는 적을 베고 닿는 탄을 지운다.', '울타리에 닿는 적 피해 100, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다',
   { orbs: 3, orbit: 105, orbR: 10, rot: 2.2, dmg: 100, link: 100, lw: 10, down: 0.07 });      // 예전: 피해 40
-defFused('orbital', '궤도 포격', ['laser', 'bomb'], '#ffe0f8', '#2a1228', '하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.', '1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 96',
-  { dmg: 96, cd: 1.3, rad: 125, rad0: 175, delay: 0.25, hops: 6, hopT: 0.08, big: 1 });      // 직전 값: 2.4초마다, 피해 200, 튕기는 간격 0.15초      // 처음 값: 다섯 번(반경 115), 0.28초 간격      // 예전: 표식을 찍고 0.9초 뒤 광선 한 번(반경 150, 피해 300, 1.5초마다)
+defFused('orbital', '궤도 포격', ['laser', 'bomb'], '#ffe0f8', '#2a1228', '하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.', '1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 62',
+  { dmg: 62, cd: 1.3, rad: 125, rad0: 175, delay: 0.25, hops: 6, hopT: 0.08, big: 1 });      // 직전 값: 2.4초마다, 피해 200, 튕기는 간격 0.15초      // 처음 값: 다섯 번(반경 115), 0.28초 간격      // 예전: 표식을 찍고 0.9초 뒤 광선 한 번(반경 150, 피해 300, 1.5초마다)
 defFused('mines', '폭뢰 고리', ['shield', 'bomb'], '#c8f4ff', '#0c1c26', '머리 주위를 도는 지뢰에 적이나 탄이 닿으면 폭발한다.', '지뢰 3개, 반경 95, 피해 200(보스·엘리트 2배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다',
   { orbs: 3, orbit: 72, orbR: 11, rot: 2.4, dmg: 200, rad: 95, regen: 1.0 });
 
@@ -2929,7 +3020,7 @@ function nearestBig(x, y, range) {
 }
 function slowEnemy(e, t) { if (e.kind === 'boss') t *= 0.3; if (t > e.slowT) e.slowT = t; }
 function stunEnemy(e, t) {                           // 기절: 엘리트는 절반 시간. 보스는 기절하지 않는다 (잠깐 느려질 뿐)
-  if (e.kind === 'boss' || e.kind === 'guard' || e.kind === 'block' || e.kind === 'wagon') { if (e.kind === 'boss') slowEnemy(e, t); return; }      // 보스가 기절하면 등장 연출, 보호막 장치, 그로기, 제한 시간, 산타의 고리가 그동안 통째로 멈췄다: EMP 몇 개면 장치가 영영 안 끝나고 그로기도 안 끝났다
+  if (e.kind === 'boss' || e.kind === 'node' || e.kind === 'guard' || e.kind === 'block' || e.kind === 'wagon') { if (e.kind === 'boss') slowEnemy(e, t); return; }      // 보스가 기절하면 등장 연출, 보호막 장치, 그로기, 제한 시간, 산타의 고리가 그동안 통째로 멈췄다: EMP 몇 개면 장치가 영영 안 끝나고 그로기도 안 끝났다
   if (e.kind === 'elite') t *= 0.5;
   if (t > e.stunT) e.stunT = t;
 }
@@ -3494,7 +3585,7 @@ ENEMY.bomber = { r: 17, hp: 150, spd: 124, dmg: 6, xp: 4, color: '#ff9a3c', hear
 ENEMY.blink = { r: 11, hp: 27, spd: 70, dmg: 6, xp: 3, color: '#6be0ff', heart: 0.002 };
 ENEMY.giant = { r: 62, hp: 3000, spd: 58, dmg: 20, xp: 0, color: '#3df0c0', heart: 0 };
 const BOMBER_R = 180, BOMBER_FUSE = 1.15, BOMBER_MAX = 60, BOMBER_ARMS = 6, BOMBER_HALF = 0.27, BOMBER_CORE = 58, BOMBER_LEN = 205, BLINK_SPD = 900, BLINK_T = 0.48, FEVER_T = 12, FEVER_SPD = 3, FEVER_TURN = 1.8, FEVER_SCALE = 1.6, FEVER_BODY = 5.2, FEVER_ODDS = 0.15, REROLL_MAX = 3, ELITE_BEAM = 800, ELITE_BEAM_ROT = 0.5, ELITE_BEAM_DMG = 1.6, ELITE_SWEEP = 0.8, ELITE_HOLD = 0.45, ELITE_SWEEP_T = ELITE_SWEEP / ELITE_BEAM_ROT, ELITE_BEAM_T = ELITE_SWEEP_T * 2 + ELITE_HOLD;   // 쓸기 1.6초, 멈춤 0.45초, 되돌아오기 1.6초
-const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8', '#9dff5a'], ELITE_NAME = ['돌격', '포격', '광선', '행진'];
+const ELITE_COL = ['#ffcc33', '#ff7a3d', '#ff5ad8', '#9dff5a'], ELITE_NAME = ['돌격 상어', '포격 소라게', '광선 아귀', '행진 가재'];
 ENEMY.fmob = { r: 11, hp: 1, spd: 45, dmg: 0, xp: 0, color: '#ffe36b', heart: 0 };      // 피버 중에만 나오는 황금 몬스터: 한 대 맞으면 죽고 경험치를 많이 준다
 const FEVER_KEYS = ['range', 'rad', 'orbit', 'orbit2', 'orbit3', 'orbR', 'orbR2', 'orbR3', 'len', 'w', 'lw', 'zw', 'size', 'boomR', 'jump', 'zjump', 'r'];   // 피버 중에 커지는 크기·범위 수치
 const FV = new WeakMap();
@@ -3652,7 +3743,7 @@ function spawnGiant() {
   e.spd = ENEMY.giant.spd; e.tx = side; e.st = 1; e.timer = (VW + 340) / e.spd; e.dmg = Math.min(40, 16 + G.t / 60);
   e.ang = side > 0 ? 0 : Math.PI;
   G.giant = e;
-  setBanner((FEAT.xmas ? '거대 눈덩이' : '거대 괴수') + ' 출현! 잡으면 상자', '#3df0c0');
+  setBanner((FEAT.xmas ? '거대 눈덩이' : '거대 개복치') + ' 출현! 잡으면 상자', '#3df0c0');
   SFX.boss();
   return true;
 }
@@ -3677,7 +3768,7 @@ function updateEliteDrum(e, dt, dx, dy, d, sm) {     // 행진(북 치는 병정
     if (!G.ev && !G.giant && !G.boss && inView(e.x, e.y, 0)) {
       const a0 = ((Math.random() * 4) | 0) * Math.PI / 2;
       G.ev = { type: 'stampede', t: 2.2, max: 2.2, bands: [bandMake(a0, 78, 0)], kind: 0, sp: 0, len: 0, tick: 0, el: 0, boss: 1, dk: 0.3, spK: 0.75, lenK: 0.35 };
-      setBanner('병정 행진! 초록 통로로 피하라', '#9dff5a');
+      setBanner('졸개 행진! 초록 통로로 피하라', '#9dff5a');
       SFX.warn(); e.flash = 0.12; ring(e.x, e.y, e.r, e.r * 3, 0.4, '#9dff5a', 4);
       e.timer = 11;
     } else e.timer = 1.5;
@@ -3704,7 +3795,7 @@ function updateEliteMortar(e, dt, dx, dy, d, sm) {
     }
     e.timer = Math.max(2.3, 3.5 - e.cnt * 0.14);
     e.g1 = e.g1 ? 0 : 1;
-    if (e.g1) {                                       // 두 번에 한 번은 머리 앞에 눈 블록 셋을 세운다 (눈사람 왕의 눈 감옥 예고)
+    if (e.g1) {                                       // 두 번에 한 번은 머리 앞에 눈 블록 셋을 세운다 (눈사람 왕의 얼음 감옥 예고)
       const cx = G.hx + Math.cos(G.ha) * 180, cy = G.hy + Math.sin(G.ha) * 180, px = -Math.sin(G.ha), py = Math.cos(G.ha);
       for (let q = -1; q <= 1; q++) spawnBlock(cx + px * q * 56, cy + py * q * 56, e.maxHp * 0.07, 5);
     }
@@ -4317,6 +4408,7 @@ function drawEnemyNew(e, fl) {
       ctx.globalAlpha = 1;
     }
     if (FEAT.xmas) { xmasSled(e, false, r); xmasFlash(e); return; }
+    drawFoe(e, e.ang + Math.PI / 2, 1.1); return;
     atRot(e.x, e.y, e.ang, 1);
     ctx.lineWidth = 2; ctx.strokeStyle = fl ? '#ffffff' : e.color; ctx.fillStyle = fl ? '#ffffff' : '#06202a';
     ctx.beginPath(); ctx.moveTo(r * 1.9, 0); ctx.lineTo(0, r * 0.75); ctx.lineTo(-r * 1.2, 0); ctx.lineTo(0, -r * 0.75); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4325,6 +4417,7 @@ function drawEnemyNew(e, fl) {
     return;
   }
   if (FEAT.xmas) { xmasGiant(e, false, r); xmasFlash(e); return; }
+  at(e.x, e.y); { const w = r * 3.5; if (e.tx < 0) ctx.scale(-1, 1); ctx.rotate(Math.sin(e.t * 1.6) * 0.06); ctx.drawImage(bigSprite('mola', fl, false), -w / 2, -w / 2, w, w); } return;
   at(e.x, e.y);                                      // 거대 괴수
   ctx.lineWidth = 5; ctx.strokeStyle = fl ? '#ffffff' : e.color; ctx.fillStyle = fl ? '#ffffff' : '#062420';
   polyPath(ctx, 10, r, e.t * 0.25, r * 0.86); ctx.fill(); ctx.stroke();
@@ -4359,6 +4452,9 @@ function drawEliteVar(e, fl) {
     }
   }
   if (FEAT.xmas) { xmasElite(e, false, r); xmasFlash(e); return; }
+  drawBig(e.var === 1 ? 'hermit' : (e.var === 3 ? 'lobster' : 'angler'), e.x, e.y, r * 1.12, e.var === 2 && e.st > 0 ? e.tx : e.ang, fl, false, e.t);
+  if (e.var === 1 && e.timer < 0.5 && Math.sin(e.t * 26) > 0) { LY = 'd'; ctx.fillStyle = '#ff5a3c'; ctx.beginPath(); ctx.arc(r * 1.6, 0, 7, 0, TAU); ctx.fill(); LY = 'e'; }
+  return;
   ctx.lineJoin = 'round'; ctx.strokeStyle = col; ctx.fillStyle = fl ? '#ffffff' : '#170a1a';
   atRot(e.x, e.y, e.ang, 1);
   ctx.lineWidth = 3;
@@ -4498,6 +4594,7 @@ function drawStampedeBand(ev, b, R) {                // 지나가는 무리: 개
       const lat = j * gL + ((k & 1) ? gL * 0.5 : 0) + (hash01(k * 31.7 + j * 7.3) - 0.5) * 10;
       if (Math.abs(lat - b.c1) < b.hw + 9 || Math.abs(lat - b.c2) < b.hw + 9) continue;   // 통로는 비운다
       const p = base + (hash01(k * 3.1 + j * 17.9) - 0.5) * 14;
+      if (!FEAT.xmas) { const im = ev.boss ? bigSprite('king', false, false) : foeSprite('dasher', false), w = ev.boss ? 50 : 56; ctx.drawImage(im, p - w / 2, lat - w / 2, w, w); continue; }
       ctx.moveTo(p + 13, lat); ctx.lineTo(p - 8, lat - 8); ctx.lineTo(p - 3, lat); ctx.lineTo(p - 8, lat + 8);
       ctx.closePath();
     }
@@ -4781,7 +4878,7 @@ function guideLines() {                              // 강화 단계와 그 밖
   out.push({ h: '레벨업', t: 'Lv.' + XP_KNEE + '부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다' });
   out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + gateText() + '부터 나온다' });
   out.push({ h: '피버', t: '처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초). F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다. 피버 중에는 무적이다. 지옥에서는 게이지가 훨씬 천천히 차고 피버로 얻는 경험치도 줄어든다' });
-  out.push({ h: '보스', t: '3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다' });
+  out.push({ h: '보스', t: '3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 마리 가운데 하나. 언제나 때릴 수 있고, 큰 기술을 받아치면 5초 동안 무너져 피해를 1.5배로 받는다. 제한 시간 안에 못 잡으면 지옥 전에는 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다' });
   out.push({ h: '회복', t: '1차 강화(' + fmtTime(PHASE_T[0]) + ')부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 폭격 대피, 카드 포기(HP +5)로 회복한다. 지옥에서는 회복량이 절반이고 1분마다 5%p씩 더 줄어, 10분 뒤에는 회복되지 않는다' });
   out.push({ h: '랜덤 상자', t: '패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다' });
   out.push({ h: '리롤과 밴', t: '리롤권은 엘리트 1장, 보스 2장. 밴은 리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인(판당 ' + BAN_MAX + '종)' });
@@ -4995,11 +5092,11 @@ function drawPerkIcon(key, r, col) {                 // 카드 아이콘 (원점
   else { ctx.fillRect(-q * 0.85, -q * 0.6, q * 1.7, q * 1.2); ctx.fillStyle = '#0a1024'; ctx.fillRect(-q * 0.85, -q * 0.12, q * 1.7, q * 0.2); ctx.fillRect(-q * 0.14, -q * 0.6, q * 0.28, q * 1.2); }
 }
 
-const NEWS = { date: '12/27' };                       // 패치 노트 버튼에 적는 최근 업데이트 날짜
+const NEWS = { date: '12/30' };                       // 패치 노트 버튼에 적는 최근 업데이트 날짜
 
 /* ---- 사망 원인: 결과 화면에 마지막 일격, 피해를 많이 준 원인, 피하는 요령을 보여 준다 ---- */
 const DEATH = {
-  t: ['선물 열차', '화차는 부술 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요'],
+  t: ['곰치', '곰치는 해치울 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요'],
   l: ['광선', '예고선이 보이면 선 옆으로 벗어나세요'],
   z: ['포격', '붉은 원이 다 차기 전에 원 밖으로 나가세요'],
   c: ['잡몹과 충돌', '맞는 곳은 머리뿐입니다. 적 무리 속으로 머리를 넣지 마세요'],
@@ -5007,9 +5104,11 @@ const DEATH = {
   x: ['자폭형 폭발', '멈춰 서면 곧 터집니다. 불꽃 갈래 사이로 비키세요'],
   k: ['질주형 돌진', '조준선이 굳으면 옆으로 비키세요'],
   e: ['큰 적과 충돌', '엘리트와 보스는 닿기만 해도 아픕니다. 거리를 두세요'],
+  u: ['문어 다리', '띠 모양 그림자가 보이면 옆으로 비키세요. 박힌 다리는 때려서 끊을 수 있습니다'],
+  n: ['전기 그물', '그물이 꺼졌을 때 지나가세요. 작은 해파리를 잡으면 그 줄이 끊깁니다'],
   m: ['대돌진', '초록 통로 안에 머리를 두세요'],
   o: ['융단 폭격', '초록 안전 지대 안으로 들어가세요'],
-  f: ['보스의 선물 폭탄', '열차가 다 조이면 한가운데에 선물이 떨어집니다. 가장자리로 비키거나 초록 틈으로 나가세요'],
+  f: ['곰치 고리 한가운데 폭발', '곰치가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요'],
   w: ['벽', '벽에 닿으면 튕기면서 피해를 입습니다'],
   s: ['자기 몸통', '머리가 몸에 닿지 않게 크게 도세요']
 };
@@ -5026,7 +5125,7 @@ function deathTop(dm, n) {                           // 피해가 큰 원인부�
 /* ---- 단계 진입 연출과 단계별 하늘빛 ---- */
 const PH_TITLE_T = 2.2;
 function phaseLook() { return (G.mode === 'rank' && !G.demo) ? PHASE_LOOK[(G.phFx && G.phFx.t < G.phFx.dur * 0.45) ? G.phFx.from : G.phase] : PHASE_LOOK[0]; }
-const HELL_INTRO_T = 3.5;                            // 지옥에 들어설 때 몬스터 없이 안내를 보여 주는 시간
+const HELL_INTRO_T = 2.2;                            // 지옥에 들어설 때 몬스터 없이 안내를 보여 주는 시간
 const HELL_NOTES = [                                 // 수치 없이, 무엇이 늘고 무엇이 주는지만 알린다. [글, 좋은 일인가(색), 늘어나는 것인가(화살표)]
   ['적 처치 점수가 크게 오릅니다', 1, 1],
   ['회복량이 줄어들고, 시간이 갈수록 더 줄어듭니다', 0, 0],
@@ -5035,7 +5134,7 @@ const HELL_NOTES = [                                 // 수치 없이, 무엇이
   ['몬스터의 체력과 피해가 점점 커집니다', 0, 1]
 ];
 function hellIntro() {                               // 지옥 진입: 화면의 몬스터와 탄을 치우고, 안내가 떠 있는 동안에는 새로 나오지 않는다
-  G.hellIntro = HELL_INTRO_T;
+  G.hellIntro = HELL_INTRO_T; if (G.nextBoss < G.t + 120) G.nextBoss = G.t + 120;      // 지옥 첫 보스는 12분
   const a = enemies.a;
   for (let i = 0, n = enemies.n; i < n; i++) { const e = a[i]; if (e.dead || e.kind === 'boss' || e.kind === 'guard' || e.kind === 'block' || e.kind === 'wagon') continue; puff(e.x, e.y, 0, 0, '#ff9aa6', e.r > 25 ? 9 : 5, 0.35, 1); e.dead = true; }
   ebullets.n = 0;
@@ -5119,11 +5218,11 @@ const WORMS = [                                      // w: 전담 무기(두 마
   { id: 'swift', w: 'bolt', name: '날쌘이', color: '#7fe9ff', good: '번개: 맞지 않고 달릴수록 빨라진다 (8초에 최대 +50%), 큰 적에게 피해 +60%', bad: '최대 HP -5', hp: -5, spd: 1.08, turn: 1.1 },
   { id: 'tank', w: 'shield', name: '튼튼이', color: '#ffb35a', good: '방패: 구체 피해 두 배, 탄 세 발을 막을 때마다 HP 1 회복 (1분에 최대 20), 받는 피해 -15%', bad: '이동 속도 -6%', hp: 30, taken: 0.85, spd: 0.94 },
   { id: 'greedy', w: 'flame', name: '욕심이', color: '#ffe36b', good: '화염: 불에 쓰러진 적의 경험치 +40%, 자석 범위 +25%', bad: '받는 피해 +10%', mag: 1.25, taken: 1.1 },
-  { id: 'catch', w: 'laser', name: '받돌이', color: '#c58bff', good: '부메랑: 돌아오는 부메랑을 머리로 받으면 피해 증가 (하나에 +8%, 최대 +48%)', bad: '최대 HP -5', hp: -5 }
+  { id: 'catch', w: 'laser', name: '받돌이', color: '#c58bff', good: '부메랑: 표시된 자리를 지나가 받으면 개수와 부메랑 피해가 늘어난다 (최대 7개, +48%). 놓치면 줄어든다', bad: '최대 HP -5', hp: -5 }
 ];
 const SEL_KEY = 'serpent-arsenal.sel';
 const SEL = { worm: 0, load: 0, w3: ['sting', 'flame', 'bolt'], w1: 'sting' };
-const PR = { worms: [], loads: [], wpns: [], go: null, back: null };
+const PR = { prac: [], worms: [], loads: [], wpns: [], go: null, back: null };
 let prepRow = 0, prepCur = 0, selRead = false;
 function selLoad() {                                 // 지난번에 고른 것을 불러온다 (값이 이상하면 기본값)
   if (selRead) return;
@@ -5182,6 +5281,7 @@ function prepKey(code) {
 }
 function prepTap(x, y) {                             // 눌린 곳에 따라 고르거나 출발한다. 출발했으면 true
   for (let i = 0; i < PR.worms.length; i++) if (hit(PR.worms[i], x, y)) { SEL.worm = i; return false; }
+  for (let i = 0; i < PR.prac.length; i++) if (hit(PR.prac[i], x, y)) { startPractice(i); return true; }
   if (PR.back && hit(PR.back, x, y)) { state = 'title'; stateT = 0; return false; }
   if (PR.go && hit(PR.go, x, y)) { prepStart(); return true; }
   return false;
@@ -5191,7 +5291,7 @@ function drawPrep() {
   ctx.fillStyle = 'rgba(3,5,14,' + Math.min(0.86, 0.3 + stateT * 3) + ')';
   ctx.fillRect(0, 0, cssW, cssH);
   const pw = Math.min(600 * s, cssW - 14), pad = (narrow ? 12 : 20) * s, gap = (narrow ? 6 : 10) * s, chH = (narrow ? 74 : 84) * s;
-  const ph = Math.min(cssH - 10, 58 * s + chH * 2 + gap + 86 * s + 34 * s + pad), px = cx - pw / 2, py = Math.max(5, (cssH - ph) / 2), iw = pw - pad * 2;
+  const ph = Math.min(cssH - 10, 58 * s + chH * 2 + gap + 86 * s + 34 * s + 50 * s + pad), px = cx - pw / 2, py = Math.max(5, (cssH - ph) / 2), iw = pw - pad * 2;
   drawPanel(px, py, pw, ph, '#5dffc0');
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   fitFont('캐릭터 고르기', iw, 24, 'italic 900'); ctx.fillStyle = '#eafff7'; ctx.fillText('캐릭터 고르기', cx, py + 28 * s);
@@ -5222,6 +5322,8 @@ function drawPrep() {
   PR.back = { x: px + pad, y: y, w: bw1, h: bh }; PR.go = { x: px + pad + bw1 + gap, y: y, w: bw2, h: bh };
   drawBtn(PR.back, narrow ? '뒤로' : '뒤로 (Esc)', '#9fb0d8');
   drawBtn(PR.go, narrow ? '출발' : '출발 (Enter)', '#5dffc0');
+  y += bh + 10 * s; PR.prac.length = 0; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; fitFont('보스 연습 (기록되지 않음)', iw, 11.5, 700); ctx.fillStyle = 'rgba(200,215,245,0.8)'; ctx.fillText('보스 연습 (기록되지 않음)', cx, y + 5 * s); y += 15 * s;
+  for (let i = 0; i < 4; i++) { const bw = (iw - gap * 3) / 4, b = { x: px + pad + i * (bw + gap), y: y, w: bw, h: 26 * s }; PR.prac.push(b); drawBtn(b, BOSS[i].name, BOSS[i].color); }
 }
 
 /* ====================================================================
@@ -5229,18 +5331,19 @@ function drawPrep() {
  *   무작위로 나오되 같은 보스가 연달아 나오지는 않는다. 체력은 이전 보스의 1.2배.
  * ==================================================================== */
 const BOSS = [
-  { name: '돌격왕', color: '#ff2d55' },                // 0: 선물을 던지며 맴돌다 긴 돌진, 내리찍기, 퍼져 나가는 선물 고리
-  { name: '포격왕', color: '#ff7a3d' },                // 1: 눈사태 줄, 큰 눈덩이 부채, 틈이 옮겨 가는 눈보라 고리
-  { name: '군주', color: '#9dff5a' },                  // 2: 수호 구체가 살아 있는 동안 무적. 칼 내려치기, 포위 사격, 대포
-  { name: '분광왕', color: '#ff5ad8' }                 // 3: 순간이동 십자 광선, 여섯 갈래 눈꽃 나선, 왕복하는 회전 광선
+  { name: '고래왕', color: '#7fb4e8' },                // 0: 선물을 던지며 맴돌다 긴 돌진, 내리찍기, 퍼져 나가는 선물 고리
+  { name: '문어왕', color: '#e88fc8' },                // 1: 눈사태 줄, 큰 눈덩이 부채, 틈이 옮겨 가는 눈보라 고리
+  { name: '왕게', color: '#ffb07a' },                  // 2: 수호 구체가 살아 있는 동안 무적. 칼 내려치기, 포위 사격, 대포
+  { name: '해파리 여왕', color: '#b7a8ff' }                 // 3: 순간이동 십자 광선, 여섯 갈래 눈꽃 나선, 왕복하는 회전 광선
 ];
-const BOSS_HP_MUL = 1.2, BOSS_BEAM = 900, CHARGE_DROP = 0.16, PRISM_ARMS = 6, PRISM_ROT = 0.2, PRISM_ON = 1.0, PRISM_OFF = 0.7, PRISM_T = PRISM_ON * 3 + PRISM_OFF * 2;   // 분광왕의 깜빡이는 광선: 켜짐 1초, 꺼짐 0.7초를 번갈아 세 번 켠다
+const BOSS_HP_MUL = 2.0, BOSS_BEAM = 900, CHARGE_DROP = 0.16, PRISM_ARMS = 6, PRISM_ROT = 0.2, PRISM_ON = 1.0, PRISM_OFF = 0.7, PRISM_T = PRISM_ON * 3 + PRISM_OFF * 2;   // 분광왕의 깜빡이는 광선: 켜짐 1초, 꺼짐 0.7초를 번갈아 세 번 켠다
 ENEMY.guard = { r: 26, hp: 300, spd: 0, dmg: 12, xp: 0, color: '#9dff5a', heart: 0 };
 const fires = makePool(72, () => ({ x: 0, y: 0, r: 0, t: 0, max: 1 }));
 POOLS.push(fires);
 
 function pickBossVar() {
   if (DEV && G.devBoss >= 0) { const dv = G.devBoss; G.devBoss = -1; G.lastBoss = dv; return dv; }      // 개발자 도구로 고른 보스
+  if (G.prac) return G.prac - 1;
   const v = G.lastBoss < 0 ? 0 : (G.lastBoss + 1 + ((Math.random() * 3) | 0)) % 4;   // 첫 보스는 항상 돌격왕, 그 뒤로는 직전과 다른 셋 가운데 하나
   G.lastBoss = v;
   return v;
@@ -5256,12 +5359,195 @@ function initBoss(e) {                               // spawnBoss가 체력·피
   }
   e.capW = -1; e.capD = 0; e.pr = null; e.wallT = 0;
   e.rIn = 0; e.lockEnd = 0; e.grogDR = 0;
-  e.flT0 = G.t + INTRO_T; e.flT1 = e.flT0 + BOSS_BAR_T; e.flH0 = e.maxHp; e.flH1 = e.maxHp * 0.66;      // 첫 칸은 등장 연출 뒤 10초에 걸쳐서만 깎인다
+  e.flT0 = G.t + INTRO_T; e.flT1 = e.flT0 + 24; e.flH0 = e.maxHp; e.flH1 = 0;      // 첫 칸은 등장 연출 뒤 10초에 걸쳐서만 깎인다
   e.guard = 0; e.g1 = 0; e.g2 = 0; e.g3 = 0; e.cnt2 = 0; e.px = e.x; e.py = e.y; e.pb = 0; e.pw = 0; e.st = 0;
-  e.loot = []; e.enr = 0; e.intro = 0; e.wn = 0; e.gate = 2; e.inv = 0; e.invTx = 0; e.gim = null; e.grog = 0; e.tl = (G.mode === 'rank' && !G.demo) ? (G.phase >= 3 ? BOSS_LIMIT_HELL : BOSS_LIMIT + 15 * Math.max(0, G.bossN - 1)) : 0;      // 지옥 전: 뒤에 나오는 보스일수록 체력이 많으니 15초씩 더 준다 (90, 105, 120, 135초)
+  e.loot = []; e.enr = 0; e.intro = 0; e.wn = 0; e.gate = G.mode === 'rank' ? 0 : 2; e.sT = 3.5; e.bT = 1.2; e.eat = 0; e.tents = []; e.net = null; e.wr = 0; e.wrA = null; e.wrL = 0; e.cut = 0; e.inv = 0; e.invTx = 0; e.gim = null; e.grog = 0; e.tl = (G.mode === 'rank' && !G.demo) ? (G.phase >= 3 ? BOSS_LIMIT_HELL : BOSS_LIMIT + 15 * Math.max(0, G.bossN - 1)) : 0;      // 지옥 전: 뒤에 나오는 보스일수록 체력이 많으니 15초씩 더 준다 (90, 105, 120, 135초)
   e.dmg *= bossDmgK();                                // 지옥 전에는 보스의 피해가 절반
   if (e.var === 2) { e.timer = 2.2; e.timer2 = 3; }
   return BOSS[e.var].name;
+}
+/* ==== 1.9 보스 넷: 안 맞는 시간이 없다. 늘 때릴 수 있고, 큰 기술을 잘 받아치면 무너져서(5초, 피해 1.5배) 더 세게 때린다 ====
+   e.sT: 다음 큰 기술까지, e.bT: 다음 기본 공격까지, e.st: 0 평소, 1 돌진 예고, 2 돌진, 3 큰 기술 */
+ENEMY.node = { r: 32, hp: 300, spd: 0, dmg: 10, xp: 0, color: '#e88fc8', heart: 0 };      // 문어 다리(var 0), 작은 해파리(var 1)
+function eatNeed() { return G.phase >= 3 ? 38 : 24; }
+function bossChip(e, k) { const v = Math.min(Math.round(e.maxHp * k), Math.max(0, Math.floor(e.hp) - 1)); if (v <= 0) return; e.hp -= v; e.flash = 0.15; addText(e.x, e.y - e.r - 12, '-' + v, '#ffe36b', 19); }
+function bossBreak(e, msg) {                         // 받아쳤다: 5초 동안 무너져 피해를 1.5배로 받는다
+  dropNodes(e); e.grog = GROG_T; e.st = 0; e.sT = 4.5; e.bT = 1; e.cut = 0; e.eat = 0; e.wr = 0; e.wrA = null; e.wrL = GROG_T + 5; e.net = null; e.vx = e.vy = 0;
+  e.flT0 -= 4; e.flT1 -= 4; bossChip(e, 0.05); G.brk = (G.brk || 0) + 1;
+  setBanner(msg + ' 지금 몰아쳐라!', '#ffe36b'); ring(e.x, e.y, e.r, e.r * 5, 0.5, '#ffe36b', 7); burst(e.x, e.y, '#ffffff', 26, 360, 3.2, 0.5); addShake(9); SFX.fuse();
+}
+function dropNodes(e) { const a = enemies.a; for (let i = 0, n = enemies.n; i < n; i++) if (!a[i].dead && a[i].kind === 'node' && a[i].own === e) { burst(a[i].x, a[i].y, a[i].color, 8, 200, 2.6, 0.35); a[i].dead = true; } e.tents.length = 0; }
+function spawnNode(o, x, y, v, k) {
+  const q = spawnEnemy('node', x, y); if (!q) return null;
+  q.own = o; q.var = v; q.cnt = k; q.r = v ? 28 : 34; q.color = v ? '#b7a8ff' : '#e88fc8'; q.dmg = o.dmg * 0.5;
+  q.maxHp = q.hp = Math.round(Math.max(120 * (1 + G.phase), G.bigDps * (v ? 1.1 : 1.3))); return q;
+}
+function updateNode(e) { e.vx = e.vy = e.kx = e.ky = 0; const o = e.own; if (!o || o.dead || o.kind !== 'boss') e.dead = true; }
+function nodeDown(e) {                               // 다리를 끊거나 작은 해파리를 잡았다: 보스가 최대 체력의 3%를 잃는다
+  const o = e.own; burst(e.x, e.y, e.color, 18, 280, 3.4, 0.5); ring(e.x, e.y, 10, 110, 0.35, e.color, 5); SFX.bigKill(); dropGems(e.x, e.y, 3, 2, 70);
+  if (!o || o.dead) return;
+  o.cut++; bossChip(o, 0.03);
+  if (e.var === 0) { if (o.cut >= 4) bossBreak(o, '다리 넷을 끊었다!'); }
+  else if (o.net) { o.net.left--; if (o.net.left <= 0) bossBreak(o, '전기가 거꾸로 흘렀다!'); }
+}
+function segDist(px, py, ax, ay, bx, by) { const vx = bx - ax, vy = by - ay, k = clamp(((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy || 1), 0, 1), x = ax + vx * k - px, y = ay + vy * k - py; return Math.sqrt(x * x + y * y); }
+function bossDrift(e, dt, dx, dy, d, want, sp) {     // 머리에서 want만큼 떨어져 천천히 돈다
+  const kk = clamp((d - want) / 160, -1, 1), s0 = e.cnt2 || (e.cnt2 = Math.random() < 0.5 ? 1 : -1), tx = dx * kk - dy * s0 * 0.55, ty = dy * kk + dx * s0 * 0.55, k = 1 - Math.exp(-3 * dt);
+  e.vx += (tx * sp - e.vx) * k; e.vy += (ty * sp - e.vy) * k;
+}
+function seaBoss(e, dt, dx, dy, d) {
+  const rage = e.hp < e.maxHp * 0.5, hell = G.phase >= 3, q = rage ? 0.75 : 1;
+  if (e.st !== 2) e.ang = Math.atan2(dy, dx);
+  e.timer -= dt; if (e.wrL > 0) e.wrL -= dt; if (G.inkT > 0) G.inkT -= dt;
+  if (e.st === 0) { e.sT -= dt; e.bT -= dt; }
+  if (e.var === 0) seaWhale(e, dt, dx, dy, d, rage, hell, q);
+  else if (e.var === 1) seaOcto(e, dt, dx, dy, d, rage, hell, q);
+  else if (e.var === 2) seaCrab(e, dt, dx, dy, d, rage, hell, q);
+  else seaQueen(e, dt, dx, dy, d, rage, hell, q);
+}
+function seaWhale(e, dt, dx, dy, d, rage, hell, q) {
+  if (e.st === 0) {
+    bossDrift(e, dt, dx, dy, d, 280, e.spd * 0.9);
+    if (e.bT <= 0) { e.bT = 2.1 * q; for (let k = 0; k < (rage ? 4 : 3); k++) { const a = G.ha + rand(-0.9, 0.9), v = 60 + k * 95; addHazard(G.hx + Math.cos(a) * v, G.hy + Math.sin(a) * v, 56, 0.95, e.dmg, 0); } }      // 물기둥
+    if (e.sT <= 0) {
+      e.pat = (e.pat + 1) % 2;
+      if (e.pat === 0) { e.st = 3; e.timer = hell ? 5 : 4.6; e.eat = 0; e.t2 = 0; setBanner('들이마신다! 먹이를 잔뜩 먹여라', '#7fb4e8'); SFX.warn(); }
+      else { e.st = 1; e.timer = 0.8; e.cnt = rage ? 2 : 1; e.tx = dx; e.ty = dy; e.g2 = d + 420; SFX.warn(); }
+    }
+  } else if (e.st === 1) { e.vx *= 0.85; e.vy *= 0.85; if (e.timer > 0.25) { e.tx = dx; e.ty = dy; } if (e.timer <= 0) { e.st = 2; e.timer = clamp(e.g2, 700, 1250) / 950; SFX.dash(); } }
+  else if (e.st === 2) {
+    e.ang = Math.atan2(e.ty, e.tx); e.vx = e.tx * 950; e.vy = e.ty * 950;
+    if (e.x < 70 || e.x > W - 70 || e.y < 70 || e.y > H - 70) { e.x = clamp(e.x, 72, W - 72); e.y = clamp(e.y, 72, H - 72); e.timer = 0; addShake(8); }
+    if (e.timer <= 0) { e.vx = e.vy = 0; if (--e.cnt > 0) { e.st = 1; e.timer = 0.6; e.tx = dx; e.ty = dy; e.g2 = d + 420; } else { e.st = 0; e.sT = 3.2 * q; } }
+  } else {                                           // 들이마시기: 물고기 떼가 몰려들고 모두 입으로 끌려간다. 잡힌 적도 함께 삼켜진다
+    e.vx *= 0.9; e.vy *= 0.9; e.t2 = (e.t2 || 0) - dt;
+    if (e.t2 <= 0 && e.timer > 0.8) { e.t2 = 0.2; for (let k = 0; k < 2; k++) { const a = Math.random() * TAU, v = rand(380, 560); spawnEnemy('basic', clamp(e.x + Math.cos(a) * v, 20, W - 20), clamp(e.y + Math.sin(a) * v, 20, H - 20)); } }
+    const a = enemies.a;
+    for (let i = 0, n = enemies.n; i < n; i++) { const o = a[i]; if (o.dead || o.r > 25) continue; const ox = e.x - o.x, oy = e.y - o.y, od = Math.sqrt(ox * ox + oy * oy) || 1; if (od > 660) continue; if (od < e.r * 0.8) { o.dead = true; e.eat++; puff(o.x, o.y, 0, 0, '#d5e6e4', 5, 0.25, 1); continue; } const v = 300 * dt; o.x += ox / od * v; o.y += oy / od * v; }
+    if (d < 660) { const v = (hell ? 92 : 70) * (0.6 + 0.4 * (1 - d / 660)) * dt; G.hx = clamp(G.hx - dx * v, HEAD_R + 2, W - HEAD_R - 2); G.hy = clamp(G.hy - dy * v, HEAD_R + 2, H - HEAD_R - 2); }
+    if (e.eat >= eatNeed()) { bossBreak(e, '배탈이 났다!'); return; }
+    if (e.timer <= 0) {                              // 덜 먹었다: 물을 내뿜는다
+      const n = hell ? 24 : 16, a0 = Math.random() * TAU; for (let k = 0; k < n; k++) if (k % 6 !== 5) fireEBullet(e.x, e.y, a0 + k * TAU / n, 190, e.dmg * 0.7, 8);
+      SFX.eshoot(); e.st = 0; e.sT = 3.6 * q;
+    }
+  }
+}
+function seaOcto(e, dt, dx, dy, d, rage, hell, q) {
+  bossDrift(e, dt, dx, dy, d, 300, e.spd * (e.st === 3 ? 0.35 : 0.6));
+  if (e.bT <= 0 || (e.st === 3 && (e.bT -= dt) <= 0)) { e.bT = 2.3 * q; const n = rage ? 5 : 3, a = Math.atan2(dy, dx); for (let k = 0; k < n; k++) fireEBullet(e.x, e.y, a + (k - (n - 1) / 2) * 0.26, 185, e.dmg * 0.7, 8); SFX.eshoot(); }
+  if (e.st === 0 && e.sT <= 0) { e.st = 3; e.cnt = rage ? 7 : 6; e.cut = 0; e.t2 = 0; e.timer = 99; G.inkT = 4.5; setBanner('다리가 내리꽂힌다! 박힌 다리를 끊어라', '#e88fc8'); SFX.warn(); }
+  if (e.st === 3) {
+    e.t2 -= dt;
+    if (e.cnt > 0 && e.t2 <= 0) {                    // 그림자: 가는 앞쪽을 가로지르는 띠
+      e.t2 = (hell ? 0.5 : 0.62) * q; e.cnt--; const v = rand(30, 150), a = G.ha + Math.PI / 2 + rand(-0.7, 0.7);
+      e.tents.push({ x: clamp(G.hx + Math.cos(G.ha) * v, 90, W - 90), y: clamp(G.hy + Math.sin(G.ha) * v, 90, H - 90), a: a, t: 1.0, down: 0, life: 6, n: null, id: 0 });
+      if (e.cnt === 0) e.timer = 7.5;
+    }
+    for (let i = e.tents.length - 1; i >= 0; i--) {
+      const T = e.tents[i], c = Math.cos(T.a) * 190, s1 = Math.sin(T.a) * 190;
+      if (!T.down) { T.t -= dt; if (T.t <= 0) { T.down = 1; addShake(5); SFX.kill(0); if (segDist(G.hx, G.hy, T.x - c, T.y - s1, T.x + c, T.y + s1) < 25 + HEAD_R * 0.8) hurtPlayer(e.dmg * 1.1, 'u'); T.n = spawnNode(e, T.x, T.y, 0, i); T.id = T.n ? T.n.uid : 0; if (!T.n) e.tents.splice(i, 1); } continue; }
+      T.life -= dt;
+      if (!T.n || T.n.dead || T.n.uid !== T.id) { e.tents.splice(i, 1); continue; }
+      if (T.life <= 0) { T.n.dead = true; puff(T.x, T.y, 0, 0, '#e88fc8', 10, 0.4, 1); e.tents.splice(i, 1); }
+    }
+    if (e.grog <= 0 && e.cnt <= 0 && (e.tents.length === 0 || e.timer <= 0)) { dropNodes(e); e.st = 0; e.sT = 3.4 * q; }
+  }
+}
+function seaCrab(e, dt, dx, dy, d, rage, hell, q) {
+  if (e.st === 0) {                                  // 옆걸음: 머리 옆에 자리를 잡는다. 이때 한 바퀴 감으면 뒤집힌다
+    const side = e.cnt2 || (e.cnt2 = 1), tx = clamp(G.hx + side * 230, BOSS_BOX_X, W - BOSS_BOX_X) - e.x, ty = clamp(G.hy, BOSS_BOX_Y, H - BOSS_BOX_Y) - e.y, slow = Math.abs(e.wr) > 1 ? 0.25 : 1, k = 1 - Math.exp(-4 * dt);
+    e.vx += (clamp(tx * 1.6, -190, 190) * slow - e.vx) * k; e.vy += (clamp(ty, -60, 60) * slow - e.vy) * k;
+    if (e.bT <= 0) { e.bT = 1.8 * q; const a = Math.atan2(dy, dx), n = rage ? 4 : 3; for (let i = 0; i < n; i++) fireEBullet(e.x, e.y - e.r * 0.4, a + (i - (n - 1) / 2) * 0.42, 130, e.dmg * 0.7, 11); SFX.eshoot(); }      // 물방울
+    if (e.sT <= 0 && Math.abs(e.wr) < TAU * 0.6) { e.st = 1; e.timer = 0.85; e.cnt = rage ? 3 : 2; e.g3 = G.hy; e.g1 = dx > 0 ? 1 : -1; SFX.warn(); }
+  } else if (e.st === 1) {                           // 가로 돌진 예고
+    e.vx *= 0.8; e.vy = 0; if (e.timer > 0.3) e.g3 += clamp(G.hy - e.g3, -260 * dt, 260 * dt); e.y += (e.g3 - e.y) * Math.min(1, 9 * dt);
+    if (e.timer <= 0) { e.st = 2; e.timer = 0.85; SFX.dash(); }
+  } else if (e.st === 2) {
+    e.vx = e.g1 * 1150; e.vy = 0;
+    if (e.x < 80 || e.x > W - 80) { e.x = clamp(e.x, 82, W - 82); e.timer = 0; addShake(8); }
+    if (e.timer <= 0) { e.vx = 0; if (--e.cnt > 0) { e.st = 1; e.timer = 0.65; e.g3 = G.hy; e.g1 = G.hx > e.x ? 1 : -1; } else { e.st = 0; e.sT = (hell ? 4.6 : 5.6) * q; e.cnt2 = e.x > G.hx ? 1 : -1; e.wrA = null; } }
+  }
+  if (e.st === 0 && e.wrL <= 0 && d < 440) {         // 감기: 게를 중심으로 머리가 돈 각도를 쌓는다
+    const a = Math.atan2(G.hy - e.y, G.hx - e.x);
+    if (e.wrA !== null) { const v = angDiff(a, e.wrA); if (Math.abs(v) < 0.6) e.wr = clamp(e.wr + v, -TAU, TAU); }
+    e.wrA = a;
+    if (Math.abs(e.wr) >= TAU * 0.94) bossBreak(e, '뒤집혔다!');
+  } else { e.wrA = null; if (e.st === 0) e.wr *= Math.exp(-0.9 * dt); }
+}
+const NET_ON = 1.0, NET_OFF = 1.5;
+function netOn(g) { return g.t % (NET_ON + NET_OFF) >= NET_OFF; }
+function netLinks(e, fn) {                           // 살아 있는 해파리끼리 한 칸 건너 잇는다
+  const g = e.net, a = enemies.a, P = {}; for (let i = 0, n = enemies.n; i < n; i++) if (!a[i].dead && a[i].kind === 'node' && a[i].own === e) P[a[i].cnt] = a[i];
+  for (let k = 0; k < g.n; k++) { const x = P[k], y = P[(k + 2) % g.n]; if (x && y) fn(x, y); }
+}
+function seaQueen(e, dt, dx, dy, d, rage, hell, q) {
+  bossDrift(e, dt, dx, dy, d, e.st === 3 ? 380 : 290, e.spd * 0.6);
+  if (e.st === 3) e.bT -= dt;
+  if (e.bT <= 0) { e.bT = (e.st === 3 ? 2.8 : 1.9) * q; const n = hell ? 14 : 10, a0 = (e.g1 = (e.g1 || 0) + 0.31); for (let k = 0; k < n; k++) fireEBullet(e.x, e.y, a0 + k * TAU / n, 150, e.dmg * 0.65, 7); SFX.eshoot(); }
+  if (e.st === 0 && e.sT <= 0) {
+    const R = 310, n = rage || hell ? 7 : 5; e.st = 3; e.timer = 10; e.cut = 0;
+    const g = e.net = { cx: clamp(G.hx, R + 40, W - R - 40), cy: clamp(G.hy, R + 40, H - R - 40), R: R, n: n, left: 0, t: 0, a: Math.random() * TAU, dir: Math.random() < 0.5 ? 1 : -1 };
+    for (let k = 0; k < n; k++) if (spawnNode(e, g.cx + Math.cos(g.a + k * TAU / n) * R, g.cy + Math.sin(g.a + k * TAU / n) * R, 1, k)) g.left++;
+    setBanner('전기 그물! 꺼졌을 때 지나가 작은 해파리를 모두 잡아라', '#b7a8ff'); SFX.warn();
+  }
+  if (e.st !== 3 || !e.net) return;
+  const g = e.net, was = netOn(g); g.t += dt; g.a += g.dir * 0.16 * dt; if (netOn(g) && !was) SFX.eshoot();
+  const a = enemies.a; for (let i = 0, n = enemies.n; i < n; i++) { const o = a[i]; if (!o.dead && o.kind === 'node' && o.own === e) { const b = g.a + o.cnt * TAU / g.n; o.x = g.cx + Math.cos(b) * g.R; o.y = g.cy + Math.sin(b) * g.R; } }
+  if (netOn(g)) { let hitP = false; netLinks(e, function (x, y) { if (segDist(G.hx, G.hy, x.x, x.y, y.x, y.y) < 7 + HEAD_R * 0.75) hitP = true; }); if (hitP) hurtPlayer(e.dmg, 'n'); }
+  if (e.timer <= 0) { dropNodes(e); e.net = null; e.st = 0; e.sT = 3.2 * q; }
+}
+function seaHint(e) {                                // 체력 막대 아래: 지금 무엇을 하면 되는지
+  if (e.grog > 0) return '무너졌다! 피해 1.5배';
+  if (e.var === 0 && e.st === 3) return '삼킨 먹이 ' + Math.min(e.eat, eatNeed()) + ' / ' + eatNeed();
+  if (e.var === 1 && e.st === 3) return '끊은 다리 ' + e.cut + ' / 4';
+  if (e.var === 2 && e.wrL <= 0) return '한 바퀴 감기 ' + Math.min(100, Math.round(Math.abs(e.wr) / (TAU * 0.94) * 100)) + '%';
+  if (e.var === 3 && e.st === 3 && e.net) return '남은 해파리 ' + e.net.left;
+  return '';
+}
+function drawSeaBoss(e) {                            // 예고와 장치
+  worldT(); ctx.lineCap = 'round'; LY = 'd';
+  if (e.var === 0 && e.st === 3 && !(e.grog > 0)) {
+    LY = 'e'; for (let k = 0; k < 4; k++) { const f = 1 - ((G.t * 0.9 + k / 4) % 1); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(160,205,235,' + (0.5 * (1 - f)) + ')'; ctx.setLineDash([26, 30]); ctx.lineDashOffset = G.t * 90; ctx.beginPath(); ctx.arc(e.x, e.y, e.r + f * 540, 0, TAU); ctx.stroke(); } ctx.setLineDash([]);
+    const p = clamp(e.eat / eatNeed(), 0, 1); LY = 'd'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#6dffa8'; ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 1.5, -Math.PI / 2, -Math.PI / 2 + TAU * p); ctx.stroke();
+  }
+  if (e.var === 1) for (const T of e.tents) {
+    const c = Math.cos(T.a) * 190, s1 = Math.sin(T.a) * 190;
+    if (!T.down) { const f = clamp(1 - T.t, 0, 1); ctx.lineWidth = 50; ctx.strokeStyle = 'rgba(255,90,60,' + (0.14 + 0.2 * f) + ')'; ctx.beginPath(); ctx.moveTo(T.x - c, T.y - s1); ctx.lineTo(T.x + c, T.y + s1); ctx.stroke(); ctx.lineWidth = 50 * f; ctx.beginPath(); ctx.moveTo(T.x - c, T.y - s1); ctx.lineTo(T.x + c, T.y + s1); ctx.stroke(); continue; }
+    const col = BIG_COL[skinLight() ? 'light' : 'dark'].octo, wv = Math.sin(G.t * 5 + T.a * 3) * 14; RAW = true;
+    for (let p = 0; p < 2; p++) { ctx.lineWidth = p ? 34 : 42; ctx.strokeStyle = p ? (T.n && T.n.flash > 0 ? SK.flash : col) : SK.foeD; ctx.beginPath(); ctx.moveTo(T.x - c, T.y - s1); ctx.quadraticCurveTo(T.x - s1 * 0.12 + wv, T.y + c * 0.12, T.x + c, T.y + s1); ctx.stroke(); }
+    ctx.fillStyle = SK.eye; for (let k = -3; k <= 3; k++) { ctx.beginPath(); ctx.arc(T.x + c * k / 3.6, T.y + s1 * k / 3.6, 5, 0, TAU); ctx.fill(); } RAW = false;
+    if (T.n) { const hp = clamp(T.n.hp / T.n.maxHp, 0, 1); ctx.lineWidth = 4; ctx.strokeStyle = '#6dffa8'; ctx.beginPath(); ctx.arc(T.x, T.y, 30, -Math.PI / 2, -Math.PI / 2 + TAU * hp); ctx.stroke(); }
+  }
+  if (e.var === 2) {
+    if (e.st === 1) { const f = clamp(1 - e.timer / 0.85, 0, 1); ctx.fillStyle = 'rgba(255,90,60,' + (0.12 + 0.2 * f) + ')'; ctx.fillRect(e.g1 > 0 ? e.x : e.x - 1000, e.g3 - e.r * 0.95, 1000, e.r * 1.9); ctx.fillStyle = '#ff7a4a'; for (let k = 1; k < 7; k++) { const x = e.x + e.g1 * (k * 140 + (G.t * 260) % 140); ctx.beginPath(); ctx.moveTo(x + e.g1 * 20, e.g3); ctx.lineTo(x - e.g1 * 10, e.g3 - 18); ctx.lineTo(x - e.g1 * 10, e.g3 + 18); ctx.closePath(); ctx.fill(); } }
+    if (e.st === 0 && e.wrL <= 0 && !(e.grog > 0)) { ctx.lineWidth = 3; ctx.setLineDash([10, 12]); ctx.strokeStyle = 'rgba(120,255,175,0.35)'; ctx.beginPath(); ctx.arc(e.x, e.y, 170, 0, TAU); ctx.stroke(); ctx.setLineDash([]); if (Math.abs(e.wr) > 0.15) { const a1 = Math.atan2(G.hy - e.y, G.hx - e.x); ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(120,255,175,0.85)'; ctx.beginPath(); ctx.arc(e.x, e.y, 170, a1 - e.wr, a1, e.wr < 0); ctx.stroke(); } }
+  }
+  if (e.var === 3 && e.net) {
+    const g = e.net, on = netOn(g), ph = g.t % (NET_ON + NET_OFF), soon = !on && ph > NET_OFF - 0.6;
+    netLinks(e, function (x, y) {
+      if (!on) { ctx.lineWidth = soon ? 5 : 2; ctx.strokeStyle = 'rgba(255,120,70,' + (soon ? 0.35 + 0.35 * Math.sin(G.t * 34) : 0.22) + ')'; ctx.setLineDash([8, 12]); ctx.beginPath(); ctx.moveTo(x.x, x.y); ctx.lineTo(y.x, y.y); ctx.stroke(); ctx.setLineDash([]); return; }
+      const nx = -(y.y - x.y), ny = y.x - x.x, L = Math.sqrt(nx * nx + ny * ny) || 1;
+      for (let p = 0; p < 2; p++) { ctx.lineWidth = p ? 4 : 12; ctx.strokeStyle = p ? '#ffffff' : '#ff7a3c'; ctx.beginPath(); ctx.moveTo(x.x, x.y); for (let k = 1; k < 9; k++) { const j = Math.sin(G.t * 50 + k * 4.1) * 7; ctx.lineTo(x.x + (y.x - x.x) * k / 9 + nx / L * j, x.y + (y.y - x.y) * k / 9 + ny / L * j); } ctx.lineTo(y.x, y.y); ctx.stroke(); }
+    });
+  }
+  LY = 'e';
+}
+function drawNode(e, fl) {
+  if (e.var !== 1) return;                           // 문어 다리는 drawSeaBoss에서 그린다
+  at(e.x, e.y); const w = e.r * 4.2; ctx.drawImage(foeSprite('basic', fl), -w / 2, -w / 2, w, w);
+  LY = 'd'; ctx.lineWidth = 4; ctx.strokeStyle = '#6dffa8'; ctx.beginPath(); ctx.arc(0, 0, e.r * 1.25, -Math.PI / 2, -Math.PI / 2 + TAU * clamp(e.hp / e.maxHp, 0, 1)); ctx.stroke(); LY = 'e';
+}
+function drawInk() {                                 // 먹물: 머리 둘레만 또렷하다. 탄과 뱀은 이 위에 그려진다
+  if (!(G.inkT > 0) || G.demo) return;
+  worldT(); const a = 0.62 * clamp(G.inkT / 0.8, 0, 1) * clamp((4.5 - G.inkT) / 0.5, 0, 1); RAW = true;
+  const g = ctx.createRadialGradient(G.hx, G.hy, 230, G.hx, G.hy, 430); g.addColorStop(0, 'rgba(6,8,16,0)'); g.addColorStop(1, 'rgba(6,8,16,' + a.toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(camX - 20, camY - 20, VW + 40, VH + 40); RAW = false;
+}
+/* 보스 연습: 캐릭터에 맞는 완성 무기를 들고 고른 보스와 바로 싸운다. 기록은 남기지 않는다 */
+function startPractice(v) {
+  selSave(); startGame(); G.prac = v + 1; G.t = 200; G.nextBoss = 201; G.bigT = G.nextBox = 1e9; G.nextElite = 1e9;
+  const w = synW() || 'sting', tr = recipeOf(w, w), oth = WKEYS.filter(function (k) { return k !== w; }).map(function (k) { return recipeOf(w, k); }).filter(Boolean);
+  G.segs.length = 0; [tr, tr].concat(oth, [w]).slice(0, 6).forEach(function (k, i) { const sg = makeSeg(k); sg.pop = 1; sg.lv = WEAPONS[k].fused ? 1 : 5; sg.cd = 0.3 + i * 0.1; G.segs.push(sg); });
+  G.pas.maxhp = 3; G.pas.haste = 3; G.maxHp += 60; G.hp = G.maxHp; G.level = 26; G.bigDps = 1300; placeSegs();
 }
 function updateBossAny(e, dt, dx, dy, d) {
   if (e.intro > 0) { e.intro -= dt; e.vx = 0; e.vy = 0; return; }      // 등장 연출 중에는 가만히 있는다 (제한 시간도 흐르지 않는다)
@@ -5274,16 +5560,17 @@ function updateBossAny(e, dt, dx, dy, d) {
   }
   if (e.grog > 0) {                                  // 그로기: 아무것도 못 한다
     e.grog -= dt; e.vx = 0; e.vy = 0;
-    if (e.grog <= 0) { e.grogDR = 0; e.lockEnd = 0; if (e.gate > 0) bossLine(e, gateHpOf(e) + e.maxHp * BOSS_KEEP, gateHpOf(e), BOSS_REST_T); else bossLine(e, 0, 0, 0); e.timer = Math.max(e.timer, 1.5); }      // 그로기가 끝났다: 6초 동안은 보호막이 서지 않는다 (평소 패턴을 볼 시간). 그동안 체력은 경계 아래로 조금 더 깎인다
+    if (e.grog <= 0) { e.grogDR = 0; e.lockEnd = 0; if (e.gate > 0) bossLine(e, gateHpOf(e) + e.maxHp * BOSS_KEEP, gateHpOf(e), BOSS_REST_T); else if (G.mode !== 'rank') bossLine(e, 0, 0, 0); e.timer = Math.max(e.timer, 0.6); }      // 그로기가 끝났다: 6초 동안은 보호막이 서지 않는다 (평소 패턴을 볼 시간). 그동안 체력은 경계 아래로 조금 더 깎인다
     return;
   }
   if (e.gate > 0 && G.mode === 'rank' && !G.demo && gateArmed(e) && e.hp <= gateHpOf(e)) { gateFire(e); return; }      // 쉬는 동안 경계 아래로 내려가 있었다: 때가 되면 그 자리에서 보호막이 선다
   const bdt = dt * (e.enr ? 1.35 : 1) * ((G.mode === 'rank' && G.phase >= 3) ? 1.15 : 1);      // 지옥에서는 보스의 박자가 빨라진다
-  if (e.var === 1) bossMortar(e, bdt, dx, dy, d);
+  if (G.mode === 'rank' && !G.demo) seaBoss(e, bdt, dx, dy, d);
+  else if (e.var === 1) bossMortar(e, bdt, dx, dy, d);
   else if (e.var === 2) bossHive(e, bdt, dx, dy);
   else if (e.var === 3) bossPrism(e, bdt, dx, dy, d);
   else updateBoss(e, bdt, dx, dy, d);
-  if (e.var !== 0 && G.mode === 'rank' && !G.demo) {   // 가운데 구역을 벗어나면 돌아온다 (패턴 때문에 가장자리로 끌려가지 않게)
+  if (e.var !== 0 && e.st !== 2 && G.mode === 'rank' && !G.demo) {   // 가운데 구역을 벗어나면 돌아온다 (패턴 때문에 가장자리로 끌려가지 않게)
     const tx = clamp(e.x, BOSS_BOX_X, W - BOSS_BOX_X), ty = clamp(e.y, BOSS_BOX_Y, H - BOSS_BOX_Y);
     if (tx !== e.x || ty !== e.y) { const k = Math.min(1, 3 * dt); e.x += (tx - e.x) * k; e.y += (ty - e.y) * k; if ((tx - e.x) * e.vx < 0) e.vx *= 0.5; if ((ty - e.y) * e.vy < 0) e.vy *= 0.5; }
   }
@@ -5383,6 +5670,7 @@ function drawGuard(e, fl) {
     ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(e.x, e.y); ctx.stroke();
   }
   if (FEAT.xmas) { xmasBell(e, false); xmasFlash(e); return; }
+  drawBig('clam', e.x, e.y, e.r * 1.1, 0, fl, false, e.t); return;
   at(e.x, e.y);
   ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = fl ? '#ffffff' : e.color; ctx.fillStyle = fl ? '#ffffff' : '#122208';
   polyPath(ctx, 6, e.r, e.t * 1.4); ctx.fill(); ctx.stroke();
@@ -5391,7 +5679,7 @@ function drawGuard(e, fl) {
 }
 function drawBossVar(e, fl) {
   const r = e.r, rage = e.hp < e.maxHp * 0.5, col = fl ? '#ffffff' : e.color;
-  if (e.var === 1 && e.st === 1) {                    // 눈사람 왕: 눈 감옥이 솟을 자리
+  if (e.var === 1 && e.st === 1) {                    // 눈사람 왕: 얼음 감옥이 솟을 자리
     worldT();
     ctx.setLineDash([12, 10]); ctx.lineDashOffset = -e.t * 60;
     ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(190,225,255,' + (0.5 + 0.4 * Math.abs(Math.sin(e.t * 12))) + ')';
@@ -5419,6 +5707,7 @@ function drawBossVar(e, fl) {
     ctx.beginPath(); ctx.arc(e.x, e.y, r + 18, 0, TAU); ctx.stroke();
   }
   if (FEAT.xmas) { xmasBoss(e, false, r, rage); xmasFlash(e); return; }
+  drawBig(e.var === 1 ? 'octo' : (e.var === 2 ? 'king' : 'queen'), e.x, e.y, r * 1.05, e.var === 2 && e.grog > 0 ? Math.PI : 0, fl, rage, e.t); return;
   at(e.x, e.y);
   ctx.lineJoin = 'round'; ctx.lineWidth = 3;
   ctx.strokeStyle = col; ctx.fillStyle = fl ? '#ffffff' : '#140a12';
@@ -5767,12 +6056,12 @@ function runRecord(end) {                              // 한 판의 기록. end
   return { rid: G.rid, mode: G.mode, end: end, t: Math.round(G.t * 10) / 10, score: calcScore(end === 'clear'), lv: G.level, kills: G.kills, len: segs.length,
     boss: G.bossKills, ph: G.phase, fus: G.fusions, fz: fz.join(','), ft: G.fuseLog.join(','), segs: base.join(','), pas: pas.join(','),
     hits: 'b' + h.b + ',c' + h.c + ',e' + h.e + ',s' + h.s + ',w' + h.w + ',z' + h.z + ',x' + h.x + ',l' + h.l + ',o' + h.o + ',m' + h.m + ',k' + h.k + ',f' + h.f + ',t' + (h.t || 0), by: G.lastHit || '', dm: dm.join(','),
-    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), pk: G.perkLog.join('+'), px: G.phxAt || 0, pxb: G.phxBy || '', pxs: G.perks.phoenix || 0, lhp: Math.round(G.lastHp || 0), kg: G.keepGot, kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, wm: (WORMS[G.worm] || WORMS[0]).id, ld: loadCode(), st: G.setLog.join('+'), wd: Object.keys(G.wDmg).map(function (k) { return k + Math.round(G.wDmg[k]); }).join(','), ct: G.catAll, sk: G.skipN,
+    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), pk: G.perkLog.join('+'), px: G.phxAt || 0, pxb: G.phxBy || '', pxs: G.perks.phoenix || 0, lhp: Math.round(G.lastHp || 0), kg: G.keepGot, kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, wm: (WORMS[G.worm] || WORMS[0]).id, ld: loadCode(), st: G.setLog.join('+'), wd: Object.keys(G.wDmg).map(function (k) { return k + Math.round(G.wDmg[k]); }).join(','), ct: G.catAll, cm: G.catMiss, bb: G.brk, sk: G.skipN,
     stt: G.setAt.join('+'), bs: bl.join('+'), fvs: Math.round(G.fvSec), fvx: G.fvBox, fvb: G.fvBoss, fvf: Math.round(G.fvFull), fvl: G.fvS, cb: G.comboMax, pl: G.phLv.join('+'), el: G.elK + '/' + G.eliteN,
     bp: 'p' + bp[0] + 'w' + bp[1] + 'f' + bp[2] + 'c' + bp[3], fd: G.fuseDecl, mhp: G.maxHp, lg: LANG, dx: dexFound(), bk: G.basic, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 };
 }
 function logRun(end, beacon) {
-  if (DEV || !logOn() || !G || G.demo) return;        // 개발자 모드의 판은 기록하지 않는다
+  if (DEV || !logOn() || !G || G.demo || G.prac) return;        // 연습과 개발자 모드의 판은 기록하지 않는다
   logSend('runs', runRecord(end), beacon);
 }
 
@@ -5842,7 +6131,7 @@ function lbSubmit(res, nick) {
   if (LB.status === 'connecting') { LB.pending = true; LB.sub = 'wait'; LB.subMsg = '랭킹 서버에 연결하는 중…'; return; }
   const entry = { name: nick, score: res.score, time: Math.round(res.time * 10) / 10, kills: res.kills, level: res.level, len: res.len, at: Date.now() };
   lbSaveLocal(entry);
-  if (rankClosed()) { LB.sub = 'local'; LB.subMsg = rankOver() ? '시즌 3이 끝나서 이 기기에만 기록했습니다' : '오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/17(목) 18:00에 열립니다'; return; }
+  if (rankClosed()) { LB.sub = 'local'; LB.subMsg = rankOver() ? '지금은 랭킹이 닫혀 있어 이 기기에만 기록했습니다' : '오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/17(목) 18:00에 열립니다'; return; }
   if (LB.kind === 'fb') { fbSubmit(entry, nick); return; }
   if (!lbOnline() || !LB.db) { LB.sub = 'local'; LB.subMsg = '공유 랭킹에 연결되지 않아 이 브라우저에만 기록했습니다'; return; }
   if (!LB.uid || LB.canWrite === false) { LB.sub = 'local'; LB.subMsg = '보기 전용 권한이라 공유 랭킹에는 올릴 수 없습니다 (참여자 권한 필요)'; return; }
@@ -6375,7 +6664,8 @@ function drawAuras() {
 
 function drawBoss(e, fl) {
   if (e.intro > INTRO_T - INTRO_LAND) { drawBossMark(e); return; }      // 아직 내려앉기 전: 자리만 표시한다
-  if (e.var === 1 && e.pr && !e.pr.out) {             // 눈 감옥의 벽: 블록 사이를 잇는 얼음 고리 (빈틈으로 나갈 수 없다는 표시)
+  if (G.mode === 'rank' && !G.demo) drawSeaBoss(e);
+  if (e.var === 1 && e.pr && !e.pr.out) {             // 얼음 감옥의 벽: 블록 사이를 잇는 얼음 고리 (빈틈으로 나갈 수 없다는 표시)
     worldT();
     ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(190,228,255,' + (0.4 + 0.15 * Math.sin(G.t * 6)) + ')'; ctx.beginPath(); ctx.arc(e.pr.x, e.pr.y, e.pr.R, 0, TAU); ctx.stroke();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.setLineDash([10, 9]); ctx.beginPath(); ctx.arc(e.pr.x, e.pr.y, e.pr.R - 30, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
@@ -6414,6 +6704,7 @@ function drawBoss(e, fl) {
     ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.tx * len, e.y + e.ty * len); ctx.stroke();
   }
   if (FEAT.xmas) { xmasBoss(e, false, r, rage); xmasFlash(e); return; }
+  drawBig('whale', e.x, e.y, r * 1.1, e.ang, fl, rage, e.t); return;
   at(e.x, e.y);
   ctx.lineJoin = 'round';
   ctx.lineWidth = 3;
@@ -6479,6 +6770,7 @@ function drawEnemyBody(e) {
     case 'block': case 'clone': drawBossAdds(e, fl); break;
       case 'wagon': drawWagon(e, fl); break;
     case 'guard': drawGuard(e, fl); break;
+    case 'node': drawNode(e, fl); break;
     case 'elite':
       if (e.var > 0) { drawEliteVar(e, fl); break; }
       if (e.st === 1) {
@@ -6489,6 +6781,7 @@ function drawEnemyBody(e) {
         ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(e.x + e.tx * (660 + e.cnt * 25) * 0.85, e.y + e.ty * (660 + e.cnt * 25) * 0.85); ctx.stroke();      // 실제 돌진 거리만큼 그린다
         ctx.strokeStyle = fl ? '#ffffff' : e.color;
       }
+      drawBig('shark', e.x, e.y, r * 1.12, e.st === 1 || e.st === 2 ? Math.atan2(e.ty, e.tx) : (e.vx || e.vy ? Math.atan2(e.vy, e.vx) : e.ang), fl, false, e.t); break;
       at(e.x, e.y);
       ctx.lineWidth = 3;
       polyPath(ctx, 8, r, e.t * 0.9, r * 0.74);
@@ -7169,9 +7462,8 @@ function drawHUD() {
     ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,160,175,0.7)'; ctx.stroke();
     if (G.mode === 'rank' && !G.demo) {
       ctx.fillStyle = 'rgba(255,255,255,0.75)';                   // 체력 세 칸의 경계
-      ctx.fillRect(bx + bw * 0.33 - 1, by + 1, 2, bh - 2); ctx.fillRect(bx + bw * 0.66 - 1, by + 1, 2, bh - 2);
       ctx.textAlign = 'center'; ctx.font = F(11.5, 800);
-      const gr = boss.grog > 0, st2 = gr ? (boss.grogDR > 0 ? '그로기! 피해 감소 ' + Math.round(boss.grogDR * 100) + '%' : '그로기! 피해 감소 없음') : (boss.inv > 0 ? '보호막' : (bossWalled(boss) ? (boss.var === 1 ? '눈 감옥을 모두 부숴야 맞는다' : '고리 안에서는 맞지 않는다. 초록 틈으로 나가라') : '피해 감소 ' + Math.round(BOSS_DR * 100) + '%'));
+      const gr = boss.grog > 0, st2 = G.mode === 'rank' ? seaHint(boss) : gr ? (boss.grogDR > 0 ? '그로기! 피해 감소 ' + Math.round(boss.grogDR * 100) + '%' : '그로기! 피해 감소 없음') : (boss.inv > 0 ? '보호막' : (bossWalled(boss) ? (boss.var === 1 ? '얼음 감옥을 모두 부숴야 맞는다' : '고리 안에서는 맞지 않는다. 초록 틈으로 나가라') : '피해 감소 ' + Math.round(BOSS_DR * 100) + '%'));
       ctx.fillStyle = gr ? '#ffe36b' : 'rgba(205,218,242,0.85)';
       const zg = boss.gim && boss.gim.type === 'zone', sq = boss.gim && boss.gim.type === 'seq';
       if (!zg && !sq) ctx.fillText(st2, cssW / 2, by + bh + Math.round(10 * s));
@@ -7516,7 +7808,7 @@ function drawEventBox() {
 
 /* 타이틀 화면의 시즌 시상대. 시즌이 바뀌면 SEASON만 고치면 된다 */
 const SEASON = {
-  title: '시즌 3 우승자',
+  title: '지난 시즌 우승자',
   top: [
     { name: '냐리냥', score: 15208668 },             // 시즌 3 (12/17 18:00 ~ 12/20 23:59) 정산: 마감 시각 안에 등록됐고 플레이 기록과 점수가 일치하는 기록. 한 사람이 한 자리
     { name: '부', score: 8873230 },
@@ -7659,7 +7951,7 @@ function drawTitle() {
   }
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';      // 지금 실행 중인 파일이 최신인지 확인할 수 있게 빌드 번호를 보여 준다
   ctx.font = F(11, 600); ctx.fillStyle = 'rgba(170,190,230,0.75)';
-  ctx.fillText('빌드 ' + GAME_VERSION + (rankOver() ? ' · 시즌 3 종료' : (rankClosed() ? ' · 시즌 3 오픈 베타' : ' · 시즌 3')), cssW - 10 * s, cssH - 12 * s);
+  ctx.fillText('빌드 ' + GAME_VERSION + (rankOver() ? ' · 시험판' : (rankClosed() ? ' · 시즌 3 오픈 베타' : ' · 시즌 3')), cssW - 10 * s, cssH - 12 * s);
   ctx.textAlign = 'center';
   drawEventBox();
   drawPodium();
@@ -8373,10 +8665,6 @@ function updateRangs(dt) {
   const ea = enemies.a;
   for (let i = rangs.n - 1; i >= 0; i--) {
     const b = rangs.a[i]; SRC = b.src || '';
-    if (b.back && synW() === 'laser' && synOn(SRC)) {      // 새 캐릭터: 돌아오는 지팡이가 머리 곁을 지나면 받는다
-      const qx = b.x - G.hx, qy = b.y - G.hy;
-      if (qx * qx + qy * qy < SYN.catR * SYN.catR && b.kind !== 3) { G.catN = Math.min(SYN.catMax, G.catN + 1); G.catT = SYN.catT; G.catAll++; ring(G.hx, G.hy, 8, 44, 0.2, '#6dffa8', 3); b.own = null; b.seg = null; poolFree(rangs, i); continue; }
-    }
     b.t += dt; b.spin += dt * 20;
     if (b.kind === 3) {                              // 분열 지팡이: 정해진 시간에 맞춰 나갔다가 받을 자리로 돌아온다
       const u = b.t / b.T;
@@ -8410,17 +8698,19 @@ function updateRangs(dt) {
 function drawRangs() {
   if (G && !G.demo) {                                // 분열 지팡이가 돌아올 자리
     let any = false;
-    for (let i = 0; i < G.segs.length; i++) {
-      const s = G.segs[i];
-      if (s.type !== 'cross' || !s.aw || !s.fly) continue;
+    for (let i = 0; i <= G.segs.length; i++) {
+      const own = i === G.segs.length, s = own ? G.ctc : G.segs[i];      // 맨 끝은 받돌이의 받을 자리
+      if (!s || !s.fly || (!own && (s.type !== 'cross' || !s.aw))) continue;
+      LY = 'd';
       if (!any) { worldT(); any = true; }
       const cr = HIDDEN.cross.st.catch, k = clamp(s.t2 / (s.tT || 1), 0, 1), gc = s.got ? '#6dffa8' : '#ffe36b';      // 받기 전에는 금빛, 받은 뒤에는 초록
       ctx.beginPath(); ctx.arc(s.mx, s.my, cr, 0, TAU); ctx.fillStyle = s.got ? 'rgba(109,255,168,0.16)' : 'rgba(255,227,107,0.2)'; ctx.fill();
       ctx.lineWidth = 4; ctx.strokeStyle = gc; ctx.stroke();
       if (s.got) continue;                           // 받은 뒤에는 남은 시간 고리와 숫자를 그리지 않는다
       ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.5 * (1 - k)) + ')'; ctx.beginPath(); ctx.arc(s.mx, s.my, cr + k * 36, 0, TAU); ctx.stroke();      // 남은 시간: 바깥 고리가 줄어든다
-      ctx.font = '900 15px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff4c2'; ctx.fillText('×' + SPLIT_N[Math.min(SPLIT_N.length - 1, (s.stage | 0) + 1)], s.mx, s.my);
+      ctx.font = '900 15px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff4c2'; ctx.fillText('×' + (own ? CAT_N : SPLIT_N)[Math.min((own ? CAT_N : SPLIT_N).length - 1, (s.stage | 0) + 1)], s.mx, s.my);
     }
+    LY = 'p';
   }
   if (G && G.candyT > 0) {                           // 사탕 폭풍: 화면 가득 사탕이 비스듬히 쏟아진다
     worldT();
@@ -8430,6 +8720,7 @@ function drawRangs() {
       const h1 = hash01(i * 12.9898), h2 = hash01(i * 78.233), sp = 900 + h2 * 700;
       const y = camY + ((h1 * VH + tt * sp) % (VH + 80)) - 40, x = camX + ((h2 * (VW + 300) + ((h1 * VH + tt * sp) % (VH + 80)) * 0.35) % (VW + 300)) - 150, r = 7 + (i % 4) * 2;
       ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = r * 0.7; ctx.beginPath(); ctx.moveTo(x - 0.35 * 46, y - 46); ctx.lineTo(x, y); ctx.stroke();      // 꼬리
+      if (!FEAT.xmas) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x + r * 0.35, y + r * 1.6); ctx.lineTo(x - r * 0.9, y - r * 1.2); ctx.lineTo(x + r * 0.5, y - r * 1.5); ctx.closePath(); ctx.fill(); continue; }
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fillStyle = i % 3 === 0 ? '#ff5d6c' : (i % 3 === 1 ? '#ffffff' : '#7dffb0'); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = i % 3 === 1 ? '#e8344a' : '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r * 0.55, tt * 9 + i, tt * 9 + i + 3.6); ctx.stroke();      // 소용돌이 줄무늬
     }
@@ -8482,7 +8773,7 @@ const SETS = {
   bomb: { name: '연쇄 폭발', desc: '적을 잡으면 10% 확률로 터진다' },
   rainbow: { name: '무지개', desc: '모든 무기 피해 +15%, 몸집과 꼬리 길이가 절반으로 줄어든다' },
   odd: { name: '홀수 박자', desc: '3초마다 충격파가 주변의 적을 밀쳐 낸다' },      // 타이틀에 늘어선 무기의 첫째·셋째·다섯째(침·번개·방패)를 모두 Lv.3 이상으로
-  even: { name: '짝수 박자', desc: '4초마다 폭죽 두 발이 가까운 적에게 터진다' }     // 둘째·넷째·여섯째(화염·지팡이·폭탄)를 모두 Lv.3 이상으로
+  even: { name: '짝수 박자', desc: '4초마다 가까운 적 둘에게 폭발이 터진다' }     // 둘째·넷째·여섯째(화염·지팡이·폭탄)를 모두 Lv.3 이상으로
 };
 const PAR_LV = 3, PAR_PUSH_R = 200, PAR_POP_R = 95, PAR_ODD = ['sting', 'bolt', 'shield'], PAR_EVEN = ['flame', 'laser', 'bomb'];
 const SET_KEYS = ['sting', 'flame', 'bolt', 'laser', 'shield', 'bomb', 'rainbow', 'odd', 'even'];
@@ -8506,18 +8797,18 @@ const SET_RUMOR = {                                  // 보스의 마지막 말:
   sting: ['…침을 여럿 달고 다니는 뱀 위로는… 가시가 비처럼 쏟아진다던데…', '…침 마디가 넷이면… 가시 비가 내린다던데…'],
   flame: ['…불을 여럿 두른 뱀은… 지나간 자리가 탄다던데…', '…화염 오라 마디가 넷이면… 지나간 자리에 불길이 남는다던데…'],
   bolt: ['…번개를 여럿 품은 뱀 곁에는… 벼락이 떨어진다던데…', '…번개 마디가 넷이면… 가까운 적에게 벼락이 친다던데…'],
-  laser: ['…지팡이를 여럿 든 뱀 둘레에는… 바람이 돈다던데…', '…지팡이 사탕 마디가 넷이면… 회오리가 적을 밀어낸다던데…'],
+  laser: ['…부메랑을 여럿 든 뱀 둘레에는… 바람이 돈다던데…', '…부메랑 마디가 넷이면… 회오리가 인다던데…'],
   shield: ['…방패를 여럿 두른 뱀은… 한 대쯤은 안 맞는다던데…', '…방패 마디가 넷이면… 막이 한 대를 대신 맞아 준다던데…'],
   bomb: ['…폭탄을 여럿 끌고 다니는 뱀에게 죽으면… 같이 터진다던데…', '…폭탄 꼬리 마디가 넷이면… 죽은 적이 잇달아 터진다던데…'],
   rainbow: ['…여섯 가지를 고루 키운 뱀은… 무지갯빛으로 빛난다던데…', '…여섯 가지 무기를 모두 2까지만 키워도… 무지개가 뜬다던데…'],
   odd: ['…첫째, 셋째, 다섯째… 홀수끼리 뭉치면 파동이 인다던데…', '…첫째, 셋째, 다섯째 무기를 모두 3까지 키우면… 충격파가 적을 밀쳐 낸다던데…'],
-  even: ['…둘째, 넷째, 여섯째… 짝수끼리 뭉치면 뭔가 터진다던데…', '…둘째, 넷째, 여섯째 무기를 모두 3까지 키우면… 폭죽이 쌍으로 터진다던데…'],
+  even: ['…둘째, 넷째, 여섯째… 짝수끼리 뭉치면 뭔가 터진다던데…', '…둘째, 넷째, 여섯째 무기를 모두 3까지 키우면… 폭발이 쌍으로 터진다던데…'],
   'H:gatling': ['…기관침은 흥이 끝까지 오르면… 멈추지 않는 폭풍이 된다던데…', '…기관침에 열광을 5까지… 그러면 폭풍침이 깨어난다던데…'],
   'H:inferno': ['…지옥불은 몸집이 끝까지 커지면… 모든 걸 끌어당긴다던데…', '…지옥불에 최대 HP를 5까지… 그러면 블랙홀이 열린다던데…'],
-  'H:prism': ['…사탕 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…', '…사탕 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…'],
+  'H:prism': ['…칼날 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…', '…칼날 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…'],
   'H:storm': ['…뇌우는 손이 끝까지 빨라지면… 발밑에서 벼락이 친다던데…', '…뇌우에 공격 속도를 5까지… 그러면 천둥 질주가 시작된다던데…'],
   'H:bastion': ['…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…', '…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…'],
-  'H:cross': ['…십자 지팡이는 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…', '…십자 지팡이에 이동 속도를 5까지… 그러면 분열 지팡이가 된다던데…'],
+  'H:cross': ['…십자 부메랑은 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…', '…십자 부메랑에 이동 속도를 5까지… 그러면 분열 부메랑이 된다던데…'],
   'H:sunring': ['…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…', '…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…'],
   'H:plasma': ['…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…', '…플라스마 폭풍에 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…']
 };
@@ -8773,8 +9064,8 @@ function ltDo(s) {
 }
 function ltTok(q) { return q.split(/( \+ | = | → |\+|=)/).map(function (x, i) { return i % 2 ? x : ltDo(x); }).join(''); }
 function ltList(q, sep) { return q.split(sep).map(ltDo).join(sep); }
-const EN = {"시즌 3 우승자": "Season 3 winners", "바로 합치기": "Fuse now", "12/17(목) 18:00 시작 · 12/20(일) 23:59 마감": "Starts Thu 12/17 18:00 · ends Sun 12/20 23:59", "마감됐습니다. 12/21(월)에 집계합니다": "Closed. Results are tallied on Mon 12/21", "공지": "Notice", "시즌 3 마감: 12월 20일(일) 23:59": "Season 3 ends Sun, Dec 20 at 23:59", "스팀 포팅 준비 때문에 랭킹 이벤트를 일주일 일찍 마칩니다.": "The ranking event ends a week early because of preparations for the Steam port.", "처음 안내한 마감은 12월 27일이었습니다. 죄송합니다.": "The deadline announced earlier was Dec 27. We are sorry.", "불사조(사용함)": "Phoenix (used)", "스택을 모아 F로 씁니다. 피버 중에는 무적입니다. 지옥에서는 훨씬 천천히 찹니다.": "Build stacks and spend them with F. You are invincible during Fever. In Hell it fills far more slowly.", "지옥에서 피버가 너무 빨리 차서 무적이 끝없이 이어지던 문제를 고쳤습니다. 공정하게 다시 겨루도록 시즌 3 랭킹을 초기화했습니다. 죄송합니다.": "In Hell, Fever filled so fast that invincibility could be chained endlessly; this is fixed. To keep the competition fair, the Season 3 ranking has been reset. We are sorry.", "지옥에 도착했습니다. 어려워지는 대신 점수가 크게 오릅니다": "Welcome to Hell. It gets harder, but scores rise sharply", "▲ 적 처치 점수가 크게 오릅니다": "▲ Kill score rises sharply", "▼ 회복량이 줄어들고, 시간이 갈수록 더 줄어듭니다": "▼ Healing is reduced and keeps dropping over time", "▼ 피버가 훨씬 천천히 찹니다": "▼ Fever fills far more slowly", "▼ 피버로 얻는 경험치가 줄어듭니다": "▼ Fever grants less XP", "▲ 몬스터의 체력과 피해가 점점 커집니다": "▲ Monster health and damage keep growing", "12/17 핫픽스": "Dec 17 hotfix", "피버 무적이 의도보다 훨씬 길게 이어지던 문제를 고쳤습니다. 공정하게 다시 겨루도록 시즌 3 랭킹을 초기화했습니다. 죄송합니다.": "Fever invincibility lasted far longer than intended; this is fixed. To keep the competition fair, the Season 3 ranking has been reset. We are sorry.", "최대 6초 무적입니다. 끝나면 1분 뒤에 다시 켤 수 있습니다. 위급할 때 쓰세요.": "Up to 6 seconds of invincibility. After it ends you must wait one minute to use it again. Save it for emergencies.", "선물줘님께 (이 기기에만 보이는 안내)": "To 선물줘 (shown on this device only)", "첫날 1위 기록(17,844,892점)은 조작이 아니라는 것을 로그로 확인했습니다. 다만 피버 무적 문제를 고치면서 랭킹을 초기화하게 됐습니다. 애써 세운 기록을 지워 죄송합니다. 따로 보상을 드리고 싶으니 만든 사람에게 연락 주세요.": "We checked the logs and confirmed that your day-one #1 record (17,844,892) was not tampered with. However, fixing the Fever invincibility problem meant resetting the ranking. We are sorry for wiping a record you worked hard for. We would like to make it up to you, so please contact the developer.", "무적": "Invincible", "스택을 모아 F로 씁니다. 무적은 켠 뒤 3초뿐이고 30초 뒤에 다시 켤 수 있습니다. 위급할 때 쓰세요.": "Build stacks and spend them with F. You are invincible for only 3 seconds and must wait 30 seconds to use it again. Save it for emergencies.", "무적 끝! 이제 맞는다": "Invincibility over! You can be hit", "올릴 것이 없어 점수 +3,000": "Nothing to raise, so +3,000 points", "꼬리 조합·히든·융합 점수가 크게 올랐습니다. 긴 꼬리로 버티면 최종 점수 최대 +25%.": "Tail combos, hidden weapons and fusions are worth far more. Holding a long tail adds up to +25% to your final score.", "체력 세 칸마다 보호막을 두릅니다. 보스마다 푸는 방법이 다릅니다.": "A shield goes up at each of three health bars, and every boss has its own way to break it.", "출전 준비 화면에서 지렁이 5종과 시작 무기를 고릅니다.": "On the loadout screen you pick one of five worms and your starting weapons.", "성장": "Growth", "레이저가 지팡이 사탕이 됐습니다. 히든 8종과 꼬리 조합 9종은 12월 21일(월) 공개.": "The Laser became the Candy Cane. The 8 hidden weapons and 9 tail combos will be revealed on Mon, Dec 21.", "지옥 전에 전부 완성할 수는 없습니다. 골라서 키우세요.": "You cannot finish everything before Hell. Choose what to build.", "스택을 모아 F로 씁니다. 피버 중에는 무적입니다.": "Build stacks and spend them with F. You are invincible during Fever.", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/17(목) 18:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Thu 12/17 at 18:00", "12/17(목) 18:00 시작 · 12/27(일) 23:59 마감": "Starts Thu 12/17 18:00 · ends Sun 12/27 23:59", "지옥 전에 전부 완성할 수는 없습니다. 골라서 키우세요. 보스를 잡으면 상자 셋. 도감(C), English(E).": "You cannot finish everything before Hell, so choose what to build. Bosses drop three boxes. Codex (C), English (E).", "긴 꼬리! 버티는 동안 최종 점수 보너스가 쌓인다": "Long tail! Your final-score bonus grows while you hold it", "긴 꼬리 보너스가 가득 찼다! 최종 점수 +25%": "Long tail bonus is full! Final score +25%", "긴 꼬리": "Long tail", "꼬리 조합·히든·융합 점수가 크게 올랐고, 꼬리 11마디 이상으로 버틴 시간만큼 최종 점수가 최대 +25% 붙습니다.": "Tail combos, hidden weapons and fusions are worth far more, and time spent with 11+ segments adds up to +25% to your final score.", "모든 무기 피해 +15%, 몸집과 꼬리 길이가 절반으로 줄어든다": "All weapon damage +15%; your body and tail shrink to half size", "30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 꼬리 조합을 하나 완성할 때마다 2초씩 빨라진다(최소 12초)": "Every 30s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. 2s faster per tail combo you complete (min 12s)", "1차 강화부터 강화 카드가 두 단계씩 오릅니다. 도감(C), English(E).": "From Phase 1, upgrade cards raise two levels at once. Codex (C), English (E).", "레벨업": "Level-up", "지렁이와 시작 무기": "Worms & starting weapons", "출전 준비 화면에서 지렁이 다섯 종류와 시작 무기를 고릅니다.": "On the loadout screen you pick one of five worms and your starting weapons.", "히든 무기와 꼬리 조합": "Hidden weapons & tail combos", "히든 여덟 가지와 꼬리 조합 아홉 가지의 조건은 12월 21일(월)에 공개합니다. 그 전에는 직접 찾아야 합니다.": "The conditions for the eight hidden weapons and nine tail combos will be revealed on Monday, Dec 21. Until then, find them yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane, and there are three new passives.", "1차 강화부터 레벨업마다 카드 두 장, 도감(C), English(E).": "Two cards per level-up from Phase 1, Codex (C), English (E).", "모든 무기 피해 +15%, 꼬리가 25% 압축되고 몸집이 15% 작아진다": "All weapon damage +15%; your tail is compressed 25% and your body is 15% smaller", "피해 감소": "Damage Reduction", "꼬리 11마디! 최종 점수 +10%": "11 segments! Final score +10%", "꼬리가 11마디보다 짧아졌다. 최종 점수 +10% 해제": "Tail is shorter than 11 segments. Final score +10% removed", "긴 꼬리(11마디 이상)": "Long tail (11+ segments)", "  최종 점수 +10%": "  final score +10%", "머리 20% · 몸통 50% 커짐": "Head 20% and body 50% larger", "모든 무기 피해 +15%, 꼬리가 25% 짧게 압축된다": "All weapon damage +15%, and your tail is compressed 25% shorter", "30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도와 상관없이 30초": "Every 30s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Always 30s, regardless of attack speed", "시즌 3 랭킹 대결! 3등까지 선물": "Season 3 ranking battle! Prizes for the top 3", "…플라스마 폭풍에 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Damage Reduction at 5… and the Eye of the Typhoon opens, they say…", "점수가 바뀌었습니다": "Scoring has changed", "꼬리 조합·히든·융합 점수가 크게 올랐고, 끝날 때 꼬리가 11마디 이상이면 최종 점수 +10%입니다.": "Tail combos, hidden weapons and fusions are worth far more, and ending a run with 11+ segments adds 10% to your final score.", "체력 세 칸마다 보호막을 두릅니다. 보스마다 다른 방법으로 직접 풀어야 그로기에 빠집니다.": "A shield goes up at each of three health bars. Break it the way each boss demands to make it groggy.", "마디 구성에 따라 보너스가 붙는 조합 아홉 가지. 조건은 직접 찾아야 합니다.": "Nine combos grant bonuses depending on your segments. Find the conditions yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 히든은 여덟 가지, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane; there are eight hidden weapons and three new passives.", "연속 처치로 스택을 모아 F로 씁니다. 피버 중에는 무적이라 위급할 때 쓰면 됩니다.": "Build stacks with kill streaks and spend them with F. You are invincible during Fever, so use it in a pinch.", "지렁이 다섯 종류, 1차 강화부터 카드 두 장, 도감(C), English(E).": "Five worms, two cards per level-up from Phase 1, Codex (C), English (E).", "자세한 내용은 패치 노트에": "Details are in the patch notes", "5레벨 등업권": "Lv.5 Ticket", "★ 5레벨 등업권": "★ Lv.5 Ticket", "5레벨 등업권!": "Lv.5 Ticket!", "올릴 것이 없어 피버 스택 +1": "Nothing to raise, so Fever stack +1", "올릴 것이 없어 점수 +1,000": "Nothing to raise, so +1,000 points", "한 장 더! 두 번째 카드를 고르세요": "One more! Pick your second card", "패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다": "Passive +1 44.5% · Weapon +1 44.5% · Lv.5 Ticket 10% (raise one thing you own straight to Lv.5) · Score-Keep Coin 1% (revive on the spot and keep your score). Killing a boss drops three boxes", "지렁이 다섯 종류와 시작 무기를 고릅니다. 1차 강화부터는 레벨업마다 카드를 두 장 고릅니다.": "Pick one of five worms and a starting loadout. From Phase 1 on, every level-up lets you pick two cards.", "보스전 중에는 레벨업이 뜨지 않고 끝난 뒤에 몰아서 고릅니다. 도감(C), English(E), 음량 조절이 생겼습니다.": "Level-ups do not appear during a boss fight; you pick them all afterwards. New: Codex (C), English (E) and volume controls.", "이번 패치에서 달라진 것": "What changed in this patch", "무기와 패시브": "Weapons & passives", "그 밖에": "Also", "체력이 세 칸입니다. 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 다른 방법으로 직접 풀어야 합니다.": "Bosses have three health bars. Each time one is depleted the boss raises a shield, and every boss has its own way to break it.", "보호막을 풀면 보스가 6초 동안 그로기에 빠집니다. 평소에는 보스가 받는 피해가 40% 줄어듭니다.": "Break the shield and the boss is groggy for 6 seconds. Otherwise bosses take 40% less damage.", "가짜 산타는 조여 오는 고리 안에서는 맞지 않고, 눈사람 왕은 눈 감옥을 다 부숴야 맞습니다.": "Fake Santa cannot be hit from inside his closing ring, and the Snowman King cannot be hit until the snow prison is destroyed.", "마디를 어떻게 달았는지에 따라 보너스가 붙는 조합 아홉 가지가 생겼습니다. 조건은 직접 찾아야 합니다.": "Nine new combos grant bonuses depending on how your segments are arranged. You have to find the conditions yourself.", "레이저가 던지는 지팡이 사탕으로 바뀌었고, 지팡이가 들어가는 초월·융합도 함께 바뀌었습니다.": "The Laser is now a thrown Candy Cane, and the transcended and fused weapons that use it changed with it.", "사탕 폭풍이 새로 생겼고 궤도 포격, 핵탄두, 네이팜을 다시 만들었습니다.": "Candy Storm is new, and Orbital Strike, Nuke and Napalm were rebuilt.", "히든은 여덟 가지가 됐고 조합식도 바뀌었습니다. 패시브 행운, 끈기, 열광이 새로 생겼습니다.": "There are now eight hidden weapons with new recipes. Three passives are new: Luck, Grit and Fervor.", "연속 처치를 이어 가면 게이지가 차서 스택으로 쌓입니다. F 키나 게이지를 누르면 모은 스택을 한꺼번에 씁니다(스택 하나에 2초).": "Keep a kill streak going to fill the gauge into stacks. Press F or tap the gauge to spend every stack at once (2 seconds per stack).", "피버 중에는 무적입니다. 위급하면 스택이 하나뿐이어도 써서 빠져나오세요.": "You are invincible during Fever. In a pinch, use it even with a single stack to get out.", "지렁이 다섯 종류와 시작 무기를 고릅니다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고릅니다.": "Pick one of five worms and a starting loadout. Level-ups do not appear during a boss fight; you pick them all afterwards.", "도감(C), English(E), 음량 조절이 생겼습니다.": "New: Codex (C), English (E) and volume controls.", "패치 노트 전체 보기": "Full patch notes", "패치 노트 전체 보기 (N)": "Full patch notes (N)", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다.": "Five needles fan out and pierce everything.", "5발 부채꼴, 피해 22, 관통 제한 없음 · 고유: 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce · Unique: fires twice as fast during Fever", "반경 265, 초당 피해 500 · 고유: 적을 끌어당기고 5초마다 붕괴(피해 700)": "Radius 265, 500 dmg/s · Unique: pulls enemies in and collapses every 5s (dmg 700)", "울타리 피해 120, 꺼지는 시간 절반 · 고유: 막은 탄을 가까운 적에게 되쏜다(피해 200)": "Fence dmg 120, half the downtime · Unique: reflects blocked bullets at a nearby enemy (dmg 200)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.": "Lightning spreads without end and bolts strike around your head.", "40마리 연쇄, 피해 90 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 200, 공격 속도가 빠를수록 자주)": "Chains 40, dmg 90 · Unique: three bolts around your head every 0.9s (dmg 200, faster with attack speed)", "세 겹의 구체가 적을 벨 때마다 생명력이 돌아온다.": "Three rings of orbs restore your life as they cut enemies down.", "구체 15개(세 겹), 피해 110 · 고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "15 orbs (three rings), dmg 110 · Unique: heal 1 HP per 12 orb kills (max 10 per minute)", "던진 부메랑을 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the boomerangs you throw more. Miss and you throw fewer.", "던진 지팡이를 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the canes you throw more. Miss and you throw fewer.", "최대 20개, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "최대 20자루, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20 canes, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "여덟 개의 불덩이가 넓게 돌며 고리 안을 불태우고, 피버를 앞당긴다.": "Eight fireballs orbit wide, burn everything inside the ring, and bring Fever sooner.", "불덩이 8개(피해 140), 고리 안 초당 300 · 고유: 피버 게이지가 30% 빨리 찬다": "8 fireballs (dmg 140), 300/s inside the ring · Unique: Fever gauge fills 30% faster", "폭풍이 넓어지고, 그 안으로 들어온 적 탄환이 느려진다.": "The storm widens, and enemy bullets that enter it slow down.", "반경 235, 초당 피해 230, 12마리 연쇄 · 고유: 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 · Unique: enemy bullets inside move 50% slower", "시즌 3이 끝나서 이 기기에만 기록했습니다": "Season 3 is over, so this run was saved on this device only", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/18(금) 10:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Fri 12/18 at 10:00", "시즌 3 랭킹 이벤트! 상품은 12/18(금) 공개": "Season 3 ranking event! Prizes revealed Fri 12/18", "12/18(금) 10:00 시작 · 12/27(일) 23:59 마감": "Starts Fri 12/18 10:00 · ends Sun 12/27 23:59", "시작 전까지는 오픈 베타 · 시작할 때 랭킹 초기화": "Open beta until the start · rankings reset at the start", "마감됐습니다. 12/28(월)에 집계합니다": "Closed. Results are tallied on Mon 12/28", "상품": "Prizes", "12/18(금)에 공개합니다": "Revealed on Fri 12/18", "광역 정리": "Screen clear","때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, blades rain across the screen and sweep every enemy at once. It has no regular attack.", "때가 되면 화면 가득 사탕이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, candy rains across the screen and sweeps every enemy at once. It has no regular attack.", "10초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도가 빠르면 더 자주": "Every 10s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Faster with attack speed", "…십자 지팡이는 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…thrown by a fast snake, the Cross Cane splits and multiplies with every catch, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 분열 지팡이가 된다던데…": "…Cross Cane with Move Speed at 5… and it becomes the Splitting Cane, they say…", "폭풍이 더 넓어지고, 감전이 더 자주 더 멀리 번진다. 폭풍 안으로 들어온 적 탄환은 느려진다.": "The storm grows wider and its shocks spread more often and farther. Enemy bullets entering the storm slow down.", "반경 235, 초당 피해 230, 12마리 연쇄(피해 90). 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 (dmg 90). Enemy bullets inside move 50% slower","보호막! 결계 안에서 눈덩이에 닿지 말고 사이로 지나가라": "Shield! Stay inside the barrier and weave between the snowballs without touching them", "결계 밖으로 나갔다! 보호막만 걷혔다": "You left the barrier! The shield just dropped", "십자 부메랑을 그대로 던지다가, 때가 되면 화면 가득 칼날이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Boomerang, and when the time comes blades rain across the screen and sweep every enemy.", "십자 지팡이를 그대로 던지다가, 때가 되면 화면 가득 사탕이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Cane, and when the time comes candy rains across the screen and sweeps every enemy.", "평소에는 4방향 부메랑(피해 200). 35초마다 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way boomerangs (dmg 200). Every 35s a storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "평소에는 4방향 지팡이(피해 200). 35초마다 사탕 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way canes (dmg 200). Every 35s a Candy Storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "…십자 지팡이는 발 빠른 뱀이 던지면… 하늘에서 사탕이 쏟아진다던데…": "…thrown by a fast snake, the Cross Cane makes candy pour from the sky, they say…", "터지면서 닿은 적 모두에게 불을 붙인다. 타던 적이 죽으면 폭발해 불이 옮겨붙는다.": "Its blast sets every enemy it touches on fire. Burning enemies explode on death and spread the fire.", "폭발 반경 180, 피해 120 (보스·엘리트 2배) + 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "Blast radius 180, dmg 120 (×2 vs bosses & elites) + burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "반경 150, 피해 170(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, dmg 170 (×2 vs bosses & elites), clears bullets, stuns 1.5s", "유도 미사일 3발, 피해 60 (보스·엘리트 2배)": "3 homing missiles, dmg 60 (×2 vs bosses & elites)", "지뢰 3개, 반경 95, 피해 200(보스·엘리트 2배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다": "3 mines, radius 95, dmg 200 (×2 vs bosses & elites), regrow after 1s. Blasts clear nearby bullets","보호막! 눈덩이에 닿지 말고 사이로 지나가라. 남은 눈덩이가 보스의 방어를 깎는다": "Shield! Weave between the snowballs without touching them. The ones left will wear down the boss defense", "눈덩이가 방어를 다 깎았다! 지금 몰아쳐라": "The snowballs stripped all its defense! Attack now","레벨업 대기 (보스전 뒤)": "Level-up waiting (after the boss)", "다음 출구": "NEXT EXIT","아무 방향으로나 부메랑을 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws boomerangs in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.", "아무 방향으로나 지팡이를 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws candy canes in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.","고리 안에서는 산타가 안 맞는다! 초록 틈으로 나가라": "Santa takes no damage while you are inside the ring! Get out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The train is closing in again! Get out through the green gap to hit him", "고리 안에서는 안 맞는다": "No damage from inside the ring", "감옥 안에서는 안 맞는다": "No damage from inside the prison", "고리 밖이다! 지금 산타를 때려라": "You are outside the ring! Hit Santa now", "출구": "EXIT", "보호막! 선이 다 그어지면 병정들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Shield! When all the lines are drawn the soldiers charge at once. Get to an empty spot", "밟혔다! 선이 다시 그어진다": "Trampled! The lines are being drawn again", "받았다!": "Caught!", "받을 때마다 1→2→4→6→8→12→16→20개, 거리 520, 피해 330 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다. 한 박자 1.5~2.5초": "Each catch: 1→2→4→6→8→12→16→20 canes, range 520, dmg 330 (once each way). A miss drops one step. One beat is 1.5–2.5s","분열 부메랑": "Splitting Boomerang", "분열 지팡이": "Splitting Cane", "아무 방향으로나 던진 부메랑이 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Boomerangs thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "아무 방향으로나 던진 지팡이가 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Candy canes thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "받을 때마다 1→2→4→6→8→12→16개, 피해 150 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다": "Each catch: 1→2→4→6→8→12→16 canes, dmg 150 (once each way). A miss drops one step", "눈 감옥! 블록을 모두 부숴야 풀린다": "Snow prison! Break every block to get out", "눈 감옥이 무너졌다": "The snow prison crumbled", "눈 감옥을 부쉈다!": "Snow prison broken!", "막힘": "Blocked", "눈 감옥을 모두 부숴야 맞는다": "Break the whole snow prison to hit the boss", "고리 안에서는 맞지 않는다. 초록 틈으로 나가라": "No damage from inside the ring. Slip out through the green gap", "선물 열차의 고리 안에서는 산타가 맞지 않는다. 초록 틈으로 나가라": "Santa takes no damage while you are inside the gift train ring. Slip out through the green gap", "눈 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the snow prison? Break every block. The boss takes no damage until then", "빙결 파동은 멀리 벗어나 피하라. 닿은 마디는 잠깐 언다": "Run far from the freezing wave. Segments it touches freeze briefly", "마디가 얼어붙었다! 잠시 뒤 녹는다": "Segments frozen! They thaw shortly","이 순서대로": "In this order","보호막! 산타 뒤에 늘어선 순서대로 같은 선물을 먹어라": "Shield! Eat the matching gifts in the order lined up behind Santa", "순서가 틀렸다! 처음부터 다시": "Wrong order! Start over", "눈보라에 따라잡혔다! 더 안쪽으로 돌아라": "The blizzard caught you! Circle closer in", "밟혔다! 병정들이 다시 온다": "Trampled! The soldiers are coming again", "보호막! 지금 보여 주는 눈꽃을 기억해 같은 모양의 자리로 들어가라": "Shield! Remember this snowflake and enter the spot with the same shape", "이 모양을 기억하라": "Remember this shape", "기억한 모양의 자리로": "Go to the shape you saw", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 160": "Every 1.3s, seven blasts: first radius 175, the rest 125, dmg 160","2발씩 초고속 연사, 피해 28, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "2-shot rapid fire, dmg 28, pierces 3. One stream targets bosses & elites first", "22마리 연쇄, 피해 80, 빠른 주기": "Chains 22, dmg 80, fast cycle", "구체 8개(두 겹), 피해 70": "8 orbs (2 rings), dmg 70", "2발 연사, 피해 34, 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "2-shot fire, dmg 34, burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "울타리에 닿는 적 피해 55, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 55 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "거리 760, 피해 380 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 380 (once each way), pierces all", "8방향, 거리 470, 피해 180 (오갈 때 한 번씩)": "8 directions, range 470, dmg 180 (once each way)", "불붙은 부메랑을 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs toward the nearest enemy and the opposite way. Fire stays where they passed.", "불붙은 지팡이를 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes toward the nearest enemy and the opposite way. Fire stays where they passed.","관통 창": "Piercing Lance", "사탕 창": "Candy Lance", "불꽃 부메랑": "Flame Boomerang", "불꽃 지팡이": "Flame Cane", "번개 풍차": "Thunder Windmill", "번개 바람개비": "Thunder Pinwheel", "칼날 결계": "Blade Barrier", "사탕 결계": "Candy Barrier", "멀리 날아가는 커다란 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying lance at big enemies. It pierces everything it touches and cuts again on the way back.", "멀리 날아가는 커다란 지팡이 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying candy lance at big enemies. It pierces everything it touches and cuts again on the way back.", "거리 760, 피해 260 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 260 (once each way), pierces all", "불붙은 부메랑을 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs to both sides. Fire stays where they passed.", "불붙은 지팡이를 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes to both sides. Fire stays where they passed.", "부메랑 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Boomerang dmg 85 (once each way) + fire for 3.2s (130/s)", "지팡이 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Cane dmg 85 (once each way) + fire for 3.2s (130/s)", "긴 날이 마디를 축으로 쉬지 않고 돈다. 닿는 적에게 번개가 튄다.": "A long blade spins around the segment without rest. Lightning jumps to enemies it touches.", "커다란 지팡이가 마디를 축으로 바람개비처럼 돈다. 닿는 적에게 번개가 튄다.": "A giant candy cane spins around the segment like a pinwheel. Lightning jumps to enemies it touches.", "양쪽으로 도는 날, 길이 340, 피해 55 + 번개": "Two-way spinning blade, length 340, dmg 55 + lightning", "양쪽으로 도는 지팡이, 길이 340, 피해 55 + 번개": "Two-way spinning cane, length 340, dmg 55 + lightning", "머리를 둘러싼 세모 울타리가 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A triangular fence spins around the head. It cuts enemies and erases bullets it touches.", "박하사탕 셋을 지팡이로 엮은 울타리가 머리 둘레를 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A fence of three peppermints linked by candy canes spins around the head. It cuts enemies and erases bullets it touches.", "울타리에 닿는 적 피해 40, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 40 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "울타리 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반": "Fence dmg 120, blocked bullets are fired back at a nearby enemy (dmg 200), half the downtime", "…사탕 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Candy Barrier sends bullets back for a snake that will not give up, they say…", "…사탕 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Candy Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다. 피버가 켜지면 폭풍이 된다.": "Five streams of stingers fan out and pierce everything. In Fever it becomes a storm.", "5발 부채꼴 연사, 피해 22, 관통 제한 없음. 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce. Fires twice as fast during Fever", "불의 영역이 적을 끌어당기며 태우고, 주기적으로 붕괴한다.": "The fire field pulls enemies in and burns them, and collapses at intervals.", "반경 265, 초당 피해 500, 주변의 적을 끌어당긴다. 5초마다 붕괴(피해 700, 더 넓게 끌어당김)": "Radius 265, 500 dmg/s, pulls nearby enemies in. Collapses every 5s (dmg 700, wider pull)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 쉬지 않고 떨어진다.": "Lightning spreads without end, and thunderbolts keep falling around the head.", "40마리 연쇄, 피해 90. 0.9초마다 머리 둘레 세 곳에 낙뢰(반경 100, 피해 200). 공격 속도가 빠를수록 자주 떨어진다": "Chains 40, dmg 90. Every 0.9s, thunderbolts strike three spots around the head (radius 100, dmg 200). Faster with attack speed","4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 4:30, then one of four every 2:30. Bosses normally take 40% less damage and have three health bars. When a bar is gone a shield goes up; break it yourself and the boss is groggy for 6s (no damage reduction). Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not killed within the time limit; in Hell it enrages after 90s. Level-ups do not appear during a boss fight; you pick them all afterwards.","탄을 쏘는 적을 먼저 잡거나 방패 구체로 막으세요": "Kill the enemies that shoot first, or block with shield orbs","보스의 선물 폭탄": "Boss gift bomb", "열차가 다 조이면 한가운데에 선물이 떨어집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes, a gift drops in the middle. Move to the edge or slip out through the green gap","합체": "Fuse", "…침을 여럿 달고 다니는 뱀 위로는… 가시가 비처럼 쏟아진다던데…": "…they say thorns rain down on a snake that carries many Stings…", "…침 마디가 넷이면… 가시 비가 내린다던데…": "…four Sting segments… and thorns rain down, they say…", "…불을 여럿 두른 뱀은… 지나간 자리가 탄다던데…": "…a snake wrapped in many flames… the ground burns where it has been, they say…", "…화염 오라 마디가 넷이면… 지나간 자리에 불길이 남는다던데…": "…four Flame Aura segments… and fire stays where you passed, they say…", "…번개를 여럿 품은 뱀 곁에는… 벼락이 떨어진다던데…": "…lightning strikes beside a snake that holds many bolts, they say…", "…번개 마디가 넷이면… 가까운 적에게 벼락이 친다던데…": "…four Lightning segments… and thunder strikes nearby enemies, they say…", "…지팡이를 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…wind circles a snake that carries many canes, they say…", "…지팡이 사탕 마디가 넷이면… 회오리가 적을 밀어낸다던데…": "…four Candy Cane segments… and a whirlwind pushes enemies away, they say…", "…방패를 여럿 두른 뱀은… 한 대쯤은 안 맞는다던데…": "…a snake ringed with many shields… shrugs off a hit now and then, they say…", "…방패 마디가 넷이면… 막이 한 대를 대신 맞아 준다던데…": "…four Shield segments… and a barrier takes one hit for you, they say…", "…폭탄을 여럿 끌고 다니는 뱀에게 죽으면… 같이 터진다던데…": "…die to a snake dragging many bombs… and you blow up with it, they say…", "…폭탄 꼬리 마디가 넷이면… 죽은 적이 잇달아 터진다던데…": "…four Bomb Tail segments… and fallen enemies explode one after another, they say…", "…기관침은 흥이 끝까지 오르면… 멈추지 않는 폭풍이 된다던데…": "…when its frenzy peaks, the Gatling Sting becomes a storm that never stops, they say…", "…기관침에 열광을 5까지… 그러면 폭풍침이 깨어난다던데…": "…Gatling Sting with Frenzy at 5… and Storm Sting awakens, they say…", "…지옥불은 몸집이 끝까지 커지면… 모든 걸 끌어당긴다던데…": "…when its body grows to the limit, Inferno pulls everything in, they say…", "…지옥불에 최대 HP를 5까지… 그러면 블랙홀이 열린다던데…": "…Inferno with Max HP at 5… and a Black Hole opens, they say…", "…광선 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Beam Barrier sends bullets back for a snake that will not give up, they say…", "…광선 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Beam Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "…뇌우는 손이 끝까지 빨라지면… 발밑에서 벼락이 친다던데…": "…when its hands are at their fastest, Thunderstorm strikes from under your feet, they say…", "…뇌우에 공격 속도를 5까지… 그러면 천둥 질주가 시작된다던데…": "…Thunderstorm with Attack Speed at 5… and the Thunder Run begins, they say…", "…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…": "…the Twin Orbit gives a lucky snake its life back, little by little, they say…", "…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…": "…Twin Orbit with Luck at 5… and the Ring of Immortality turns, they say…", "…십자 지팡이는 발 빠른 뱀이 던지면… 여덟 갈래로 퍼진다던데…": "…thrown by a fast snake, the Cross Cane spreads eight ways, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 사탕 폭풍이 분다던데…": "…Cross Cane with Move Speed at 5… and the Candy Storm blows, they say…", "…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…": "…when its pull is at its strongest, the Sun Ring becomes a small sun, they say…", "…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…": "…Sun Ring with Magnet Range at 5… and the Little Sun rises, they say…", "…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…": "…when its scales are at their hardest, the Plasma Storm opens its eye, they say…", "…플라스마 폭풍에 몸통 충돌 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Self-collision Reduction at 5… and the Eye of the Typhoon opens, they say…","보호막! 보스와 같은 모양의 눈꽃 자리로 들어가라": "Shield! Enter the snowflake spot that matches the boss", "모양이 다르다! 마디가 얼어붙었다": "Wrong shape! Segments frozen", "마디가 얼어붙었다! 같은 모양의 자리로 들어가라": "Segments frozen! Get into the matching spot", "이 모양의 자리로": "Go to this shape","선물 열차가 조여 온다! 초록 틈으로 빠져나가라": "The gift train is closing in! Slip out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 빠져나가라": "The train is closing in again! Slip out through the green gap", "선물 열차가 조여 온다. 초록 틈으로 빠져나가라": "The gift train is closing in. Slip out through the green gap", "화차는 부술 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The wagons cannot be destroyed. Slip out through the green gap when it comes around","핵탄두": "Nuke", "화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.": "A screen-clearing giant bomb. It leaves a radiation zone where it lands.", "폭발 반경 350, 피해 660 (보스·엘리트 3배). 방사능 지대 4초(초당 150)": "Blast radius 350, dmg 660 (×3 vs bosses & elites). Radiation zone 4s (150/s)", "하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.": "A shell drops from the sky and bounces between enemies, exploding again and again.", "다섯 번 폭발, 반경 115, 피해 200 (보스·엘리트 2배)": "Five blasts, radius 115, dmg 200 (×2 vs bosses & elites)","기본이": "Basic", "기본 시작 무기와 함께면 처치 점수 +15%": "With the Basic loadout: kill score +15%", "특성 없음 (모든 수치가 기준값)": "No trait (all stats at baseline)", "침 Lv.1 두 마디로 시작 (기본이와 함께면 처치 점수 +15%)": "Start with two Lv.1 Sting segments (with Basic: kill score +15%)", "기본에 충실하시네요! 처치 점수 +15%": "Sticking to the basics! Kill score +15%", "기본에 충실": "Basics", "점수 특성": "Score perk", "처치 점수": "Kill score", "그로기! 피해 감소 없음": "GROGGY! No damage reduction", "보호막": "Shield","지금 합칠 수 있는 것": "Can fuse now", "조금만 더 올리면": "A few more levels", "없음": "None", "히든": "Hidden", "특성": "Perks", "꼬리 조합": "Tail combos","보호막! 선물을 숫자 순서대로 먹어라": "Shield! Eat the gifts in number order", "보호막! 병정 행진을 밟히지 않고 지나가라": "Shield! Get through the march without being trampled", "보호막! 파동이 닿기 전에 빛나는 자리로 들어가라": "Shield! Reach the glowing spot before the wave hits", "순서가 틀렸다! 1번부터 다시": "Wrong order! Start again from 1", "밟혔다! 한 번 더": "Trampled! One more time", "보호막이 깨졌다! 지금 몰아쳐라": "Shield broken! Strike now", "보호막이 걷혔다": "The shield faded", "마디가 얼어붙었다! 보스를 때리면 녹는다": "Segments frozen! Hit the boss to thaw them", "마디가 얼어붙었다! 다음 자리로 들어가라": "Segments frozen! Get into the next spot", "빙결 파동은 멀리 벗어나 피하라. 얼면 보스를 때려 녹여라": "Get clear of the freezing wave. If frozen, hit the boss to thaw","점수 유지 코인!": "Score-Keep Coin!","피버 스택 +1!": "Fever stack +1!","열광": "Fervor", "피버 스택 +1": "Fever stack +1", "피버가 가득 차 있어 점수 +1,000": "Fever is full, so score +1,000", "피버": "Fever", "처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초). F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다. 피버 중에는 무적이다. 지옥에서는 게이지가 훨씬 천천히 차고 피버로 얻는 경험치도 줄어든다": "The gauge fills while you keep killing. Longer streaks fill it faster: one stack per 28s at a 2,000 streak (45s at first). Press F or tap the gauge to spend all stacks. 2s per stack; three stacks at first, one more per phase. You are invincible during Fever. In Hell the gauge fills far more slowly and Fever grants less XP","순록 떼가 두 번 온다! 통로를 갈아타라": "Two reindeer herds in a row! Switch lanes", "연속 대돌진! 통로를 갈아타라": "Two stampedes in a row! Switch lanes", "보상": "Reward", "완성하면 그 무기의 마디가 한 단계 오르고, 조합 하나마다 처치 점수가 15%씩 늘어난다 (가장 어려운 조합은 25%). 완성할 때 30,000점(가장 어려운 조합은 100,000점)도 받는다": "Completing one raises that weapon's segments by a level, and each combo adds +15% kill score (the hardest combo +25%). You also get 30,000 points on completion (100,000 for the hardest combo)","선물 열차가 조여 온다. 화차를 부숴 빠져나가라": "The gift train is closing in. Smash a wagon and break out", "눈 블록에 갇히면 부수고 나가라": "If the snow blocks trap you, smash your way out", "수호 구체를 부수고, 병정 행진은 통로로 피하라": "Destroy the guard orbs, and take the lane when soldiers march", "마디가 얼면 진짜를 때려 녹여라": "If segments freeze, hit the real one to thaw them", "열차가 다시 조여 온다!": "The train is closing in again!", "선물 열차": "Gift train", "조여 오기 전에 화차 한 곳을 집중해서 부수고 그 틈으로 빠져나가세요": "Before it closes, focus on one wagon, break it, and slip out through the gap","행진": "Marcher", "북 치는 병정": "Drummer", "4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 90초 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다": "First at 4:30, then one of four every 2:30. Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not beaten in 90s; in Hell it enrages after 90s","마디를 빼앗겼다! 보스를 때려 되찾아라": "A segment was stolen! Hit the boss to get it back", "마디를 되찾았다!": "Segment recovered!", "보스가 달아났다 (보상 없음)": "The boss fled (no reward)", "보스 격노!": "The boss is enraged!",
-"마디가 얼어붙었다! 진짜를 때리면 녹는다": "Segments frozen! Hit the real one to thaw them", "얼음이 녹았다!": "Thawed!", "가짜!": "Fake!", "물렸다!": "Bitten!", "병정 행진! 초록 통로로 피하라": "Soldiers marching! Take the green lane", "눈 감옥! 블록을 부수고 나가라": "Snow prison! Break a block and get out","고르지 않고 넘긴다": "Take nothing and move on", "포기": "Skipped","3초마다 충격파가 주변의 적을 밀쳐 낸다": "Every 3s, a shockwave pushes nearby enemies away", "4초마다 폭죽 두 발이 가까운 적에게 터진다": "Every 4s, two firecrackers burst on nearby enemies",
+const EN = {"시즌 3 우승자": "Season 3 winners", "바로 합치기": "Fuse now", "12/17(목) 18:00 시작 · 12/20(일) 23:59 마감": "Starts Thu 12/17 18:00 · ends Sun 12/20 23:59", "마감됐습니다. 12/21(월)에 집계합니다": "Closed. Results are tallied on Mon 12/21", "공지": "Notice", "시즌 3 마감: 12월 20일(일) 23:59": "Season 3 ends Sun, Dec 20 at 23:59", "스팀 포팅 준비 때문에 랭킹 이벤트를 일주일 일찍 마칩니다.": "The ranking event ends a week early because of preparations for the Steam port.", "처음 안내한 마감은 12월 27일이었습니다. 죄송합니다.": "The deadline announced earlier was Dec 27. We are sorry.", "불사조(사용함)": "Phoenix (used)", "스택을 모아 F로 씁니다. 피버 중에는 무적입니다. 지옥에서는 훨씬 천천히 찹니다.": "Build stacks and spend them with F. You are invincible during Fever. In Hell it fills far more slowly.", "지옥에서 피버가 너무 빨리 차서 무적이 끝없이 이어지던 문제를 고쳤습니다. 공정하게 다시 겨루도록 시즌 3 랭킹을 초기화했습니다. 죄송합니다.": "In Hell, Fever filled so fast that invincibility could be chained endlessly; this is fixed. To keep the competition fair, the Season 3 ranking has been reset. We are sorry.", "지옥에 도착했습니다. 어려워지는 대신 점수가 크게 오릅니다": "Welcome to Hell. It gets harder, but scores rise sharply", "▲ 적 처치 점수가 크게 오릅니다": "▲ Kill score rises sharply", "▼ 회복량이 줄어들고, 시간이 갈수록 더 줄어듭니다": "▼ Healing is reduced and keeps dropping over time", "▼ 피버가 훨씬 천천히 찹니다": "▼ Fever fills far more slowly", "▼ 피버로 얻는 경험치가 줄어듭니다": "▼ Fever grants less XP", "▲ 몬스터의 체력과 피해가 점점 커집니다": "▲ Monster health and damage keep growing", "12/17 핫픽스": "Dec 17 hotfix", "피버 무적이 의도보다 훨씬 길게 이어지던 문제를 고쳤습니다. 공정하게 다시 겨루도록 시즌 3 랭킹을 초기화했습니다. 죄송합니다.": "Fever invincibility lasted far longer than intended; this is fixed. To keep the competition fair, the Season 3 ranking has been reset. We are sorry.", "최대 6초 무적입니다. 끝나면 1분 뒤에 다시 켤 수 있습니다. 위급할 때 쓰세요.": "Up to 6 seconds of invincibility. After it ends you must wait one minute to use it again. Save it for emergencies.", "선물줘님께 (이 기기에만 보이는 안내)": "To 선물줘 (shown on this device only)", "첫날 1위 기록(17,844,892점)은 조작이 아니라는 것을 로그로 확인했습니다. 다만 피버 무적 문제를 고치면서 랭킹을 초기화하게 됐습니다. 애써 세운 기록을 지워 죄송합니다. 따로 보상을 드리고 싶으니 만든 사람에게 연락 주세요.": "We checked the logs and confirmed that your day-one #1 record (17,844,892) was not tampered with. However, fixing the Fever invincibility problem meant resetting the ranking. We are sorry for wiping a record you worked hard for. We would like to make it up to you, so please contact the developer.", "무적": "Invincible", "스택을 모아 F로 씁니다. 무적은 켠 뒤 3초뿐이고 30초 뒤에 다시 켤 수 있습니다. 위급할 때 쓰세요.": "Build stacks and spend them with F. You are invincible for only 3 seconds and must wait 30 seconds to use it again. Save it for emergencies.", "무적 끝! 이제 맞는다": "Invincibility over! You can be hit", "올릴 것이 없어 점수 +3,000": "Nothing to raise, so +3,000 points", "꼬리 조합·히든·융합 점수가 크게 올랐습니다. 긴 꼬리로 버티면 최종 점수 최대 +25%.": "Tail combos, hidden weapons and fusions are worth far more. Holding a long tail adds up to +25% to your final score.", "체력 세 칸마다 보호막을 두릅니다. 보스마다 푸는 방법이 다릅니다.": "A shield goes up at each of three health bars, and every boss has its own way to break it.", "출전 준비 화면에서 지렁이 5종과 시작 무기를 고릅니다.": "On the loadout screen you pick one of five worms and your starting weapons.", "성장": "Growth", "레이저가 지팡이 사탕이 됐습니다. 히든 8종과 꼬리 조합 9종은 12월 21일(월) 공개.": "The Laser became the Candy Cane. The 8 hidden weapons and 9 tail combos will be revealed on Mon, Dec 21.", "지옥 전에 전부 완성할 수는 없습니다. 골라서 키우세요.": "You cannot finish everything before Hell. Choose what to build.", "스택을 모아 F로 씁니다. 피버 중에는 무적입니다.": "Build stacks and spend them with F. You are invincible during Fever.", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/17(목) 18:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Thu 12/17 at 18:00", "12/17(목) 18:00 시작 · 12/27(일) 23:59 마감": "Starts Thu 12/17 18:00 · ends Sun 12/27 23:59", "지옥 전에 전부 완성할 수는 없습니다. 골라서 키우세요. 보스를 잡으면 상자 셋. 도감(C), English(E).": "You cannot finish everything before Hell, so choose what to build. Bosses drop three boxes. Codex (C), English (E).", "긴 꼬리! 버티는 동안 최종 점수 보너스가 쌓인다": "Long tail! Your final-score bonus grows while you hold it", "긴 꼬리 보너스가 가득 찼다! 최종 점수 +25%": "Long tail bonus is full! Final score +25%", "긴 꼬리": "Long tail", "꼬리 조합·히든·융합 점수가 크게 올랐고, 꼬리 11마디 이상으로 버틴 시간만큼 최종 점수가 최대 +25% 붙습니다.": "Tail combos, hidden weapons and fusions are worth far more, and time spent with 11+ segments adds up to +25% to your final score.", "모든 무기 피해 +15%, 몸집과 꼬리 길이가 절반으로 줄어든다": "All weapon damage +15%; your body and tail shrink to half size", "30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 꼬리 조합을 하나 완성할 때마다 2초씩 빨라진다(최소 12초)": "Every 30s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. 2s faster per tail combo you complete (min 12s)", "1차 강화부터 강화 카드가 두 단계씩 오릅니다. 도감(C), English(E).": "From Phase 1, upgrade cards raise two levels at once. Codex (C), English (E).", "레벨업": "Level-up", "지렁이와 시작 무기": "Worms & starting weapons", "출전 준비 화면에서 지렁이 다섯 종류와 시작 무기를 고릅니다.": "On the loadout screen you pick one of five worms and your starting weapons.", "히든 무기와 꼬리 조합": "Hidden weapons & tail combos", "히든 여덟 가지와 꼬리 조합 아홉 가지의 조건은 12월 21일(월)에 공개합니다. 그 전에는 직접 찾아야 합니다.": "The conditions for the eight hidden weapons and nine tail combos will be revealed on Monday, Dec 21. Until then, find them yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane, and there are three new passives.", "1차 강화부터 레벨업마다 카드 두 장, 도감(C), English(E).": "Two cards per level-up from Phase 1, Codex (C), English (E).", "모든 무기 피해 +15%, 꼬리가 25% 압축되고 몸집이 15% 작아진다": "All weapon damage +15%; your tail is compressed 25% and your body is 15% smaller", "피해 감소": "Damage Reduction", "꼬리 11마디! 최종 점수 +10%": "11 segments! Final score +10%", "꼬리가 11마디보다 짧아졌다. 최종 점수 +10% 해제": "Tail is shorter than 11 segments. Final score +10% removed", "긴 꼬리(11마디 이상)": "Long tail (11+ segments)", "  최종 점수 +10%": "  final score +10%", "머리 20% · 몸통 50% 커짐": "Head 20% and body 50% larger", "모든 무기 피해 +15%, 꼬리가 25% 짧게 압축된다": "All weapon damage +15%, and your tail is compressed 25% shorter", "30초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도와 상관없이 30초": "Every 30s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Always 30s, regardless of attack speed", "시즌 3 랭킹 대결! 3등까지 선물": "Season 3 ranking battle! Prizes for the top 3", "…플라스마 폭풍에 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Damage Reduction at 5… and the Eye of the Typhoon opens, they say…", "점수가 바뀌었습니다": "Scoring has changed", "꼬리 조합·히든·융합 점수가 크게 올랐고, 끝날 때 꼬리가 11마디 이상이면 최종 점수 +10%입니다.": "Tail combos, hidden weapons and fusions are worth far more, and ending a run with 11+ segments adds 10% to your final score.", "체력 세 칸마다 보호막을 두릅니다. 보스마다 다른 방법으로 직접 풀어야 그로기에 빠집니다.": "A shield goes up at each of three health bars. Break it the way each boss demands to make it groggy.", "마디 구성에 따라 보너스가 붙는 조합 아홉 가지. 조건은 직접 찾아야 합니다.": "Nine combos grant bonuses depending on your segments. Find the conditions yourself.", "레이저가 지팡이 사탕으로 바뀌었고, 히든은 여덟 가지, 패시브는 셋이 늘었습니다.": "The Laser became the Candy Cane; there are eight hidden weapons and three new passives.", "연속 처치로 스택을 모아 F로 씁니다. 피버 중에는 무적이라 위급할 때 쓰면 됩니다.": "Build stacks with kill streaks and spend them with F. You are invincible during Fever, so use it in a pinch.", "지렁이 다섯 종류, 1차 강화부터 카드 두 장, 도감(C), English(E).": "Five worms, two cards per level-up from Phase 1, Codex (C), English (E).", "자세한 내용은 패치 노트에": "Details are in the patch notes", "5레벨 등업권": "Lv.5 Ticket", "★ 5레벨 등업권": "★ Lv.5 Ticket", "5레벨 등업권!": "Lv.5 Ticket!", "올릴 것이 없어 피버 스택 +1": "Nothing to raise, so Fever stack +1", "올릴 것이 없어 점수 +1,000": "Nothing to raise, so +1,000 points", "한 장 더! 두 번째 카드를 고르세요": "One more! Pick your second card", "패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다": "Passive +1 44.5% · Weapon +1 44.5% · Lv.5 Ticket 10% (raise one thing you own straight to Lv.5) · Score-Keep Coin 1% (revive on the spot and keep your score). Killing a boss drops three boxes", "지렁이 다섯 종류와 시작 무기를 고릅니다. 1차 강화부터는 레벨업마다 카드를 두 장 고릅니다.": "Pick one of five worms and a starting loadout. From Phase 1 on, every level-up lets you pick two cards.", "보스전 중에는 레벨업이 뜨지 않고 끝난 뒤에 몰아서 고릅니다. 도감(C), English(E), 음량 조절이 생겼습니다.": "Level-ups do not appear during a boss fight; you pick them all afterwards. New: Codex (C), English (E) and volume controls.", "이번 패치에서 달라진 것": "What changed in this patch", "무기와 패시브": "Weapons & passives", "그 밖에": "Also", "체력이 세 칸입니다. 한 칸이 깎일 때마다 보호막을 두르는데, 보스마다 다른 방법으로 직접 풀어야 합니다.": "Bosses have three health bars. Each time one is depleted the boss raises a shield, and every boss has its own way to break it.", "보호막을 풀면 보스가 6초 동안 그로기에 빠집니다. 평소에는 보스가 받는 피해가 40% 줄어듭니다.": "Break the shield and the boss is groggy for 6 seconds. Otherwise bosses take 40% less damage.", "가짜 산타는 조여 오는 고리 안에서는 맞지 않고, 눈사람 왕은 얼음 감옥을 다 부숴야 맞습니다.": "Fake Santa cannot be hit from inside his closing ring, and the Snowman King cannot be hit until the ice prison is destroyed.", "마디를 어떻게 달았는지에 따라 보너스가 붙는 조합 아홉 가지가 생겼습니다. 조건은 직접 찾아야 합니다.": "Nine new combos grant bonuses depending on how your segments are arranged. You have to find the conditions yourself.", "레이저가 던지는 지팡이 사탕으로 바뀌었고, 지팡이가 들어가는 초월·융합도 함께 바뀌었습니다.": "The Laser is now a thrown Candy Cane, and the transcended and fused weapons that use it changed with it.", "사탕 폭풍이 새로 생겼고 궤도 포격, 핵탄두, 네이팜을 다시 만들었습니다.": "Candy Storm is new, and Orbital Strike, Nuke and Napalm were rebuilt.", "히든은 여덟 가지가 됐고 조합식도 바뀌었습니다. 패시브 행운, 끈기, 열광이 새로 생겼습니다.": "There are now eight hidden weapons with new recipes. Three passives are new: Luck, Grit and Fervor.", "연속 처치를 이어 가면 게이지가 차서 스택으로 쌓입니다. F 키나 게이지를 누르면 모은 스택을 한꺼번에 씁니다(스택 하나에 2초).": "Keep a kill streak going to fill the gauge into stacks. Press F or tap the gauge to spend every stack at once (2 seconds per stack).", "피버 중에는 무적입니다. 위급하면 스택이 하나뿐이어도 써서 빠져나오세요.": "You are invincible during Fever. In a pinch, use it even with a single stack to get out.", "지렁이 다섯 종류와 시작 무기를 고릅니다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고릅니다.": "Pick one of five worms and a starting loadout. Level-ups do not appear during a boss fight; you pick them all afterwards.", "도감(C), English(E), 음량 조절이 생겼습니다.": "New: Codex (C), English (E) and volume controls.", "패치 노트 전체 보기": "Full patch notes", "패치 노트 전체 보기 (N)": "Full patch notes (N)", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다.": "Five needles fan out and pierce everything.", "5발 부채꼴, 피해 22, 관통 제한 없음 · 고유: 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce · Unique: fires twice as fast during Fever", "반경 265, 초당 피해 500 · 고유: 적을 끌어당기고 5초마다 붕괴(피해 700)": "Radius 265, 500 dmg/s · Unique: pulls enemies in and collapses every 5s (dmg 700)", "울타리 피해 120, 꺼지는 시간 절반 · 고유: 막은 탄을 가까운 적에게 되쏜다(피해 200)": "Fence dmg 120, half the downtime · Unique: reflects blocked bullets at a nearby enemy (dmg 200)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 떨어진다.": "Lightning spreads without end and bolts strike around your head.", "40마리 연쇄, 피해 90 · 고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 200, 공격 속도가 빠를수록 자주)": "Chains 40, dmg 90 · Unique: three bolts around your head every 0.9s (dmg 200, faster with attack speed)", "세 겹의 구체가 적을 벨 때마다 생명력이 돌아온다.": "Three rings of orbs restore your life as they cut enemies down.", "구체 15개(세 겹), 피해 110 · 고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "15 orbs (three rings), dmg 110 · Unique: heal 1 HP per 12 orb kills (max 10 per minute)", "던진 부메랑을 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the boomerangs you throw more. Miss and you throw fewer.", "던진 지팡이를 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Every time you catch the canes you throw more. Miss and you throw fewer.", "최대 20개, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "최대 20자루, 거리 520, 피해 330 · 고유: 받을 때마다 늘어난다(1→2→4→…→20)": "Up to 20 canes, range 520, dmg 330 · Unique: grows with every catch (1→2→4→…→20)", "여덟 개의 불덩이가 넓게 돌며 고리 안을 불태우고, 피버를 앞당긴다.": "Eight fireballs orbit wide, burn everything inside the ring, and bring Fever sooner.", "불덩이 8개(피해 140), 고리 안 초당 300 · 고유: 피버 게이지가 30% 빨리 찬다": "8 fireballs (dmg 140), 300/s inside the ring · Unique: Fever gauge fills 30% faster", "폭풍이 넓어지고, 그 안으로 들어온 적 탄환이 느려진다.": "The storm widens, and enemy bullets that enter it slow down.", "반경 235, 초당 피해 230, 12마리 연쇄 · 고유: 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 · Unique: enemy bullets inside move 50% slower", "시즌 3이 끝나서 이 기기에만 기록했습니다": "Season 3 is over, so this run was saved on this device only", "오픈 베타 기간이라 이 기기에만 기록했습니다. 시즌 3 랭킹은 12/18(금) 10:00에 열립니다": "This is the open beta, so the run was saved on this device only. Season 3 rankings open Fri 12/18 at 10:00", "시즌 3 랭킹 이벤트! 상품은 12/18(금) 공개": "Season 3 ranking event! Prizes revealed Fri 12/18", "12/18(금) 10:00 시작 · 12/27(일) 23:59 마감": "Starts Fri 12/18 10:00 · ends Sun 12/27 23:59", "시작 전까지는 오픈 베타 · 시작할 때 랭킹 초기화": "Open beta until the start · rankings reset at the start", "마감됐습니다. 12/28(월)에 집계합니다": "Closed. Results are tallied on Mon 12/28", "상품": "Prizes", "12/18(금)에 공개합니다": "Revealed on Fri 12/18", "광역 정리": "Screen clear","때가 되면 화면 가득 칼날이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, blades rain across the screen and sweep every enemy at once. It has no regular attack.", "때가 되면 화면 가득 사탕이 쏟아져 모든 적을 한꺼번에 휩쓴다. 평소 공격은 없다.": "When the time comes, candy rains across the screen and sweeps every enemy at once. It has no regular attack.", "10초마다 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거. 공격 속도가 빠르면 더 자주": "Every 10s: 1,800 dmg to every enemy on screen (half vs bosses & elites), clears enemy bullets. Faster with attack speed", "…십자 부메랑은 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…thrown by a fast snake, the Cross Cane splits and multiplies with every catch, they say…", "…십자 부메랑에 이동 속도를 5까지… 그러면 분열 부메랑이 된다던데…": "…Cross Cane with Move Speed at 5… and it becomes the Splitting Cane, they say…", "폭풍이 더 넓어지고, 감전이 더 자주 더 멀리 번진다. 폭풍 안으로 들어온 적 탄환은 느려진다.": "The storm grows wider and its shocks spread more often and farther. Enemy bullets entering the storm slow down.", "반경 235, 초당 피해 230, 12마리 연쇄(피해 90). 영역 안의 적 탄환 속도 -50%": "Radius 235, 230 dmg/s, chains 12 (dmg 90). Enemy bullets inside move 50% slower","보호막! 결계 안에서 구슬에 닿지 말고 사이로 지나가라": "Shield! Stay inside the barrier and weave between the snowballs without touching them", "결계 밖으로 나갔다! 보호막만 걷혔다": "You left the barrier! The shield just dropped", "십자 부메랑을 그대로 던지다가, 때가 되면 화면 가득 칼날이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Boomerang, and when the time comes blades rain across the screen and sweep every enemy.", "십자 지팡이를 그대로 던지다가, 때가 되면 화면 가득 사탕이 쏟아져 모든 적을 휩쓴다.": "Keeps throwing the Cross Cane, and when the time comes candy rains across the screen and sweeps every enemy.", "평소에는 4방향 부메랑(피해 200). 35초마다 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way boomerangs (dmg 200). Every 35s a storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "평소에는 4방향 지팡이(피해 200). 35초마다 사탕 폭풍: 3초 동안 화면의 모든 적에게 피해 1,800 (보스·엘리트에게는 절반), 적 탄환 제거": "Normally 4-way canes (dmg 200). Every 35s a Candy Storm: 1,800 dmg to every enemy on screen over 3s (half vs bosses & elites), clears enemy bullets", "…십자 부메랑은 발 빠른 뱀이 던지면… 하늘에서 사탕이 쏟아진다던데…": "…thrown by a fast snake, the Cross Cane makes candy pour from the sky, they say…", "터지면서 닿은 적 모두에게 불을 붙인다. 타던 적이 죽으면 폭발해 불이 옮겨붙는다.": "Its blast sets every enemy it touches on fire. Burning enemies explode on death and spread the fire.", "폭발 반경 180, 피해 120 (보스·엘리트 2배) + 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "Blast radius 180, dmg 120 (×2 vs bosses & elites) + burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "반경 150, 피해 170(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, dmg 170 (×2 vs bosses & elites), clears bullets, stuns 1.5s", "유도 미사일 3발, 피해 60 (보스·엘리트 2배)": "3 homing missiles, dmg 60 (×2 vs bosses & elites)", "지뢰 3개, 반경 95, 피해 200(보스·엘리트 2배), 1초 뒤 재생. 폭발이 주변 탄환을 지운다": "3 mines, radius 95, dmg 200 (×2 vs bosses & elites), regrow after 1s. Blasts clear nearby bullets","보호막! 눈덩이에 닿지 말고 사이로 지나가라. 남은 눈덩이가 보스의 방어를 깎는다": "Shield! Weave between the snowballs without touching them. The ones left will wear down the boss defense", "눈덩이가 방어를 다 깎았다! 지금 몰아쳐라": "The snowballs stripped all its defense! Attack now","레벨업 대기 (보스전 뒤)": "Level-up waiting (after the boss)", "다음 출구": "NEXT EXIT","아무 방향으로나 부메랑을 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws boomerangs in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.", "아무 방향으로나 지팡이를 던진다. 바로 앞에 표시된 자리를 스쳐 지나가면 받고, 받을 때마다 더 많이 던진다. 놓치면 줄어든다.": "Throws candy canes in random directions. Brush past the spot marked just ahead to catch them; each catch throws more next time, and a miss throws fewer.","고리 안에서는 산타가 안 맞는다! 초록 틈으로 나가라": "Santa takes no damage while you are inside the ring! Get out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The train is closing in again! Get out through the green gap to hit him", "고리 안에서는 안 맞는다": "No damage from inside the ring", "감옥 안에서는 안 맞는다": "No damage from inside the prison", "고리 밖이다! 지금 산타를 때려라": "You are outside the ring! Hit Santa now", "출구": "EXIT", "보호막! 선이 다 그어지면 졸개들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Shield! When all the lines are drawn the soldiers charge at once. Get to an empty spot", "밟혔다! 선이 다시 그어진다": "Trampled! The lines are being drawn again", "받았다!": "Caught!", "받을 때마다 1→2→4→6→8→12→16→20개, 거리 520, 피해 330 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다. 한 박자 1.5~2.5초": "Each catch: 1→2→4→6→8→12→16→20 canes, range 520, dmg 330 (once each way). A miss drops one step. One beat is 1.5–2.5s","분열 부메랑": "Splitting Boomerang", "분열 지팡이": "Splitting Cane", "아무 방향으로나 던진 부메랑이 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Boomerangs thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "아무 방향으로나 던진 지팡이가 표시된 자리로 돌아온다. 그 자리에서 받으면 다음에는 더 많이 던지고, 놓치면 줄어든다.": "Candy canes thrown in random directions return to a marked spot. Catch them there to throw more next time; miss and you throw fewer.", "받을 때마다 1→2→4→6→8→12→16개, 피해 150 (오갈 때 한 번씩). 놓치면 한 단계 줄어든다": "Each catch: 1→2→4→6→8→12→16 canes, dmg 150 (once each way). A miss drops one step", "얼음 감옥! 블록을 모두 부숴야 풀린다": "Ice prison! Break every block to get out", "얼음 감옥이 무너졌다": "The ice prison crumbled", "얼음 감옥을 부쉈다!": "Ice prison broken!", "막힘": "Blocked", "얼음 감옥을 모두 부숴야 맞는다": "Break the whole ice prison to hit the boss", "고리 안에서는 맞지 않는다. 초록 틈으로 나가라": "No damage from inside the ring. Slip out through the green gap", "선물 열차의 고리 안에서는 산타가 맞지 않는다. 초록 틈으로 나가라": "Santa takes no damage while you are inside the gift train ring. Slip out through the green gap", "얼음 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the ice prison? Break every block. The boss takes no damage until then", "빙결 파동은 멀리 벗어나 피하라. 닿은 마디는 잠깐 언다": "Run far from the freezing wave. Segments it touches freeze briefly", "마디가 얼어붙었다! 잠시 뒤 녹는다": "Segments frozen! They thaw shortly","이 순서대로": "In this order","보호막! 산타 뒤에 늘어선 순서대로 같은 선물을 먹어라": "Shield! Eat the matching gifts in the order lined up behind Santa", "순서가 틀렸다! 처음부터 다시": "Wrong order! Start over", "눈보라에 따라잡혔다! 더 안쪽으로 돌아라": "The blizzard caught you! Circle closer in", "밟혔다! 병정들이 다시 온다": "Trampled! The soldiers are coming again", "보호막! 지금 보여 주는 눈꽃을 기억해 같은 모양의 자리로 들어가라": "Shield! Remember this snowflake and enter the spot with the same shape", "이 모양을 기억하라": "Remember this shape", "기억한 모양의 자리로": "Go to the shape you saw", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 160": "Every 1.3s, seven blasts: first radius 175, the rest 125, dmg 160","2발씩 초고속 연사, 피해 28, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "2-shot rapid fire, dmg 28, pierces 3. One stream targets bosses & elites first", "22마리 연쇄, 피해 80, 빠른 주기": "Chains 22, dmg 80, fast cycle", "구체 8개(두 겹), 피해 70": "8 orbs (2 rings), dmg 70", "2발 연사, 피해 34, 3초 동안 초당 120 화상. 타 죽으면 폭발(반경 85, 피해 90)": "2-shot fire, dmg 34, burns 120/s for 3s. Burning enemies explode on death (radius 85, dmg 90)", "울타리에 닿는 적 피해 55, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 55 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "거리 760, 피해 380 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 380 (once each way), pierces all", "8방향, 거리 470, 피해 180 (오갈 때 한 번씩)": "8 directions, range 470, dmg 180 (once each way)", "불붙은 부메랑을 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs toward the nearest enemy and the opposite way. Fire stays where they passed.", "불붙은 지팡이를 가까운 적 쪽과 그 반대쪽으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes toward the nearest enemy and the opposite way. Fire stays where they passed.","관통 창": "Piercing Lance", "사탕 창": "Candy Lance", "불꽃 부메랑": "Flame Boomerang", "불꽃 지팡이": "Flame Cane", "번개 풍차": "Thunder Windmill", "번개 바람개비": "Thunder Pinwheel", "칼날 결계": "Blade Barrier", "사탕 결계": "Candy Barrier", "멀리 날아가는 커다란 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying lance at big enemies. It pierces everything it touches and cuts again on the way back.", "멀리 날아가는 커다란 지팡이 창을 큰 적에게 던진다. 닿는 적을 모두 꿰뚫고, 돌아오며 한 번 더 벤다.": "Throws a huge far-flying candy lance at big enemies. It pierces everything it touches and cuts again on the way back.", "거리 760, 피해 260 (오갈 때 한 번씩), 모두 관통": "Range 760, dmg 260 (once each way), pierces all", "불붙은 부메랑을 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning boomerangs to both sides. Fire stays where they passed.", "불붙은 지팡이를 양옆으로 던진다. 지나간 자리에 불길이 남는다.": "Throws burning candy canes to both sides. Fire stays where they passed.", "부메랑 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Boomerang dmg 85 (once each way) + fire for 3.2s (130/s)", "지팡이 피해 85 (오갈 때 한 번씩) + 불길 3.2초(초당 130)": "Cane dmg 85 (once each way) + fire for 3.2s (130/s)", "긴 날이 마디를 축으로 쉬지 않고 돈다. 닿는 적에게 번개가 튄다.": "A long blade spins around the segment without rest. Lightning jumps to enemies it touches.", "커다란 지팡이가 마디를 축으로 바람개비처럼 돈다. 닿는 적에게 번개가 튄다.": "A giant candy cane spins around the segment like a pinwheel. Lightning jumps to enemies it touches.", "양쪽으로 도는 날, 길이 340, 피해 55 + 번개": "Two-way spinning blade, length 340, dmg 55 + lightning", "양쪽으로 도는 지팡이, 길이 340, 피해 55 + 번개": "Two-way spinning cane, length 340, dmg 55 + lightning", "머리를 둘러싼 세모 울타리가 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A triangular fence spins around the head. It cuts enemies and erases bullets it touches.", "박하사탕 셋을 지팡이로 엮은 울타리가 머리 둘레를 돈다. 닿는 적을 베고 닿는 탄을 지운다.": "A fence of three peppermints linked by candy canes spins around the head. It cuts enemies and erases bullets it touches.", "울타리에 닿는 적 피해 40, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "Fence dmg 40 on touch, erases bullets. A bar goes dark briefly after erasing a bullet", "울타리 피해 120, 막은 탄을 가까운 적에게 되쏨(피해 200), 꺼지는 시간 절반": "Fence dmg 120, blocked bullets are fired back at a nearby enemy (dmg 200), half the downtime", "…칼날 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Candy Barrier sends bullets back for a snake that will not give up, they say…", "…칼날 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Candy Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "다섯 줄기의 침이 부채꼴로 모든 것을 꿰뚫는다. 피버가 켜지면 폭풍이 된다.": "Five streams of stingers fan out and pierce everything. In Fever it becomes a storm.", "5발 부채꼴 연사, 피해 22, 관통 제한 없음. 피버 중에는 두 배로 빨리 쏜다": "5-shot fan, dmg 22, unlimited pierce. Fires twice as fast during Fever", "불의 영역이 적을 끌어당기며 태우고, 주기적으로 붕괴한다.": "The fire field pulls enemies in and burns them, and collapses at intervals.", "반경 265, 초당 피해 500, 주변의 적을 끌어당긴다. 5초마다 붕괴(피해 700, 더 넓게 끌어당김)": "Radius 265, 500 dmg/s, pulls nearby enemies in. Collapses every 5s (dmg 700, wider pull)", "번개가 끝없이 번지고, 머리 둘레에 낙뢰가 쉬지 않고 떨어진다.": "Lightning spreads without end, and thunderbolts keep falling around the head.", "40마리 연쇄, 피해 90. 0.9초마다 머리 둘레 세 곳에 낙뢰(반경 100, 피해 200). 공격 속도가 빠를수록 자주 떨어진다": "Chains 40, dmg 90. Every 0.9s, thunderbolts strike three spots around the head (radius 100, dmg 200). Faster with attack speed","4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 4:30, then one of four every 2:30. Bosses normally take 40% less damage and have three health bars. When a bar is gone a shield goes up; break it yourself and the boss is groggy for 6s (no damage reduction). Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not killed within the time limit; in Hell it enrages after 90s. Level-ups do not appear during a boss fight; you pick them all afterwards.","탄을 쏘는 적을 먼저 잡거나 방패 구체로 막으세요": "Kill the enemies that shoot first, or block with shield orbs","보스의 선물 폭탄": "Boss gift bomb", "열차가 다 조이면 한가운데에 선물이 떨어집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes, a gift drops in the middle. Move to the edge or slip out through the green gap","합체": "Fuse", "…침을 여럿 달고 다니는 뱀 위로는… 가시가 비처럼 쏟아진다던데…": "…they say thorns rain down on a snake that carries many Stings…", "…침 마디가 넷이면… 가시 비가 내린다던데…": "…four Sting segments… and thorns rain down, they say…", "…불을 여럿 두른 뱀은… 지나간 자리가 탄다던데…": "…a snake wrapped in many flames… the ground burns where it has been, they say…", "…화염 오라 마디가 넷이면… 지나간 자리에 불길이 남는다던데…": "…four Flame Aura segments… and fire stays where you passed, they say…", "…번개를 여럿 품은 뱀 곁에는… 벼락이 떨어진다던데…": "…lightning strikes beside a snake that holds many bolts, they say…", "…번개 마디가 넷이면… 가까운 적에게 벼락이 친다던데…": "…four Lightning segments… and thunder strikes nearby enemies, they say…", "…부메랑을 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…wind circles a snake that carries many canes, they say…", "…부메랑 마디가 넷이면… 회오리가 인다던데…": "…four Candy Cane segments… and a whirlwind pushes enemies away, they say…", "…방패를 여럿 두른 뱀은… 한 대쯤은 안 맞는다던데…": "…a snake ringed with many shields… shrugs off a hit now and then, they say…", "…방패 마디가 넷이면… 막이 한 대를 대신 맞아 준다던데…": "…four Shield segments… and a barrier takes one hit for you, they say…", "…폭탄을 여럿 끌고 다니는 뱀에게 죽으면… 같이 터진다던데…": "…die to a snake dragging many bombs… and you blow up with it, they say…", "…폭탄 꼬리 마디가 넷이면… 죽은 적이 잇달아 터진다던데…": "…four Bomb Tail segments… and fallen enemies explode one after another, they say…", "…기관침은 흥이 끝까지 오르면… 멈추지 않는 폭풍이 된다던데…": "…when its frenzy peaks, the Gatling Sting becomes a storm that never stops, they say…", "…기관침에 열광을 5까지… 그러면 폭풍침이 깨어난다던데…": "…Gatling Sting with Frenzy at 5… and Storm Sting awakens, they say…", "…지옥불은 몸집이 끝까지 커지면… 모든 걸 끌어당긴다던데…": "…when its body grows to the limit, Inferno pulls everything in, they say…", "…지옥불에 최대 HP를 5까지… 그러면 블랙홀이 열린다던데…": "…Inferno with Max HP at 5… and a Black Hole opens, they say…", "…광선 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…the Beam Barrier sends bullets back for a snake that will not give up, they say…", "…광선 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Beam Barrier with Tenacity at 5… and the Absolute Barrier rises, they say…", "…뇌우는 손이 끝까지 빨라지면… 발밑에서 벼락이 친다던데…": "…when its hands are at their fastest, Thunderstorm strikes from under your feet, they say…", "…뇌우에 공격 속도를 5까지… 그러면 천둥 질주가 시작된다던데…": "…Thunderstorm with Attack Speed at 5… and the Thunder Run begins, they say…", "…이중 궤도는 운 좋은 뱀의 목숨을… 조금씩 돌려준다던데…": "…the Twin Orbit gives a lucky snake its life back, little by little, they say…", "…이중 궤도에 행운을 5까지… 그러면 불멸의 고리가 돈다던데…": "…Twin Orbit with Luck at 5… and the Ring of Immortality turns, they say…", "…십자 부메랑은 발 빠른 뱀이 던지면… 여덟 갈래로 퍼진다던데…": "…thrown by a fast snake, the Cross Cane spreads eight ways, they say…", "…십자 지팡이에 이동 속도를 5까지… 그러면 사탕 폭풍이 분다던데…": "…Cross Cane with Move Speed at 5… and the Candy Storm blows, they say…", "…태양 고리는 끌어당기는 힘이 끝까지 세지면… 작은 해가 된다던데…": "…when its pull is at its strongest, the Sun Ring becomes a small sun, they say…", "…태양 고리에 자석 범위를 5까지… 그러면 작은 태양이 뜬다던데…": "…Sun Ring with Magnet Range at 5… and the Little Sun rises, they say…", "…플라스마 폭풍은 비늘이 끝까지 단단해지면… 눈을 뜬다던데…": "…when its scales are at their hardest, the Plasma Storm opens its eye, they say…", "…플라스마 폭풍에 몸통 충돌 피해 감소를 5까지… 그러면 태풍의 눈이 열린다던데…": "…Plasma Storm with Self-collision Reduction at 5… and the Eye of the Typhoon opens, they say…","보호막! 보스와 같은 모양의 눈꽃 자리로 들어가라": "Shield! Enter the snowflake spot that matches the boss", "모양이 다르다! 마디가 얼어붙었다": "Wrong shape! Segments frozen", "마디가 얼어붙었다! 같은 모양의 자리로 들어가라": "Segments frozen! Get into the matching spot", "이 모양의 자리로": "Go to this shape","선물 열차가 조여 온다! 초록 틈으로 빠져나가라": "The gift train is closing in! Slip out through the green gap", "열차가 다시 조여 온다! 초록 틈으로 빠져나가라": "The train is closing in again! Slip out through the green gap", "선물 열차가 조여 온다. 초록 틈으로 빠져나가라": "The gift train is closing in. Slip out through the green gap", "화차는 부술 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The wagons cannot be destroyed. Slip out through the green gap when it comes around","핵탄두": "Nuke", "화면을 쓸어 버리는 초대형 폭탄. 터진 자리에 방사능 지대가 남는다.": "A screen-clearing giant bomb. It leaves a radiation zone where it lands.", "폭발 반경 350, 피해 660 (보스·엘리트 3배). 방사능 지대 4초(초당 150)": "Blast radius 350, dmg 660 (×3 vs bosses & elites). Radiation zone 4s (150/s)", "하늘에서 떨어진 포탄이 적 사이를 튕겨 다니며 잇달아 터진다.": "A shell drops from the sky and bounces between enemies, exploding again and again.", "다섯 번 폭발, 반경 115, 피해 200 (보스·엘리트 2배)": "Five blasts, radius 115, dmg 200 (×2 vs bosses & elites)","기본이": "Basic", "기본 시작 무기와 함께면 처치 점수 +15%": "With the Basic loadout: kill score +15%", "특성 없음 (모든 수치가 기준값)": "No trait (all stats at baseline)", "침 Lv.1 두 마디로 시작 (기본이와 함께면 처치 점수 +15%)": "Start with two Lv.1 Sting segments (with Basic: kill score +15%)", "기본에 충실하시네요! 처치 점수 +15%": "Sticking to the basics! Kill score +15%", "기본에 충실": "Basics", "점수 특성": "Score perk", "처치 점수": "Kill score", "그로기! 피해 감소 없음": "GROGGY! No damage reduction", "보호막": "Shield","지금 합칠 수 있는 것": "Can fuse now", "조금만 더 올리면": "A few more levels", "없음": "None", "히든": "Hidden", "특성": "Perks", "꼬리 조합": "Tail combos","보호막! 선물을 숫자 순서대로 먹어라": "Shield! Eat the gifts in number order", "보호막! 병정 행진을 밟히지 않고 지나가라": "Shield! Get through the march without being trampled", "보호막! 파동이 닿기 전에 빛나는 자리로 들어가라": "Shield! Reach the glowing spot before the wave hits", "순서가 틀렸다! 1번부터 다시": "Wrong order! Start again from 1", "밟혔다! 한 번 더": "Trampled! One more time", "보호막이 깨졌다! 지금 몰아쳐라": "Shield broken! Strike now", "보호막이 걷혔다": "The shield faded", "마디가 얼어붙었다! 보스를 때리면 녹는다": "Segments frozen! Hit the boss to thaw them", "마디가 얼어붙었다! 다음 자리로 들어가라": "Segments frozen! Get into the next spot", "빙결 파동은 멀리 벗어나 피하라. 얼면 보스를 때려 녹여라": "Get clear of the freezing wave. If frozen, hit the boss to thaw","점수 유지 코인!": "Score-Keep Coin!","피버 스택 +1!": "Fever stack +1!","열광": "Fervor", "피버 스택 +1": "Fever stack +1", "피버가 가득 차 있어 점수 +1,000": "Fever is full, so score +1,000", "피버": "Fever", "처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초). F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다. 피버 중에는 무적이다. 지옥에서는 게이지가 훨씬 천천히 차고 피버로 얻는 경험치도 줄어든다": "The gauge fills while you keep killing. Longer streaks fill it faster: one stack per 28s at a 2,000 streak (45s at first). Press F or tap the gauge to spend all stacks. 2s per stack; three stacks at first, one more per phase. You are invincible during Fever. In Hell the gauge fills far more slowly and Fever grants less XP","순록 떼가 두 번 온다! 통로를 갈아타라": "Two reindeer herds in a row! Switch lanes", "연속 대돌진! 통로를 갈아타라": "Two stampedes in a row! Switch lanes", "보상": "Reward", "완성하면 그 무기의 마디가 한 단계 오르고, 조합 하나마다 처치 점수가 15%씩 늘어난다 (가장 어려운 조합은 25%). 완성할 때 30,000점(가장 어려운 조합은 100,000점)도 받는다": "Completing one raises that weapon's segments by a level, and each combo adds +15% kill score (the hardest combo +25%). You also get 30,000 points on completion (100,000 for the hardest combo)","선물 열차가 조여 온다. 화차를 부숴 빠져나가라": "The gift train is closing in. Smash a wagon and break out", "눈 블록에 갇히면 부수고 나가라": "If the snow blocks trap you, smash your way out", "수호 구체를 부수고, 졸개 행진은 통로로 피하라": "Destroy the guard orbs, and take the lane when soldiers march", "마디가 얼면 진짜를 때려 녹여라": "If segments freeze, hit the real one to thaw them", "열차가 다시 조여 온다!": "The train is closing in again!", "선물 열차": "Gift train", "조여 오기 전에 화차 한 곳을 집중해서 부수고 그 틈으로 빠져나가세요": "Before it closes, focus on one wagon, break it, and slip out through the gap","행진": "Marcher", "북 치는 병정": "Drummer", "4분 30초에 처음, 그 뒤 2분 30초마다 네 종류 가운데 하나. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 90초 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다": "First at 4:30, then one of four every 2:30. Map events stop during boss fights, and before Hell regular monsters stop too. Before Hell the boss flees if not beaten in 90s; in Hell it enrages after 90s","마디를 빼앗겼다! 보스를 때려 되찾아라": "A segment was stolen! Hit the boss to get it back", "마디를 되찾았다!": "Segment recovered!", "보스가 달아났다 (보상 없음)": "The boss fled (no reward)", "보스 격노!": "The boss is enraged!",
+"마디가 얼어붙었다! 진짜를 때리면 녹는다": "Segments frozen! Hit the real one to thaw them", "얼음이 녹았다!": "Thawed!", "가짜!": "Fake!", "물렸다!": "Bitten!", "병정 행진! 초록 통로로 피하라": "Soldiers marching! Take the green lane", "얼음 감옥! 블록을 부수고 나가라": "Ice prison! Break a block and get out","고르지 않고 넘긴다": "Take nothing and move on", "포기": "Skipped","3초마다 충격파가 주변의 적을 밀쳐 낸다": "Every 3s, a shockwave pushes nearby enemies away", "4초마다 폭죽 두 발이 가까운 적에게 터진다": "Every 4s, two firecrackers burst on nearby enemies",
 "…첫째, 셋째, 다섯째… 홀수끼리 뭉치면 파동이 인다던데…": "…the first, third and fifth… when the odd ones band together, a wave stirs, they say…",
 "…첫째, 셋째, 다섯째 무기를 모두 3까지 키우면… 충격파가 적을 밀쳐 낸다던데…": "…raise the first, third and fifth weapons all to 3… and a shockwave pushes enemies away, they say…",
 "…둘째, 넷째, 여섯째… 짝수끼리 뭉치면 뭔가 터진다던데…": "…the second, fourth and sixth… when the even ones band together, something bursts, they say…",
@@ -8956,8 +9247,9 @@ const EN_RULES = [
   [/^(.+) (\d+\/\d+)$/, function (m) { return ltDo(m[1]) + ' ' + m[2]; }],
   [/^(.+) (\d+(?:\.\d+)?%?)$/, function (m) { return ltDo(m[1]) + ' ' + m[2]; }]
 ];
-Object.assign(EN, {"화면: 어둡게": "Display: Dark", "화면: 밝게": "Display: Light", "화면: 자동": "Display: Auto", "화면: 어둡게 (B)": "Display: Dark (B)", "화면: 밝게 (B)": "Display: Light (B)", "화면: 자동 (B)": "Display: Auto (B)", "최대 20개, 거리 520, 피해 330": "Up to 20 blades, range 520, 330 dmg", "분열 부메랑": "Splitting Boomerang", "보호막! 보스 뒤에 늘어선 순서대로 같은 구슬을 먹어라": "Barrier! Collect the orbs in the order shown behind the boss", "열차의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the train ring. Leave through the green gap", "고리 안에서는 보스가 안 맞는다! 초록 틈으로 나가라": "Immune inside the ring! Leave through the green gap", "고리 밖이다! 지금 보스를 때려라": "You are outside! Hit the boss now", "2발씩 초고속 연사, 피해 32, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "Rapid pairs, 32 dmg, pierces 3. One stream targets bosses and elites first", "4방향, 거리 400, 피해 115 (오갈 때 한 번씩)": "4 directions, range 400, 115 dmg (each way)", "구체 8개(두 겹), 피해 130": "8 orbs (two rings), 130 dmg", "폭발 반경 350, 피해 210 (보스·엘리트 3배). 방사능 지대 4초(초당 50)": "Radius 350, 210 dmg (x3 to bosses/elites). Fallout 4s (50/s)", "2발 연사, 피해 64, 3초 동안 초당 160 화상. 타 죽으면 폭발(반경 85, 피해 120)": "2 shots, 64 dmg, burns 160/s for 3s. Burning kills explode (radius 85, 120 dmg)", "반경 215, 초당 피해 310": "Radius 215, 310 dmg/s", "반경 175, 초당 피해 165, 이동 속도 -45%": "Radius 175, 165 dmg/s, slows 45%", "불덩이 6개(피해 110) + 고리 안 초당 200": "6 fireballs (110 dmg) + 200/s inside the ring", "반경 150, 피해 240(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, 240 dmg (x2 to bosses/elites), clears bullets, stuns 1.5s", "울타리에 닿는 적 피해 100, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "100 dmg on touch, erases bullets. A side goes dark briefly after erasing one", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 96": "7 blasts every 1.3s: first radius 175, then 125, 96 dmg", "반경 265, 초당 피해 380": "Radius 265, 380 dmg/s", "고유: 적을 끌어당기고 5초마다 붕괴(피해 500)": "Unique: pulls enemies in and collapses every 5s (500 dmg)", "40마리 연쇄, 피해 46": "Chains to 40, 46 dmg", "고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)": "Unique: 3 strikes around your head every 0.9s (120 dmg, faster with attack speed)", "구체 15개(세 겹), 피해 170": "15 orbs (three rings), 170 dmg", "고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "Unique: heal 1 HP per 12 kills (max 10/min)", "최대 20자루, 거리 520, 피해 330": "Up to 20 canes, range 520, 330 dmg", "고유: 받을 때마다 늘어난다(3→4→6→…→20)": "Unique: grows each catch (3→4→6→…→20)", "보스·엘리트에게 주는 피해 +25%": "+25% damage to bosses and elites", "침: 같은 적을 이어서 맞힐수록 피해 증가 (한 발에 +4%, 최대 +40%)": "Sting: repeated hits on one enemy deal more (+4% each, up to +40%)", "폭탄: 폭발 범위 +25%, 폭발이 적 탄환을 지운다": "Bomb: blast radius +25%, blasts erase enemy bullets", "이동 속도 -4%": "Move speed -4%", "번개: 맞지 않고 달릴수록 빨라진다 (8초에 최대 +50%), 큰 적에게 피해 +60%": "Bolt: faster the longer you go unhit (up to +50% over 8s), +60% dmg to big enemies", "최대 HP -5": "Max HP -5", "방패: 구체 피해 두 배, 탄 세 발을 막을 때마다 HP 1 회복 (1분에 최대 20), 받는 피해 -15%": "Shield: orb damage x2, heal 1 HP per 3 bullets blocked (max 20/min), damage taken -15%", "화염: 불에 쓰러진 적의 경험치 +40%, 자석 범위 +25%": "Flame: enemies killed by fire give +40% XP, magnet range +25%", "받는 피해 +10%": "Damage taken +10%", "받돌이": "Catcher", "부메랑: 돌아오는 부메랑을 머리로 받으면 피해 증가 (하나에 +8%, 최대 +48%)": "Boomerang: catch returning boomerangs with your head for more damage (+8% each, up to +48%)", "25초(지옥 45초)마다 피해 한 번을 막는다": "Blocks one hit every 25s (45s in Hell)", "완성하면 그 무기의 마디가 한 단계 오르고, 조합의 효과가 판이 끝날 때까지 이어진다": "Completing one raises those segments by a level, and its effect lasts the whole run", "융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 꼬리가 11마디 이상인 채로 버틴 1분마다 최종 점수 +1%(12마디 +1.5%, 13마디 +2%, 14마디 +2.5%), 최대 +25%": "Fusion or transcend 20,000, hidden 50,000, boss 5,000. Each minute with 11+ segments adds +1% to the final score (12: +1.5%, 13: +2%, 14: +2.5%), up to +25%", "Lv.36부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다": "Leveling slows sharply from Lv.36, so choose what to grow. Upgrade cards raise two levels at once. No level-ups during boss fights; when nothing is left to raise you just get 1,000 points", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses take 40% less damage and have three bars. Losing a bar raises a barrier; break it yourself to stagger them for 6s with no reduction. Map events stop during boss fights, and so do monsters before Hell. Before Hell an unbeaten boss flees; in Hell it enrages after 90s. Level-ups wait until the fight ends", "강화 단계에 들어갈 때마다 여덟 가지 특성 가운데 무작위로 세 장이 나오고 하나를 고른다": "At each phase, three of eight perks are offered at random; pick one", "캐릭터 고르기": "Choose a character", "전담 무기 두 마디로 시작 · 그 무기와 융합의 피해 +15%": "Starts with two segments of its weapon · +15% dmg for it and its fusions", "마디 Lv +1": "Segment Lv +1"});      // 1.8에서 바뀐 문구
-EN_RULES.unshift([/^아슬아슬! \+(\d+)$/, 'Close call! +$1'], [/^아슬아슬 ×(\d+) \+(\d+)$/, 'Close call x$1 +$2']);
+Object.assign(EN, {"들이마신다! 먹이를 잔뜩 먹여라": "It inhales! Feed it plenty", "배탈이 났다! 지금 몰아쳐라!": "Stomachache! Strike now!", "다리가 내리꽂힌다! 박힌 다리를 끊어라": "Tentacles slam down! Cut the ones stuck in the floor", "다리 넷을 끊었다! 지금 몰아쳐라!": "Four tentacles cut! Strike now!", "뒤집혔다! 지금 몰아쳐라!": "Flipped over! Strike now!", "전기 그물! 꺼졌을 때 지나가 작은 해파리를 모두 잡아라": "Electric net! Cross while it is off and kill every small jellyfish", "전기가 거꾸로 흘렀다! 지금 몰아쳐라!": "The current backfired! Strike now!", "무너졌다! 피해 1.5배": "Broken! x1.5 damage", "들이마실 때 먹이를 잔뜩 먹이면 배탈이 난다": "Overfeed it while it inhales and it gets a stomachache", "바닥에 박힌 다리 넷을 끊어라": "Cut four tentacles stuck in the floor", "게를 중심으로 한 바퀴 감으면 뒤집힌다": "Circle all the way around the crab to flip it", "전기가 꺼진 사이에 작은 해파리를 모두 잡아라": "Kill every small jellyfish while the current is off", "문어 다리": "Tentacle", "띠 모양 그림자가 보이면 옆으로 비키세요. 박힌 다리는 때려서 끊을 수 있습니다": "Step aside when you see a band-shaped shadow. Stuck tentacles can be cut", "전기 그물": "Electric net", "그물이 꺼졌을 때 지나가세요. 작은 해파리를 잡으면 그 줄이 끊깁니다": "Cross while the net is off. Killing a small jellyfish cuts its lines", "보스 연습 (기록되지 않음)": "Boss practice (not recorded)", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 마리 가운데 하나. 언제나 때릴 수 있고, 큰 기술을 받아치면 5초 동안 무너져 피해를 1.5배로 받는다. 제한 시간 안에 못 잡으면 지옥 전에는 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses can always be hit; counter their big move to break them for 5s of x1.5 damage. Unbeaten bosses flee before Hell and enrage after 90s in Hell. Level-ups wait until the fight ends"});
+Object.assign(EN, {"돌격 상어": "Charging Shark", "포격 소라게": "Cannon Crab", "광선 아귀": "Beam Angler", "행진 가재": "Marching Lobster", "고래왕": "Whale King", "문어왕": "Octopus King", "왕게": "King Crab", "해파리 여왕": "Jellyfish Queen", "거대 개복치 출현! 잡으면 상자": "A giant sunfish appears! Beat it for a box", "거대 개복치 처치! 상자 획득": "Giant sunfish down! Box earned", "곰치": "Moray", "곰치는 해치울 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The moray cannot be killed. Slip out through the green gap as it comes around", "곰치 고리 한가운데 폭발": "Moray ring blast", "곰치가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the moray closes in, the centre explodes. Hug the edge or leave through the green gap", "곰치의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the moray's ring. Leave through the green gap", "곰치가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The moray tightens again! Leave through the green gap to hit the boss", "보호막! 지금 보여 주는 무늬를 기억해 같은 무늬의 자리로 들어가라": "Barrier! Remember the pattern shown and enter the matching spot"}, {"부메랑: 표시된 자리를 지나가 받으면 개수와 부메랑 피해가 늘어난다 (최대 7개, +48%). 놓치면 줄어든다": "Boomerang: pass through the marked spot to catch it for more boomerangs and damage (up to 7, +48%). Miss and it drops", "졸개 행진! 초록 통로로 피하라": "Minion march! Take the green lane", "열차": "Train", "열차 한가운데 폭발": "Train centre blast", "열차가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes in, the centre explodes. Hug the edge or leave through the green gap", "4초마다 가까운 적 둘에게 폭발이 터진다": "Two blasts hit nearby enemies every 4s", "…부메랑을 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…They say wind circles a snake with many boomerangs…", "…부메랑 마디가 넷이면… 회오리가 인다던데…": "…With four boomerang segments… a whirlwind rises, they say…", "…둘째, 넷째, 여섯째 무기를 모두 3까지 키우면… 폭발이 쌍으로 터진다던데…": "…Raise the 2nd, 4th and 6th weapons to 3… and blasts come in pairs, they say…", "…칼날 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…The blade ward returns bullets… for a stubborn snake, they say…", "…칼날 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Blade ward with Grit at 5… and the absolute ward rises, they say…", "…십자 부메랑은 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…Thrown by a swift snake… the cross boomerang splits with every catch, they say…", "…십자 부메랑에 이동 속도를 5까지… 그러면 분열 부메랑이 된다던데…": "…Cross boomerang with Speed at 5… and it learns to split, they say…", "보호막! 결계 안에서 구슬에 닿지 말고 사이로 지나가라": "Barrier! Stay inside the ward and slip between the orbs", "보호막! 선이 다 그어지면 졸개들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Barrier! Minions charge once the lines are drawn. Move to a clear spot", "구슬이 방어를 다 깎았다! 지금 몰아쳐라": "The orbs broke its guard! Strike now", "얼음 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the ice cage? Break every block. The boss is immune meanwhile", "수호 구체를 부수고, 졸개 행진은 통로로 피하라": "Break the guard orbs, and dodge the minion march through the lane", "지금은 랭킹이 닫혀 있어 이 기기에만 기록했습니다": "Ranking is closed, so this was saved on this device only", "지난 시즌 우승자": "Last season's winners", "폭발 반경 350, 피해 180 (보스·엘리트 3배). 방사능 지대 4초(초당 42)": "Radius 350, 180 dmg (x3 to bosses/elites). Fallout 4s (42/s)", "22마리 연쇄, 피해 68, 빠른 주기": "Chains to 22, 68 dmg, rapid", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 62": "7 blasts every 1.3s: first radius 175, then 125, 62 dmg", "40마리 연쇄, 피해 40": "Chains to 40, 40 dmg"}, {"화면: 어둡게": "Display: Dark", "화면: 밝게": "Display: Light", "화면: 자동": "Display: Auto", "화면: 어둡게 (B)": "Display: Dark (B)", "화면: 밝게 (B)": "Display: Light (B)", "화면: 자동 (B)": "Display: Auto (B)", "최대 20개, 거리 520, 피해 330": "Up to 20 blades, range 520, 330 dmg", "분열 부메랑": "Splitting Boomerang", "보호막! 보스 뒤에 늘어선 순서대로 같은 구슬을 먹어라": "Barrier! Collect the orbs in the order shown behind the boss", "열차의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the train ring. Leave through the green gap", "고리 안에서는 보스가 안 맞는다! 초록 틈으로 나가라": "Immune inside the ring! Leave through the green gap", "고리 밖이다! 지금 보스를 때려라": "You are outside! Hit the boss now", "2발씩 초고속 연사, 피해 32, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "Rapid pairs, 32 dmg, pierces 3. One stream targets bosses and elites first", "4방향, 거리 400, 피해 115 (오갈 때 한 번씩)": "4 directions, range 400, 115 dmg (each way)", "구체 8개(두 겹), 피해 130": "8 orbs (two rings), 130 dmg", "폭발 반경 350, 피해 210 (보스·엘리트 3배). 방사능 지대 4초(초당 50)": "Radius 350, 210 dmg (x3 to bosses/elites). Fallout 4s (50/s)", "2발 연사, 피해 64, 3초 동안 초당 160 화상. 타 죽으면 폭발(반경 85, 피해 120)": "2 shots, 64 dmg, burns 160/s for 3s. Burning kills explode (radius 85, 120 dmg)", "반경 215, 초당 피해 310": "Radius 215, 310 dmg/s", "반경 175, 초당 피해 165, 이동 속도 -45%": "Radius 175, 165 dmg/s, slows 45%", "불덩이 6개(피해 110) + 고리 안 초당 200": "6 fireballs (110 dmg) + 200/s inside the ring", "반경 150, 피해 240(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, 240 dmg (x2 to bosses/elites), clears bullets, stuns 1.5s", "울타리에 닿는 적 피해 100, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "100 dmg on touch, erases bullets. A side goes dark briefly after erasing one", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 96": "7 blasts every 1.3s: first radius 175, then 125, 96 dmg", "반경 265, 초당 피해 380": "Radius 265, 380 dmg/s", "고유: 적을 끌어당기고 5초마다 붕괴(피해 500)": "Unique: pulls enemies in and collapses every 5s (500 dmg)", "40마리 연쇄, 피해 46": "Chains to 40, 46 dmg", "고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)": "Unique: 3 strikes around your head every 0.9s (120 dmg, faster with attack speed)", "구체 15개(세 겹), 피해 170": "15 orbs (three rings), 170 dmg", "고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "Unique: heal 1 HP per 12 kills (max 10/min)", "최대 20자루, 거리 520, 피해 330": "Up to 20 canes, range 520, 330 dmg", "고유: 받을 때마다 늘어난다(3→4→6→…→20)": "Unique: grows each catch (3→4→6→…→20)", "보스·엘리트에게 주는 피해 +25%": "+25% damage to bosses and elites", "침: 같은 적을 이어서 맞힐수록 피해 증가 (한 발에 +4%, 최대 +40%)": "Sting: repeated hits on one enemy deal more (+4% each, up to +40%)", "폭탄: 폭발 범위 +25%, 폭발이 적 탄환을 지운다": "Bomb: blast radius +25%, blasts erase enemy bullets", "이동 속도 -4%": "Move speed -4%", "번개: 맞지 않고 달릴수록 빨라진다 (8초에 최대 +50%), 큰 적에게 피해 +60%": "Bolt: faster the longer you go unhit (up to +50% over 8s), +60% dmg to big enemies", "최대 HP -5": "Max HP -5", "방패: 구체 피해 두 배, 탄 세 발을 막을 때마다 HP 1 회복 (1분에 최대 20), 받는 피해 -15%": "Shield: orb damage x2, heal 1 HP per 3 bullets blocked (max 20/min), damage taken -15%", "화염: 불에 쓰러진 적의 경험치 +40%, 자석 범위 +25%": "Flame: enemies killed by fire give +40% XP, magnet range +25%", "받는 피해 +10%": "Damage taken +10%", "받돌이": "Catcher", "부메랑: 돌아오는 부메랑을 머리로 받으면 피해 증가 (하나에 +8%, 최대 +48%)": "Boomerang: catch returning boomerangs with your head for more damage (+8% each, up to +48%)", "25초(지옥 45초)마다 피해 한 번을 막는다": "Blocks one hit every 25s (45s in Hell)", "완성하면 그 무기의 마디가 한 단계 오르고, 조합의 효과가 판이 끝날 때까지 이어진다": "Completing one raises those segments by a level, and its effect lasts the whole run", "융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 꼬리가 11마디 이상인 채로 버틴 1분마다 최종 점수 +1%(12마디 +1.5%, 13마디 +2%, 14마디 +2.5%), 최대 +25%": "Fusion or transcend 20,000, hidden 50,000, boss 5,000. Each minute with 11+ segments adds +1% to the final score (12: +1.5%, 13: +2%, 14: +2.5%), up to +25%", "Lv.36부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다": "Leveling slows sharply from Lv.36, so choose what to grow. Upgrade cards raise two levels at once. No level-ups during boss fights; when nothing is left to raise you just get 1,000 points", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses take 40% less damage and have three bars. Losing a bar raises a barrier; break it yourself to stagger them for 6s with no reduction. Map events stop during boss fights, and so do monsters before Hell. Before Hell an unbeaten boss flees; in Hell it enrages after 90s. Level-ups wait until the fight ends", "강화 단계에 들어갈 때마다 여덟 가지 특성 가운데 무작위로 세 장이 나오고 하나를 고른다": "At each phase, three of eight perks are offered at random; pick one", "캐릭터 고르기": "Choose a character", "전담 무기 두 마디로 시작 · 그 무기와 융합의 피해 +15%": "Starts with two segments of its weapon · +15% dmg for it and its fusions", "마디 Lv +1": "Segment Lv +1"});      // 1.8에서 바뀐 문구
+EN_RULES.unshift([/^삼킨 먹이 (\d+) \/ (\d+)$/, 'Fed $1 / $2'], [/^끊은 다리 (\d+) \/ 4$/, 'Tentacles cut $1 / 4'], [/^한 바퀴 감기 (\d+)%$/, 'Circle it $1%'], [/^남은 해파리 (\d+)$/, 'Jellyfish left $1'], [/^구슬이 방어를 깎았다! 피해 감소 40% → (\d+)%$/, 'The orbs cracked its guard! Damage cut 40% → $1%'], [/^빌드 (.+) · 시험판$/, 'Build $1 · test'], [/^아슬아슬! \+(\d+)$/, 'Close call! +$1'], [/^아슬아슬 ×(\d+) \+(\d+)$/, 'Close call x$1 +$2']);
 function setLang(l) {
   LANG = l === 'en' ? 'en' : 'ko';
   lsSet(LANG_KEY, LANG);
@@ -8987,7 +9279,7 @@ function langDom() {                                 // 캔버스 밖의 글자(
 
 /* ==== 보스전 개편 (시즌 3) ====
    보스가 나오면 맵 패턴(폭격·순록 떼·거대 눈덩이)이 멈춘다. 지옥 전에는 일반 몬스터와 엘리트도 멈추고, 보스가 직접 부하를 부른다(부하의 경험치는 30%).
-   보스마다 피하기가 아니라 대응이 필요한 장치가 하나씩 있다: 조여 오는 선물 열차와 틈(가짜 산타), 눈 감옥(눈사람 왕), 병정 행진(호두까기 왕), 얼리기와 눈꽃 탄(눈꽃 결정).
+   보스마다 피하기가 아니라 대응이 필요한 장치가 하나씩 있다: 조여 오는 선물 열차와 틈(가짜 산타), 얼음 감옥(눈사람 왕), 병정 행진(호두까기 왕), 얼리기와 눈꽃 탄(눈꽃 결정).
    제한 시간(90초)이 지나면 지옥 전에는 보스가 달아나고(보상 없음), 지옥에서는 격노한다. 봇으로 재 보니 지옥 전 보스는 중앙값 30초쯤에 잡히고 75초를 넘기는 경우가 6%였다. 지옥 전에는 보스와 부하의 피해가 절반이다. */
 const BOSS_LIMIT = 90, BOSS_LIMIT_HELL = 90, BOSS_SOFT = 0.75, SUM_XP = 0.3, LOOT_HP = 0.05, THAW_HP = 0.03, NOVA_R = 430, NOVA_SPD = 330;
 ENEMY.block = { r: 26, hp: 100, spd: 0, dmg: 0, xp: 0, color: '#cfe8ff', heart: 0 };      // 눈 블록: 지나갈 수 없고, 때려서 부순다
@@ -9015,7 +9307,7 @@ function clearBossAdds() {                           // 보스가 남긴 것들(
   const a = enemies.a;
   for (let i = 0, n = enemies.n; i < n; i++) {
     const q = a[i];
-    if (q.dead || !(q.kind === 'block' || q.kind === 'clone' || q.kind === 'guard' || q.sum)) continue;
+    if (q.dead || !(q.kind === 'node' || q.kind === 'block' || q.kind === 'clone' || q.kind === 'guard' || q.sum)) continue;
     if (inView(q.x, q.y, 40)) puff(q.x, q.y, 0, 0, q.color, 8, 0.35, 1);
     q.dead = true;
   }
@@ -9100,13 +9392,13 @@ function drawBossAdds(e, fl) {
 /* ---- 보스의 체력 칸과 보호막 풀기: 체력은 세 칸이다. 한 칸이 다 깎이면 보호막이 서고, 플레이어가 직접 움직여서 풀어야 걷힌다.
         가짜 산타: 선물을 숫자 순서대로 먹기 / 눈사람 왕: 화살표 방향으로 한 바퀴 돌기 / 호두까기 왕: 병정 행진을 밟히지 않고 지나가기 / 눈꽃 결정: 파동이 닿기 전에 보스와 같은 무늬의 눈꽃 자리로 들어가기.
         풀면 보스가 최대 체력의 6%를 잃고 6초 동안 그로기(피해 감소 없음)에 빠진다. 20초 안에 못 풀면 보호막은 저절로 걷히고 이득은 없다 (막히는 일은 없다) ---- */
-const PRISON_T = 14;                                  // 눈 감옥이 서 있는 시간 (다 부수지 못해도 이만큼 지나면 무너진다)
+const PRISON_T = 14;                                  // 얼음 감옥이 서 있는 시간 (다 부수지 못해도 이만큼 지나면 무너진다)
 const BOSS_BOX_X = 520, BOSS_BOX_Y = 400;            // 보스가 머무는 곳: 벽에서 이만큼 떨어진 가운데 구역 (경기장 2400x1500)
 const BOSS_BAR_T = 10, BOSS_REST_T = 6, BOSS_KEEP = 0.08;      // 그로기 동안에는 다음 선 위 8%까지 매끄럽게 깎이고, 그로기가 끝난 뒤 6초에 걸쳐 선까지 내려간다. 보호막은 체력이 선에 닿는 순간 선다 (선을 넘겨 더 깎인 뒤에 뒤늦게 서던 것을 고쳤다). 때리는 동안 체력은 늘 움직인다
 // 직전 규칙:      // 체력이 멈춰 보이지 않게 고친 규칙: 그로기 중에는 다음 칸 경계까지 매끄럽게 깎인다(그로기가 끝날 때 경계에 닿는 빠르기가 한도). 그로기가 끝나면 6초 동안은 보호막이 서지 않고, 그동안 체력은 경계 아래로 8%까지 더 깎인다. 그 뒤에 보호막이 선다
 // (직전 규칙)      // 첫 체력 칸은 10초보다 빨리 깎이지 않는다. 그로기가 끝나면 다음 칸 경계까지 적어도 8초가 걸린다. 그로기 동안에는 다음 경계 위 12%까지만 깎인다 (그 12%는 평소 패턴을 보며 깎아야 한다)
-const BOSS_FIGHT = 14.4, BOSS_HP_CAP = 10, BOSS_CAP = 0.07, BOSS_CAP_G = 0.14;      // 보스 체력은 '최근 엘리트를 잡던 화력 x 14.4초'까지 늘어난다(기본 체력의 10배까지): 피해 감소 중에 체력 한 칸이 8초쯤 걸리게. 그리고 1초에 최대 체력의 7%(그로기 중 14%)까지만 깎인다
-const GIM_MAX = 20, GIM_HIT = 0.06, BOSS_DR = 0.4, GROG_T = 6;      // 보스는 평소 받는 피해가 40% 줄어든다. 보호막을 풀면 6초 동안 그로기: 그동안은 피해 감소가 없고 움직이지도 못한다. 20초 안에 못 풀면 아무 이득이 없다
+const BOSS_FIGHT = 24, BOSS_HP_CAP = 8, BOSS_CAP = 0.07, BOSS_CAP_G = 0.14;      // 보스 체력은 '최근 엘리트를 잡던 화력 x 14.4초'까지 늘어난다(기본 체력의 10배까지): 피해 감소 중에 체력 한 칸이 8초쯤 걸리게. 그리고 1초에 최대 체력의 7%(그로기 중 14%)까지만 깎인다
+const GIM_MAX = 20, GIM_HIT = 0.06, BOSS_DR = 0, GROG_T = 5, GROG_K = 1.5;      // 보스는 평소 받는 피해가 40% 줄어든다. 보호막을 풀면 6초 동안 그로기: 그동안은 피해 감소가 없고 움직이지도 못한다. 20초 안에 못 풀면 아무 이득이 없다
 function bossLine(e, h0, h1, sec) { e.flT0 = G.t; e.flT1 = G.t + sec; e.flH0 = h0; e.flH1 = h1; }      // 체력의 하한선: 지금 h0에서 sec초 뒤 h1까지 곧게 내려간다
 function gateHpOf(e) { return e.maxHp * (e.gate === 2 ? 0.66 : (e.gate === 1 ? 0.33 : 0)); }      // 다음 칸 경계
 function gateArmed(e) { return !(e.grog > 0); }      // 보호막이 설 수 있는 때인가 (그로기 중과 그로기 뒤 6초 동안은 서지 않는다)
@@ -9156,9 +9448,10 @@ const FLAKE_N = 8, GIFT_COL = ['#ff5d6c', '#4fd08a', '#6fb6ff', '#ffc94a', '#c58
 function drawGiftBox(x, y, sz, kind, alpha) {        // 선물 상자: 색과 가운데 무늬(별·동그라미·세모·네모·마름모)로 구분한다
   const h = sz / 2, r = sz * 0.2, cy = y + sz * 0.06;
   ctx.globalAlpha = alpha;
-  rrPath(ctx, x - h, y - h * 0.9, sz, sz * 0.9, sz * 0.14); ctx.fillStyle = GIFT_COL[kind]; ctx.fill();
+  const raw0 = RAW; RAW = true;
+  if (FEAT.xmas) rrPath(ctx, x - h, y - h * 0.9, sz, sz * 0.9, sz * 0.14); else { ctx.beginPath(); ctx.arc(x, cy, h * 0.95, 0, TAU); } ctx.fillStyle = GIFT_COL[kind]; ctx.fill();
   ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(40,8,18,0.85)'; ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x - h, y - h * 0.9, sz, sz * 0.18);
+  if (FEAT.xmas) { ctx.fillStyle = 'rgba(255,255,255,0.3)'; ctx.fillRect(x - h, y - h * 0.9, sz, sz * 0.18); }
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   if (kind === 0) { for (let k = 0; k < 10; k++) { const rr = k % 2 ? r * 0.48 : r * 1.1, a = k * Math.PI / 5 - Math.PI / 2; if (k === 0) ctx.moveTo(x + Math.cos(a) * rr, cy + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, cy + Math.sin(a) * rr); } ctx.closePath(); }
@@ -9167,7 +9460,7 @@ function drawGiftBox(x, y, sz, kind, alpha) {        // 선물 상자: 색과 �
   else if (kind === 3) ctx.rect(x - r * 0.8, cy - r * 0.8, r * 1.6, r * 1.6);
   else { ctx.moveTo(x, cy - r * 1.15); ctx.lineTo(x + r * 0.85, cy); ctx.lineTo(x, cy + r * 1.15); ctx.lineTo(x - r * 0.85, cy); ctx.closePath(); }
   ctx.fill();
-  ctx.globalAlpha = 1;
+  RAW = raw0; ctx.globalAlpha = 1;
 }
 function gimZonePlace(e) {                           // 눈꽃 자리 여럿을 화면 안에 흩어 놓는다. 맞춰야 할 무늬는 둘, 나머지는 다른 무늬들이다
   const g = e.gim, m = g.m, mg = g.r + 10;
@@ -9230,7 +9523,7 @@ function gimStart(e) {
     setBanner('보호막! 보스 뒤에 늘어선 순서대로 같은 구슬을 먹어라', e.color);
   } else if (e.var === 1) {                          // 눈사람 왕: 사방으로 던진 눈덩이가 멈추면, 닿지 않고 그 사이를 지나다닌다. 남은 눈덩이가 보스에게 돌아가 방어(피해 감소 40%)를 깎는다
     const ea = enemies.a;
-    for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'block') { puff(ea[i].x, ea[i].y, 0, 0, '#eaf6ff', 8, 0.35, 1); ea[i].dead = true; }      // 눈 감옥은 치운다
+    for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'block') { puff(ea[i].x, ea[i].y, 0, 0, '#eaf6ff', 8, 0.35, 1); ea[i].dead = true; }      // 얼음 감옥은 치운다
     e.pr = null;
     const g = e.gim = { type: 'snow', balls: [], t: 0, fly: 0.7, hold: hell ? 7 : 6, back: 0.6, hit: 0, max: 8, br: 17, cx: G.hx, cy: G.hy, R: 530 };      // cx, cy, R: 결계 (이 원 밖으로 나가면 곧바로 실패)
     const N = hell ? 72 : 56, R = 500, sp = hell ? 88 : 100;      // 눈덩이 수, 밭의 반경, 서로의 최소 간격. 직전 값은 90개에 간격 78(지옥 112개에 70): 눈덩이 둘 사이로 머리가 지나갈 틈이 23(지옥 15)밖에 안 됐다. 지금은 45(지옥 33)
@@ -9244,16 +9537,16 @@ function gimStart(e) {
       if (ok2) g.balls.push({ x: e.x, y: e.y, tx: x, ty: y, on: 1, hit: 0, cd: 0 });
     }
     g.n = g.balls.length;
-    setBanner('보호막! 결계 안에서 눈덩이에 닿지 말고 사이로 지나가라', e.color);
+    setBanner('보호막! 결계 안에서 구슬에 닿지 말고 사이로 지나가라', e.color);
   } else if (e.var === 2) {                          // 호두까기 왕: 여러 방향의 돌격을 차례로 피한다
     G.ev = null;
     e.gim = { type: 'rush', n: (hell ? 4 : 3) + (e.gate === 0 ? 1 : 0), t: 0, lines: [], hit: 0, tries: 0, fired: 0, fireT: 9, first: 0.45, gap: hell ? 0.36 : 0.45, esc: hell ? 0.73 : 0.88, sweep: 0.6, hw: 80 };      // 첫 보호막은 선 셋(지옥 넷), 두 번째 보호막은 넷(지옥 다섯). 선 간격은 0.58초에서 0.45초로 줄였다      // 처음 값(0.7, 0.75, 1.15초)보다 30% 빠르다      // 선 사이 간격, 다 그어진 뒤 비킬 시간, 병정이 휩쓰는 시간, 길의 반너비
     gimRushSet(e);
-    setBanner('보호막! 선이 다 그어지면 병정들이 한꺼번에 돌격한다. 빈 곳으로 비켜라', e.color);
+    setBanner('보호막! 선이 다 그어지면 졸개들이 한꺼번에 돌격한다. 빈 곳으로 비켜라', e.color);
   } else {                                           // 눈꽃 결정: 잠깐 보여 준 무늬를 기억했다가, 같은 무늬의 자리로 들어간다
     e.gim = { type: 'zone', n: hell ? 3 : 2, m: hell ? 10 : 8, got: 0, t: 0, T: hell ? 4.2 : 5.0, r: hell ? 92 : 105, zs: [], want: 0, show: 1.5 };      // 자리 반지름 105(지옥 92): 직전 값 80(70). 꼬리가 길면 작은 자리 안에서 돌기 어렵다. 커진 만큼 자리 수는 열에서 여덟으로(지옥 열둘에서 열)      // 자리 반지름: 처음 값은 62(지옥 56)
     gimZonePlace(e);
-    setBanner('보호막! 지금 보여 주는 눈꽃을 기억해 같은 모양의 자리로 들어가라', e.color);
+    setBanner('보호막! 지금 보여 주는 무늬를 기억해 같은 무늬의 자리로 들어가라', e.color);
   }
 }
 function gimStep(e, dt, dx, dy, d) {
@@ -9319,7 +9612,7 @@ function gimStep(e, dt, dx, dy, d) {
         if (E >= g.max) { gimDone(e, false); return; }
         e.grogDR = keep;
         gimDone(e, true, 1 - E / g.max);
-        setBanner(keep > 0 ? '눈덩이가 방어를 깎았다! 피해 감소 40% → ' + Math.round(keep * 100) + '%' : '눈덩이가 방어를 다 깎았다! 지금 몰아쳐라', '#ffe36b');
+        setBanner(keep > 0 ? '구슬이 방어를 깎았다! 피해 감소 40% → ' + Math.round(keep * 100) + '%' : '구슬이 방어를 다 깎았다! 지금 몰아쳐라', '#ffe36b');
         return;
       }
     }
@@ -9434,6 +9727,7 @@ function drawGim(e) {                                // 월드 좌표: 풀어야
         for (let q = 0; q < 40; q++) {
           const u = -900 + tau * 3600 - Math.floor(q / 4) * 86, lat = ((q % 4) - 1.5) * (g.hw * 0.46), sx = L.x + c * u - s2 * lat, sy = L.y + s2 * u + c * lat;
           if (!inView(sx, sy, 40)) continue;
+          if (!FEAT.xmas) { ctx.drawImage(bigSprite('king', false, true), sx - 30, sy - 30, 60, 60); continue; }
           ctx.fillStyle = '#d8324a'; rrPath(ctx, sx - 13, sy - 11, 26, 28, 5); ctx.fill();
           ctx.fillStyle = '#15182a'; ctx.fillRect(sx - 10, sy - 28, 20, 17);
           ctx.fillStyle = '#ffe36b'; ctx.fillRect(sx - 13, sy - 12, 26, 4);
@@ -9508,8 +9802,8 @@ function gimDone(e, ok, k) {                          // k: 체력을 깎는 양
   if (e.var === 2) e.pat = 0;                        // 호두까기 왕: 보호막 장치(돌격) 바로 뒤에 병정 행진이 또 나오지 않게, 다음 차례를 칼 내려치기로 맞춘다
 }
 /* ---- 보스 등장 연출: 경고 제목 → 충격파가 화면의 몬스터를 쓸어 냄 → 보스 착지 → 부하 등장. 그동안 보스는 맞지 않고 머리도 다치지 않는다 ---- */
-const INTRO_T = 2.3, INTRO_LAND = 1.0, INTRO_ADDS = 1.5, WAVE_R = 1300;
-const BOSS_TIP = ['열차의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라', '눈 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다', '수호 구체를 부수고, 병정 행진은 통로로 피하라', '빙결 파동은 멀리 벗어나 피하라. 닿은 마디는 잠깐 언다'];
+const INTRO_T = 1.3, INTRO_LAND = 0.6, INTRO_ADDS = 0.9, WAVE_R = 1300;
+const BOSS_TIP = ['들이마실 때 먹이를 잔뜩 먹이면 배탈이 난다', '바닥에 박힌 다리 넷을 끊어라', '게를 중심으로 한 바퀴 감으면 뒤집힌다', '전기가 꺼진 사이에 작은 해파리를 모두 잡아라'];
 function bossIntroStart(e, k, bname) {
   { const cx0 = W / 2 - G.hx, cy0 = H / 2 - G.hy, cd = Math.sqrt(cx0 * cx0 + cy0 * cy0);      // 경기장 가운데 쪽에 내려앉는다: 머리에서 330 떨어진, 가운데로 향하는 자리 (머리가 가운데 가까이 있으면 아무 쪽이나)
     const a = cd > 200 ? Math.atan2(cy0, cx0) + rand(-0.5, 0.5) : Math.random() * TAU;
@@ -9521,6 +9815,7 @@ function bossIntroStart(e, k, bname) {
   SFX.boss(); SFX.warn(); addShake(8);
 }
 function bossIntroAdds(e) {                          // 착지한 보스 둘레에 첫 부하가 한꺼번에 나타난다
+  if (G.mode === 'rank') return;                     // 1.9: 옛 장치(고리, 감옥, 수호 구체)는 부르지 않는다
   const ringAdd = function (kind, n, R) {
     for (let k = 0; k < n; k++) {
       const a = k * TAU / n + 0.3, m = bossSummon(kind, e.x + Math.cos(a) * R, e.y + Math.sin(a) * R);
@@ -9558,7 +9853,7 @@ function stepBossFx(dt) {
   if (!fx.adds && fx.t >= INTRO_ADDS) { fx.adds = true; if (e && !e.dead) bossIntroAdds(e); }
   if (fx.t >= INTRO_T + 0.7) G.bossFx = null;
 }
-function drawBossFx() {                              // 월드 좌표: 퍼져 나가는 충격파
+function drawBossFx() { drawInk();                              // 월드 좌표: 퍼져 나가는 충격파
   const fx = G.bossFx;
   if (!fx || fx.r <= 0 || fx.r >= WAVE_R) return;
   worldT();
@@ -9649,6 +9944,13 @@ function drawTrain(e) {                              // 열차가 도는 길(점
     const a = e.th - e.dir * (head + (k + 0.5) * step), x = e.cx + Math.cos(a) * e.R, y = e.cy + Math.sin(a) * e.R;
     if (!inView(x, y, 30)) continue;
     atRot(x, y, a + Math.PI / 2, 1);
+    if (!FEAT.xmas) {                                // 곰치: 이어진 몸통과 머리
+      RAW = true; if (e.dir < 0) ctx.scale(-1, 1); const hd = k === 0, tl = 1 - 0.45 * Math.max(0, (k - n + 5) / 5);
+      ctx.fillStyle = k % 2 ? SK.shot : (skinLight() ? '#8a2a22' : '#c9673a'); ctx.strokeStyle = SK.rim; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(hd ? 6 : 0, 0, hd ? 30 : 22, (hd ? 20 : 16) * tl, 0, 0, TAU); ctx.fill(); ctx.stroke();
+      if (hd) { ctx.fillStyle = SK.core; ctx.beginPath(); ctx.arc(16, -8, 5, 0, TAU); ctx.arc(16, 8, 5, 0, TAU); ctx.fill(); ctx.fillStyle = SK.rim; ctx.beginPath(); ctx.arc(18, -8, 2.4, 0, TAU); ctx.arc(18, 8, 2.4, 0, TAU); ctx.fill(); }
+      RAW = false; continue;
+    }
     rrPath(ctx, -17, -14, 34, 28, 4);
     ctx.fillStyle = WAGON_COL[k % WAGON_COL.length]; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(50,8,18,0.8)'; ctx.stroke();
@@ -9680,7 +9982,7 @@ function updateBoss(e, dt, dx, dy, d) {              // 가짜 산타: 조여 �
     e.R += (TRAIN_RMAX - e.R) * (1 - Math.exp(-1.6 * dt));
     if (e.timer <= 0) {
       e.st = 0; e.g1 = (rage ? 5.2 : 6.6) * (hell ? 0.85 : 1); e.timer = e.g1; e.g2 = e.R; e.dir = -e.dir;
-      setBanner('열차가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다', '#ffd24a'); SFX.warn();
+      setBanner('곰치가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다', '#ffd24a'); SFX.warn();
     }
   }
   if (e.st !== 2) {                                  // 조이는 동안: 산타가 몇 초마다 방향을 바꾼다. 출구는 늘 산타의 앞쪽이라 그때마다 반대쪽으로 옮겨 간다 (0.8초 전부터 다음 출구를 미리 보여 준다)
@@ -9712,14 +10014,14 @@ function bossMortar(e, dt, dx, dy, d) {
   e.ang = Math.atan2(dy, dx);
   const side = e.spin > Math.PI ? 1 : -1, sp = e.spd * 0.7, k = 1 - Math.exp(-3 * dt), dir = d > 460 ? 1 : (d < 300 ? -1 : 0);
   e.vx += ((dx * dir - dy * 0.5 * side) * sp - e.vx) * k; e.vy += ((dy * dir + dx * 0.5 * side) * sp - e.vy) * k;
-  if (e.pr) {                                        // 눈 감옥이 서 있는 동안: 블록이 하나라도 남아 있으면 밖으로 나갈 수 없다. 다 부수거나 시간이 다 되면 풀린다
+  if (e.pr) {                                        // 얼음 감옥이 서 있는 동안: 블록이 하나라도 남아 있으면 밖으로 나갈 수 없다. 다 부수거나 시간이 다 되면 풀린다
     const p = e.pr, ea = enemies.a;
     let alive = 0;
     for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'block') alive++;
     p.t -= dt;
     if (!alive || p.t <= 0) {
       for (let i = 0, n = enemies.n; i < n; i++) if (!ea[i].dead && ea[i].kind === 'block') { puff(ea[i].x, ea[i].y, 0, 0, '#eaf6ff', 8, 0.35, 1); ea[i].dead = true; }
-      setBanner(alive ? '눈 감옥이 무너졌다' : '눈 감옥을 부쉈다!', alive ? '#9fb4d8' : '#ffe36b');
+      setBanner(alive ? '얼음 감옥이 무너졌다' : '얼음 감옥을 부쉈다!', alive ? '#9fb4d8' : '#ffe36b');
       if (!alive) { ring(p.x, p.y, p.R, p.R * 1.2, 0.4, '#ffe36b', 5); SFX.fuse(); }
       e.pr = null;
     } else if (!p.out) {
@@ -9737,9 +10039,9 @@ function bossMortar(e, dt, dx, dy, d) {
   if (e.timer > 0) return;
   if (e.st === 0) {
     e.pat = (e.pat + 1) % 2;
-    if (e.pat === 0) {                               // 눈 감옥 예고: 머리 둘레에 점선 고리가 뜬다
+    if (e.pat === 0) {                               // 얼음 감옥 예고: 머리 둘레에 점선 고리가 뜬다
       e.st = 1; e.timer = 0.75; e.g1 = clamp(G.hx, 260, W - 260); e.g2 = clamp(G.hy, 260, H - 260); e.g3 = hell ? 195 : 215;
-      setBanner('눈 감옥! 블록을 모두 부숴야 풀린다', '#9fd4ff'); SFX.warn();
+      setBanner('얼음 감옥! 블록을 모두 부숴야 풀린다', '#9fd4ff'); SFX.warn();
       for (let q = 0; q < (rage ? 5 : 3); q++) { const a = Math.random() * TAU; bossSummon('dasher', e.x + Math.cos(a) * 90, e.y + Math.sin(a) * 90); }
     } else { e.st = 2; e.cnt = rage ? 3 : 2; e.timer = 0.3; }
   } else if (e.st === 1) {                           // 블록이 솟는다
@@ -9764,7 +10066,7 @@ function bossMarch(e) {
   if (G.ev) return false;
   const hell = G.phase >= 3, a0 = ((Math.random() * 4) | 0) * Math.PI / 2 + (hell && Math.random() < 0.5 ? Math.PI / 4 : 0), wt = hell ? 1.5 : 2.0;
   G.ev = { type: 'stampede', t: wt, max: wt, bands: [bandMake(a0, hell ? 48 : 62, 0)], kind: 0, sp: 0, len: 0, tick: 0, el: 0, boss: 1, dk: hell ? 1 : 0.35, spK: 2, lenK: 0.5 };      // 달리는 빠르기는 맵의 순록 떼와 같다 (전에는 그 절반에도 못 미쳤다: 0.8배, 지옥 1.1배)
-  setBanner('병정 행진! 초록 통로로 피하라', '#9dff5a');
+  setBanner('졸개 행진! 초록 통로로 피하라', '#9dff5a');
   SFX.warn();
   return true;
 }
@@ -10364,14 +10666,25 @@ const MUS_TRACKS = [
     bass: [48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 41,41,41,41,41,41,41,41, 41,41,41,41,41,41,41,41, 43,43,43,43,43,43,43,43, 43,43,43,43,43,43,43,43, 48,48,48,48,48,48,48,48,
            48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 48,48,48,48,48,48,48,48, 41,41,41,41,41,41,41,41, 48,48,48,48,48,48,48,48, 50,50,50,50,50,50,50,50, 43,43,43,43,43,43,43,43] }
 ];
+/* 1.8.3: 직접 쓴 바다 음악. 단계마다 한 곡, 보스전에 한 곡. ch: 두 마디마다 바뀌는 화음, kick: 낮은 북이 울리는 칸 간격 */
+const SEA_TRACKS = [{"name": "얕은 바다", "bpm": 92, "hat": 8, "bv": 0.085, "kick": 0, "ch": [[57, 60, 64], [55, 59, 62], [53, 57, 60], [55, 59, 62]], "lead": [69, 0, 0, 72, 0, 0, 76, 0, 74, 0, 0, 72, 0, 0, 0, 0, 67, 0, 0, 71, 0, 0, 74, 0, 72, 0, 0, 0, 71, 0, 0, 0, 65, 0, 0, 69, 0, 0, 72, 0, 76, 0, 0, 74, 0, 0, 72, 0, 67, 0, 0, 71, 0, 0, 74, 0, 69, 0, 0, 0, 0, 0, 0, 0], "bass": [45, 0, 0, 0, 52, 0, 0, 0, 45, 0, 0, 0, 52, 0, 0, 0, 43, 0, 0, 0, 50, 0, 0, 0, 43, 0, 0, 0, 50, 0, 0, 0, 41, 0, 0, 0, 48, 0, 0, 0, 41, 0, 0, 0, 48, 0, 0, 0, 43, 0, 0, 0, 50, 0, 0, 0, 43, 0, 0, 0, 50, 0, 0, 0]}, {"name": "해류", "bpm": 108, "hat": 4, "bv": 0.095, "kick": 8, "ch": [[50, 53, 57], [46, 50, 53], [53, 57, 60], [48, 52, 55]], "lead": [74, 0, 77, 0, 81, 0, 77, 0, 74, 0, 77, 0, 79, 0, 0, 0, 70, 0, 74, 0, 77, 0, 74, 0, 70, 0, 74, 0, 76, 0, 0, 0, 72, 0, 77, 0, 81, 0, 77, 0, 72, 0, 77, 0, 79, 0, 0, 0, 72, 0, 76, 0, 79, 0, 76, 0, 72, 0, 76, 0, 74, 0, 0, 0], "bass": [38, 0, 0, 38, 0, 0, 45, 0, 38, 0, 0, 38, 0, 0, 45, 0, 34, 0, 0, 34, 0, 0, 41, 0, 34, 0, 0, 34, 0, 0, 41, 0, 41, 0, 0, 41, 0, 0, 48, 0, 41, 0, 0, 41, 0, 0, 48, 0, 36, 0, 0, 36, 0, 0, 43, 0, 36, 0, 0, 36, 0, 0, 43, 0]}, {"name": "깊은 곳", "bpm": 126, "hat": 4, "bv": 0.1, "kick": 4, "ch": [[52, 55, 59], [48, 52, 55], [55, 59, 62], [50, 54, 57]], "lead": [76, 0, 0, 79, 0, 0, 83, 0, 81, 0, 79, 0, 78, 0, 0, 0, 76, 0, 0, 79, 0, 0, 84, 0, 83, 0, 79, 0, 76, 0, 0, 0, 74, 0, 0, 79, 0, 0, 83, 0, 81, 0, 79, 0, 74, 0, 0, 0, 74, 0, 0, 78, 0, 0, 81, 0, 79, 0, 78, 0, 74, 0, 0, 0], "bass": [40, 0, 40, 0, 47, 0, 40, 0, 40, 0, 40, 0, 47, 0, 40, 0, 36, 0, 36, 0, 43, 0, 36, 0, 36, 0, 36, 0, 43, 0, 36, 0, 43, 0, 43, 0, 50, 0, 43, 0, 43, 0, 43, 0, 50, 0, 43, 0, 38, 0, 38, 0, 45, 0, 38, 0, 38, 0, 38, 0, 45, 0, 38, 0]}, {"name": "심연", "bpm": 148, "hat": 2, "bv": 0.1, "kick": 4, "ch": [[48, 51, 55], [44, 48, 51], [53, 56, 60], [43, 47, 50]], "lead": [72, 0, 75, 0, 79, 75, 0, 72, 74, 0, 75, 0, 74, 0, 0, 0, 72, 0, 75, 0, 80, 75, 0, 72, 74, 0, 72, 0, 68, 0, 0, 0, 72, 0, 77, 0, 80, 77, 0, 72, 75, 0, 77, 0, 75, 0, 0, 0, 74, 0, 79, 0, 83, 79, 0, 74, 77, 0, 75, 0, 74, 0, 0, 0], "bass": [36, 36, 0, 36, 36, 0, 43, 0, 36, 36, 0, 36, 36, 0, 43, 0, 32, 32, 0, 32, 32, 0, 39, 0, 32, 32, 0, 32, 32, 0, 39, 0, 41, 41, 0, 41, 41, 0, 48, 0, 41, 41, 0, 41, 41, 0, 48, 0, 43, 43, 0, 43, 43, 0, 50, 0, 43, 43, 0, 43, 43, 0, 50, 0]}, {"name": "심해의 왕", "bpm": 138, "hat": 2, "bv": 0.11, "kick": 4, "ch": [[57, 60, 64], [53, 57, 60], [50, 53, 57], [52, 56, 59]], "lead": [69, 0, 69, 72, 0, 69, 0, 76, 75, 0, 72, 0, 69, 0, 0, 0, 65, 0, 65, 69, 0, 65, 0, 72, 71, 0, 69, 0, 65, 0, 0, 0, 62, 0, 62, 65, 0, 69, 0, 74, 72, 0, 69, 0, 65, 0, 0, 0, 64, 0, 68, 0, 71, 0, 76, 0, 74, 0, 71, 0, 68, 0, 0, 0], "bass": [45, 0, 45, 45, 0, 45, 45, 0, 45, 0, 45, 45, 0, 45, 45, 0, 41, 0, 41, 41, 0, 41, 41, 0, 41, 0, 41, 41, 0, 41, 41, 0, 38, 0, 38, 38, 0, 38, 38, 0, 38, 0, 38, 38, 0, 38, 38, 0, 40, 0, 40, 40, 0, 40, 40, 0, 40, 0, 40, 40, 0, 40, 40, 0]}];
+function seaStep(tr, i, dl, sd, fev) {
+  const ln = tr.lead[i], bn = tr.bass[i];
+  if (i % 16 === 0) { const c = tr.ch[(i / 16) | 0]; for (let k = 0; k < c.length; k++) { const f = midiHz(c[k]); tone('sine', f, f, sd * 17, 0.042, dl, musBus); tone('triangle', f * 1.004, f * 1.004, sd * 17, 0.02, dl, musBus); } }
+  if (ln) { const f = midiHz(ln); tone('sine', f, f, sd * 3.2, 0.1, dl, musBus); tone('triangle', f, f, sd * 1.4, 0.035, dl, musBus); tone('sine', f, f, sd * 2.4, 0.028, dl + sd * 1.5, musBus); }      // 마지막 것은 옅은 메아리
+  if (bn) { const f = midiHz(bn); tone('triangle', f, f, sd * 1.8, tr.bv * 1.2, dl, musBus); }
+  if (tr.kick && i % tr.kick === 0) tone('sine', 110, 44, 0.13, 0.12, dl, musBus);
+  if (fev || i % tr.hat === (tr.hat >> 1)) noise(0.035, fev ? 0.03 : 0.018, 'highpass', 7000, 5200, dl, 1, musBus);
+}
 function midiHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
 function musTick() {                                 // 매 프레임 불린다. 0.25초 앞까지의 음을 미리 예약한다
-  if (!FEAT.xmas || !AC || muted || !musBus || VOL.mus === 0 || AC.state !== 'running' || state !== 'play' || paused || G.demo || G.dead) { MUS.idle = true; return; }
-  const ti = G.mode === 'rank' ? G.phase : 0, tr = MUS_TRACKS[ti], now = AC.currentTime, fev = G.fever > 0, sd = 30 / (tr.bpm * (fev ? MUS_FEVER : 1));   // 피버 중에는 빨라진다
+  if (!AC || muted || !musBus || VOL.mus === 0 || AC.state !== 'running' || state !== 'play' || paused || G.demo || G.dead) { MUS.idle = true; return; }
+  const ti = !FEAT.xmas && G.boss && !G.boss.dead ? 4 : (G.mode === 'rank' ? G.phase : 0), tr = (FEAT.xmas ? MUS_TRACKS : SEA_TRACKS)[ti], now = AC.currentTime, fev = G.fever > 0, sd = 30 / (tr.bpm * (fev ? (FEAT.xmas ? MUS_FEVER : 1.15) : 1));   // 피버 중에는 빨라진다
   if (MUS.track !== ti) { MUS.track = ti; MUS.step = 0; MUS.idle = true; }       // 단계가 바뀌면 그 단계의 곡을 처음부터
   if (MUS.idle || MUS.next < now - 0.3) { MUS.idle = false; MUS.next = now + 0.06; }   // 멈췄다가 돌아오면 이어서
   let guard = 0;
   while (MUS.next < now + 0.25 && guard++ < 8) {
+    if (!FEAT.xmas) { seaStep(tr, MUS.step % 64, Math.max(0, MUS.next - now), sd, fev); MUS.step++; MUS.next += sd; continue; }
     const i = MUS.step % tr.lead.length, dl = Math.max(0, MUS.next - now), ln = tr.lead[i], bn = tr.bass[i % tr.bass.length];
     if (ln) { const f = midiHz(ln + tr.tp); tone('sine', f, f, sd * 2.6, 0.085, dl, musBus); tone('sine', f * 2.76, f * 2.76, sd * 1.2, 0.02, dl, musBus); if (tr.oct) tone('sine', f * 2, f * 2, sd * 1.5, 0.028, dl, musBus); }
     if (bn) { const f = midiHz(bn); tone('triangle', f, f, sd * 1.9, tr.bv, dl, musBus); }

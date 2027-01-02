@@ -61,7 +61,7 @@ const TAU = Math.PI * 2;
 const GAME_TIME = 300;        // 5분 생존 목표
 const BOSS_TIME = 180;        // 4분 30초 보스 등장
 const MAX_SEGS = 14;          // 최대 마디 수
-const MAX_LV = 5;             // 무기·패시브 최대 레벨
+const MAX_LV = 3;             // 무기·패시브 최대 레벨
 const MAX_ENEMIES = 250;      // 화면 위 적 상한
 const ENEMY_POOL = 420;       // 실제 풀 크기: 피버의 황금 몬스터가 쏟아질 자리
 const ENEMY_RESERVE = 10;     // 엘리트·보스용으로 비워 두는 슬롯
@@ -185,18 +185,21 @@ for (let i = 0; i < WKEYS.length; i++) {
 }
 
 /* ---- 패시브 ---- */
+for (const k in WEAPONS) { const q = WEAPONS[k].lv; if (q.length === 6) WEAPONS[k].lv = [null, q[1], q[3], q[5]]; }      // 1.10: 예전 1·3·5레벨이 지금의 1·2·3레벨
+const PVT = [0, 2, 4, 5];                           // 패시브 1·2·3레벨의 세기 (예전 2·4·5레벨)
+function pv(k) { return PVT[G.pas[k]] || 0; }
 const PAS_MAX = 5;                                    // 한 판에 고를 수 있는 패시브 종류 수
 function pasOk(k) { if (G.pas[k] >= MAX_LV) return false; if (G.pas[k] > 0) return true; let n = 0; for (let i = 0; i < PKEYS.length; i++) if (G.pas[PKEYS[i]] > 0) n++; return n < PAS_MAX; }
 const PKEYS = ['speed', 'magnet', 'maxhp', 'haste', 'scales', 'luck', 'grit', 'fervor'];
 const PASSIVES = {
-  speed:  { name: '이동 속도 증가', short: '속도', color: '#7dffb0', info: (lv) => '이동 속도 +' + (lv * 7) + '%, 꼬리 길이에 따른 이동·회전 감소 -' + (lv * 12) + '%' },
-  magnet: { name: '자석 범위 증가', short: '자석', color: '#6fb6ff', info: (lv) => '보석을 끌어당기는 범위 +' + (lv * 30) + '%' },
-  maxhp:  { name: '최대 HP 증가', short: '체력', color: '#ff7d98', info: (lv) => '최대 HP +' + (lv * 20) + ', 고르는 즉시 20 회복' },
-  haste:  { name: '공격 속도 증가', short: '공속', color: '#ffd166', info: (lv) => '모든 무기의 공격 속도 +' + (lv * 10) + '%' },
-  scales: { name: '피해 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '받는 모든 피해 -' + (lv * 4) + '%, 자기 몸통 충돌 피해 ' + SELF_DMG[lv - 1] + ' → ' + SELF_DMG[lv] },      // 예전에는 자기 몸통 충돌 피해만 줄였다
-  luck:   { name: '행운', short: '행운', color: '#ffe36b', info: (lv) => '상자가 나오는 간격 -' + (lv * 6) + '%, 회복 아이템이 나올 확률 +' + (lv * 20) + '%' },
-  grit:   { name: '끈기', short: '끈기', color: '#ffa94d', info: (lv) => '맞은 뒤 무적 시간 ' + (1 + lv * 0.12).toFixed(2) + '초 (기본 1초)' },
-  fervor: { name: '열광', short: '열광', color: '#ff6b9a', info: (lv) => '피버 게이지가 차는 속도 +' + (lv * 12) + '%' }
+  speed:  { name: '이동 속도 증가', short: '속도', color: '#7dffb0', info: (lv) => '이동 속도 +' + (PVT[lv] * 7) + '%, 꼬리 길이에 따른 이동·회전 감소 -' + (PVT[lv] * 12) + '%' },
+  magnet: { name: '자석 범위 증가', short: '자석', color: '#6fb6ff', info: (lv) => '보석을 끌어당기는 범위 +' + (PVT[lv] * 30) + '%' },
+  maxhp:  { name: '최대 HP 증가', short: '체력', color: '#ff7d98', info: (lv) => '최대 HP +' + (PVT[lv] * 20) + ', 고르는 즉시 그만큼 회복' },
+  haste:  { name: '공격 속도 증가', short: '공속', color: '#ffd166', info: (lv) => '모든 무기의 공격 속도 +' + (PVT[lv] * 10) + '%' },
+  scales: { name: '피해 감소', short: '비늘', color: '#c9a7ff', info: (lv) => '받는 모든 피해 -' + (PVT[lv] * 4) + '%, 자기 몸통 충돌 피해 ' + SELF_DMG[PVT[lv - 1]] + ' → ' + SELF_DMG[PVT[lv]] },      // 예전에는 자기 몸통 충돌 피해만 줄였다
+  luck:   { name: '행운', short: '행운', color: '#ffe36b', info: (lv) => '상자가 나오는 간격 -' + (PVT[lv] * 6) + '%, 회복 아이템이 나올 확률 +' + (PVT[lv] * 20) + '%' },
+  grit:   { name: '끈기', short: '끈기', color: '#ffa94d', info: (lv) => '맞은 뒤 무적 시간 ' + (1 + PVT[lv] * 0.12).toFixed(2) + '초 (기본 1초)' },
+  fervor: { name: '열광', short: '열광', color: '#ff6b9a', info: (lv) => '피버 게이지가 차는 속도 +' + (PVT[lv] * 12) + '%' }
 };
 const THORN_R = 170, THORN_DMG = 60;
 
@@ -294,8 +297,8 @@ function skinApply() {
   for (const k in foeCache) delete foeCache[k];
   if (canvas && canvas.width) buildBackground();
 }
-function skinNext() { skinMode = skinMode === 'dark' ? 'light' : (skinMode === 'light' ? 'auto' : 'dark'); lsSet(SKIN_KEY, skinMode); skinApply(); }
-function skinName() { return skinMode === 'dark' ? '화면: 어둡게' : (skinMode === 'light' ? '화면: 밝게' : '화면: 자동'); }
+function skinNext() { skinMode = skinLight() ? 'dark' : 'light'; lsSet(SKIN_KEY, skinMode); skinApply(); }
+function skinName() { return skinLight() ? '어둡게 바꾸기' : '밝게 바꾸기'; /* 지금 상태가 아니라 누르면 될 상태를 적는다 */ }
 function skinCol(R, G0, B, ly) {                     // 0~255 → 옮긴 색 [r, g, b]
   R /= 255; G0 /= 255; B /= 255;
   const mx = Math.max(R, G0, B), mn = Math.min(R, G0, B), d = mx - mn; let l = (mx + mn) / 2, sa = d ? d / (1 - Math.abs(2 * l - 1)) : 0, h = 0;
@@ -766,7 +769,7 @@ function newGame(demo, mode) {
     basic: 0, phxAt: 0, phxBy: '', lastHp: 0, fvInv: 0, hellIntro: 0, longB: 0, longOn: 0, picks: 1, pickTotal: 1, toasts: [], bannerToast: 0, bannerDur: 2.6, setProg: {}, bigDps: 0, fuseChips: [], devGod: false, devBoss: -1, candyT: 0, eyeR: 0, eyeK: 1, sunFv: 0,
     // 아랫줄의 bossLog ~ comboMax는 지표용이다 (시즌 3에서 새로 생긴 시스템들)
     fever: 0, feverN: 0, fvG: 0, fvS: 0, fvPop: 0,
-    wDmg: {}, runT: 0, catN: 0, catT: 0, catAll: 0, catMiss: 0, ctc: null, blkN: 0, blkH: 0, blkT: 0, prac: 0, brk: 0, inkT: 0, bossLog: [], bossCur: null, setAt: [], phLv: [], fvSec: 0, fvBox: 0, fvBoss: 0, fvFull: 0, elK: 0, boxPick: [0, 0, 0, 0], comboMax: 0,
+    wDmg: {}, runT: 0, catN: 0, catT: 0, catAll: 0, catMiss: 0, ctc: null, blkN: 0, blkH: 0, blkT: 0, prac: 0, brk: 0, inkT: 0, waves: [], late: [], evTok: 14, evoLog: [], focus: null, ampSlow: 0, ampStun: 0, blkB: 0, bossLog: [], bossCur: null, setAt: [], phLv: [], fvSec: 0, fvBox: 0, fvBoss: 0, fvFull: 0, elK: 0, boxPick: [0, 0, 0, 0], comboMax: 0,
     reroll: 0, rerollUsed: 0, boxN: 0, nextBox: rand(40, 70), bigT: 75, ev: null, lastEv: '', evCount: 0, evOk: 0,
     giant: null, lastVar: -1, rou: null, boxCards: false, lastBoss: -1, hiddenN: 0, bans: [], banN: 0, fvT: 0, fvV: 0, fvXp: 1, orbHeal: 0, perks: {}, perkLog: [], dmgBy: {}, phFx: null, phTitle: 0, slowmo: 0, guardUp: false, guardT: 0, guardN: 0, inSnow: false, snowMsg: 0, worm: 0, load: 0, healAcc: 0, wregT: 0, sets: {}, setLog: [], setHint: '', rbTold: false, say: null, setT: { sting: 1, flame: 0, bolt: 1, laser: 1.5, shield: 0, odd: 1.5, even: 2 }, setChk: 0, setBoom: [], setGuardUp: false, fuseShown: {}, fuseLast: {}, fuseSeq: 0, keepGot: 0, perkDue: 0, perkT: 0, regenT: 0, vacT: 30, freeRe: 0, fvMax: 12, boxTitle: '', keepCoins: 0, keepUsed: 0, boxHint: ''
   };
@@ -928,7 +931,7 @@ function updatePlayer(dt) {
     for (let i = 3; i < segs.length; i++) {
       const s = segs[i], dx = s.x - nx, dy = s.y - ny;
       if (dx * dx + dy * dy < thr2) {
-        if (hurtPlayer(SELF_DMG[G.pas.scales], 's')) {
+        if (hurtPlayer(SELF_DMG[pv('scales')], 's')) {
           s.glow = 1.4;
           addText(nx, ny - 40, '몸통 충돌!', '#ffb3c0', 13);
         }
@@ -960,13 +963,13 @@ function hurtPlayer(dmg, src) {
   if (G.perks.wall) { if (src === 'w') return false; if (src === 's') dmg *= 0.5; }      // 철벽 특성: 벽은 아프지 않고 제 몸통은 덜 아프다
   if (G.perks.pow) dmg *= 1.25;                      // 화력 특성의 대가
   dmg *= wormK('taken');                             // 지렁이 특성
-  if (src !== 's') dmg *= 1 - 0.04 * G.pas.scales;   // 비늘 패시브: 모든 피해 -4%/레벨 (자기 몸통 충돌은 따로 정해진 값을 쓴다)
+  if (src !== 's') dmg *= 1 - 0.04 * pv('scales');   // 비늘 패시브: 모든 피해 -4%/레벨 (자기 몸통 충돌은 따로 정해진 값을 쓴다)
   dmg = Math.max(1, Math.round(dmg));
   G.runT = 0;
   G.lastHp = G.hp;                                   // 지표용: 마지막으로 맞기 직전의 HP
   G.hp -= dmg;
   if (G.hitN) { const hk = src || 'c'; G.hitN[hk] = (G.hitN[hk] || 0) + 1; G.lastHit = hk; G.dmgBy[hk] = (G.dmgBy[hk] || 0) + dmg; }   // 지표용: 무엇에 맞았는지 (b 탄환, c 접촉, e 엘리트·보스 접촉, s 자기 몸, w 벽)
-  G.inv = 1 + 0.12 * G.pas.grit;             // 1초 무적 (끈기 패시브만큼 길어진다)
+  G.inv = 1 + 0.12 * pv('grit');             // 1초 무적 (끈기 패시브만큼 길어진다)
   G.hurtFlash = 1;
   G.combo = 0; G.comboT = 0;
   G.gzCombo = 0; G.gzComboT = 0;            // 맞으면 연속 아슬아슬도 끊긴다
@@ -1010,21 +1013,21 @@ function graze(x, y) {
   G.gzCombo = G.gzComboT > 0 ? G.gzCombo + 1 : 1;       // 2.5초 안에 이어지면 연속 아슬아슬
   G.gzComboT = 2.5;
   if (G.gzCombo > G.gzBest) G.gzBest = G.gzCombo;
-  const pts = Math.min(150, 20 + 10 * (G.gzCombo - 1)); // 연속될수록 점수가 커진다
-  G.gzScore += pts * (G.perks.score ? 2 : 1);
+  const pts = (4 + Math.min(8, G.gzCombo - 1)) * (G.perks.score ? 2 : 1); // 1.10: 점수 대신 피버 게이지를 채운다 (한 스택의 4%, 이어 갈수록 12%까지)
+  if (!(G.fever > 0) && !G.demo && G.fvS < fvMaxS()) { G.fvG += pts / 100; G.gzFv = (G.gzFv || 0) + pts; if (G.fvG >= 1) { G.fvG -= 1; fvAdd(1); } }
   burst(x, y, '#aef6ff', 4, 170, 2, 0.22);
   SFX.graze(G.gzCombo);
   if (G.grazeTxt <= 0) {
     G.grazeTxt = 0.3;
-    addText(G.hx, G.hy - 30, (G.gzCombo > 1 ? '아슬아슬 ×' + G.gzCombo : '아슬아슬!') + ' +' + pts, '#aef6ff', 13);
+    addText(G.hx, G.hy - 30, (G.gzCombo > 1 ? '아슬아슬 ×' + G.gzCombo : '아슬아슬!') + ' 피버 +' + pts + '%', '#aef6ff', 13);
   }
 }
 
 /* 마디가 늘어날수록 느려지고 회전이 둔해진다 (처음 2마디는 제외) */
-function lenPenalty() { return Math.max(0, G.segs.length - 2) * (G.perks.surv ? 1.5 : 1) * (1 - 0.12 * G.pas.speed); }      // 이동 속도 패시브가 레벨당 12%씩 덜어 준다 (Lv.5면 -60%)
+function lenPenalty() { return Math.max(0, G.segs.length - 2) * (G.perks.surv ? 1.5 : 1) * (1 - 0.12 * pv('speed')); }      // 이동 속도 패시브가 레벨당 12%씩 덜어 준다 (Lv.5면 -60%)
 //   // 생존 특성의 대가: 길이 패널티 1.5배
 function headSpeed() {
-  return BASE_SPEED * (1 + 0.07 * G.pas.speed) * (1 - 0.01 * lenPenalty()) * (G.fever > 0 ? FEVER_SPD : 1) * (G.inSnow ? SNOW_SLOW : 1) * wormK('spd') * (G.perks.gale ? 1.15 : 1) * (G.perks.wall ? 0.94 : 1);   // 눈밭 위에서는 느려진다. 지렁이마다 빠르기가 다르다
+  return BASE_SPEED * (1 + 0.07 * pv('speed')) * (1 - 0.01 * lenPenalty()) * (G.fever > 0 ? FEVER_SPD : 1) * (G.inSnow ? SNOW_SLOW : 1) * wormK('spd') * (G.perks.gale ? 1.15 : 1) * (G.perks.wall ? 0.94 : 1);   // 눈밭 위에서는 느려진다. 지렁이마다 빠르기가 다르다
 }
 function headTurn() {
   return TURN_RATE * (1 - 0.02 * lenPenalty()) * (G.fever > 0 ? FEVER_TURN : 1) * wormK('turn') * (G.perks.gale ? 1.15 : 1);   // 피버 중에는 빨라진 만큼 더 잘 꺾인다
@@ -1082,7 +1085,7 @@ function resetEnemy(e, kind, x, y) {
   e.ang = Math.atan2(G.hy - y, G.hx - x);
   e.st = 0; e.timer = 0; e.timer2 = 0; e.cnt = 0; e.pat = -1; e.sCd = 0; e.gz = 0; e.vis = true;
   e.sum = 0; e.life = 0; e.loot = null; e.enr = 0; e.tl = 0;
-  e.slowT = 0; e.stunT = 0; e.tCd = 0; e.var = 0; e.guard = 0; e.g1 = 0; e.g2 = 0; e.g3 = 0; e.own = null; e.burnT = 0; e.burnD = 0; e.burnK = 0; e.burnS = ''; e.stk = 0; e.stkT = 0;
+  e.slowT = 0; e.stunT = 0; e.tCd = 0; e.var = 0; e.guard = 0; e.g1 = 0; e.g2 = 0; e.g3 = 0; e.own = null; e.burnT = 0; e.burnD = 0; e.burnK = 0; e.burnS = ''; e.stk = 0; e.stkT = 0; e.dum = 0; e.stb = 0;
   e.uid = ++G.uidSeq;
   e.dead = false; e.mark = 0; e.heart = d.heart; e.tx = 0; e.ty = 0; e.spin = rand(0, TAU);
 }
@@ -1248,7 +1251,7 @@ function updateSpawner(dt) {
   if (!G.boss && t >= G.nextBoss && (rank || !G.bossSpawned)) spawnBoss();       // 4분 30초 보스 (랭크: 이후 주기적으로)
   let rate = 1.6 + 0.052 * tw;                                    // 체력 대신 물량이 늘어난다
   if (rank) rate += EARLY_RUSH * clamp(1 - t / 160, 0, 1);       // 초반이 비어 보이지 않게: 처음에 가장 많이 얹고 4분에 걸쳐 줄인다
-  rate *= 1 + 0.25 * preK();
+  rate *= 1 + 0.25 * preK(); if (G.devCalm) rate = 0;
   if (ph >= 3) rate *= 2 - 0.6 * hellSoft();                                        // 지옥: 쏟아진다
   if (bossHold() && !(G.fever > 0)) rate *= 0.55;                    // 지옥 전 보스전: 일반 몬스터가 나오지 않는다 (보스가 직접 부른다). 피버의 황금 몬스터는 나온다
   if (G.hellIntro > 0) rate = 0;                                 // 지옥 안내가 떠 있는 동안에는 몬스터가 나오지 않는다
@@ -1585,6 +1588,7 @@ function hitEnemy(e, dmg, color, kx, ky) {
   if (G.perks.sniper) dmg *= bigE ? 1.25 : 0.9;      // 저격 특성
   if (G.perks.reaper) dmg *= bigE ? 0.85 : 1.3;      // 학살 특성
   if (G.perks.frost) { dmg *= 0.95; if (!bigE && Math.random() < 0.2) e.slowT = Math.max(e.slowT || 0, 1.5); }   // 빙결 특성
+  if (G.ampSlow && e.slowT > 0) dmg *= G.ampSlow; if (G.ampStun && e.stunT > 0) dmg *= G.ampStun;      // 플라스마·EMP 6단계
   dmg *= wormK('dmg') * synMul(e);                   // 지렁이 특성, 전담 무기 시너지
   if (G.sets.rainbow) dmg *= 1.15;                   // 무지개 세트
   if (G.perks.zerk && G.hp <= G.maxHp * 0.5) dmg *= 1.4;   // 광전사 특성
@@ -1625,7 +1629,8 @@ function killEnemy(e, silent) {
   burst(e.x, e.y, '#ffffff', big ? 14 : 3, big ? 300 : 140, 2.4, 0.3);
   ring(e.x, e.y, e.r * 0.6, e.r * (big ? 5 : 2.4), big ? 0.6 : 0.28, e.color, big ? 5 : 2.5);
   if (silent) return;
-  if (e.burnT > 0) burnBlast(e);                   // 타던 적이 죽으면 폭발한다
+  evoKill(e);
+  if (e.burnT > 0 && e.burnS !== 'inferno' && e.burnS !== 'sunring') burnBlast(e);                   // 타던 적이 죽으면 폭발한다
   G.kills++;
   if (e.kind === 'elite') G.elK++;
   if (G.sets.bomb && e.r <= 25 && Math.random() < 0.1 && G.setBoom.length < 24) G.setBoom.push(e.x, e.y);   // 폭탄 세트: 연쇄 폭발 (다음 프레임에 터진다)
@@ -1645,7 +1650,7 @@ function killEnemy(e, silent) {
   else if (e.kind === 'fmob') dropGems(e.x, e.y, 1, feverXp(), 70);          // 황금 몬스터: 경험치를 많이 준다
   else { dropGems(e.x, e.y, 1, (e.sum ? Math.max(1, Math.round(e.xp * SUM_XP)) : e.xp) * (synW() === 'flame' && synOn(SRC) ? SYN.xp : 1), 40); if (!e.sum) maybeBox(e); }      // 보스가 부른 부하는 경험치가 적고 상자를 떨구지 않는다
   // 회복 아이템은 드물게. 1차 강화 뒤로는 엘리트·보스만 준다
-  if (e.kind === 'elite' || (G.phase < 1 && G.heartCd <= 0 && !e.sum && Math.random() < e.heart * (1 + 0.2 * G.pas.luck))) {
+  if (e.kind === 'elite' || (G.phase < 1 && G.heartCd <= 0 && !e.sum && Math.random() < e.heart * (1 + 0.2 * pv('luck')))) {
     dropHeart(e.x, e.y, ((e.kind === 'elite' && G.phase >= 2) ? 30 : 20) * ((e.kind === 'elite' && G.perks.surv) ? 2 : 1));   // 2차 강화부터 엘리트의 회복은 30
     if (e.kind !== 'elite') G.heartCd = 8;
   }
@@ -1722,7 +1727,7 @@ function anyEnemyNear(x, y, range) {
 }
 
 function fireSting(s, st) {
-  const range = st.range || (330 + s.lv * 16);
+  const range = st.range || (330 + (s.lv * 2 - 1) * 16);
   findNearest3(s.x, s.y, range);
   if (st.big) {                                     // 기관침: 첫 줄기는 사거리 안의 보스·엘리트를 먼저 겨눈다
     const bg = nearestBig(s.x, s.y, range + 40);
@@ -1746,8 +1751,9 @@ function fireSting(s, st) {
     p.life = range / st.spd + 0.3;
     p.zap = st.zap ? 1 : 0;
     p.ign = st.ign || 0;
-    p.h0 = p.h1 = p.h2 = null; p.src = SRC;
+    p.h0 = p.h1 = p.h2 = null; p.src = SRC; p.sub = 0;
   }
+  if (s.type === 'gatling' && s.ev >= 6 && (s.ec = (s.ec || 0) + 1) % 10 === 0) { const p = poolGet(shots); if (p) { const a = Math.atan2(first.y - s.y, first.x - s.x); p.x = s.x; p.y = s.y; p.vx = Math.cos(a) * 820; p.vy = Math.sin(a) * 820; p.dmg = st.dmg * 7; p.r = 15; p.pierce = 99; p.life = 0.85; p.zap = 0; p.ign = 0; p.h0 = p.h1 = p.h2 = null; p.src = SRC; p.sub = 0; } }
   NT[0] = NT[1] = NT[2] = null;
   s.glow = 1;
   SFX.shoot();
@@ -1840,11 +1846,13 @@ function fireBolt(s, st) {
     cur.mark = stamp;
     const cx = cur.x, cy = cur.y;
     b.pts[n * 2] = cx; b.pts[n * 2 + 1] = cy; n++;
-    hitEnemy(cur, st.dmg, C_BOLT, 0, 0);
+    hitEnemy(cur, st.dmg, C_BOLT, 0, 0); if (s.ev >= 6 && !cur.dead) slowEnemy(cur, 0.8);
     burst(cx, cy, C_BOLT, 3, 150, 2.2, 0.22);
     cur = findNearest(cx, cy, st.jump, stamp);
   }
   b.n = n;
+  if (s.type === 'storm' && s.ev >= 3 && n > 1) { const lx = b.pts[n * 2 - 2], ly = b.pts[n * 2 - 1]; blast(lx, ly, 78, st.dmg * 2, 1.5, C_BOLT); ring(lx, ly, 8, 78, 0.22, C_BOLT, 3); }
+  if (s.type === 'storm' && s.ev >= 10 && (s.ec = (s.ec || 0) + 1) % 10 === 0) for (let k = 0; k < 5; k++) { const e = randEnemyNear(G.hx, G.hy, 560); if (e) evoSky(e.x, e.y, 85, st.dmg * 4); }
   const vl = st.vis || s.lv;
   b.max = b.life = 0.16 + vl * 0.012;
   b.w = 1.3 + vl * 0.45;
@@ -1924,14 +1932,16 @@ function updateWeapons(dt) {
   G.sunFv = 0;                                       // 작은 태양이 있으면 피버 게이지가 그만큼 빨리 찬다
   G.eyeR = 0;                                        // 태풍의 눈의 반경 (각성한 플라스마 폭풍이 있을 때만 0보다 크다)
   const segs = G.segs;
-  const wdt0 = dt * (1 + 0.1 * G.pas.haste) * (G.fever > 0 ? 2 : 1) * wormK('haste');   // 공격 속도 패시브, 피버 중에는 2배, 지렁이 특성
+  const wdt0 = dt * (1 + 0.1 * pv('haste')) * (G.fever > 0 ? 2 : 1) * wormK('haste');   // 공격 속도 패시브, 피버 중에는 2배, 지렁이 특성
   assignRings();                                   // 머리 둘레 궤도 배정
+  G.ampSlow = evoLv('plasma') >= 6 ? 1.2 : 0; G.ampStun = evoLv('emp') >= 6 ? 1.25 : 0;
   for (let i = 0; i < segs.length; i++) {
     const s = segs[i], st = segSt(s), wdt = wdt0 * (synOn(s.type) ? 1 + synRun() : 1);
     SRC = s.type;
     if (s.off > 0) { s.off -= dt; if (s.pop < 1) s.pop = Math.min(1, s.pop + dt * 3.2); continue; }      // 얼거나 물린 마디는 잠시 멈춘다
     if (s.pop < 1) s.pop = Math.min(1, s.pop + dt * 3.2);
     if (s.glow > 0) s.glow -= dt * 5;
+    if (s.ev > 0) evoStep(s, st, dt, wdt);
     switch (s.type) {
       case 'sting': case 'gatling': case 'tneedle': case 'dragon':
         s.cd -= wdt * ((st.fev && G.fever > 0) ? st.fev : 1);      // 폭풍침은 피버 중에 두 배로 빨리 쏜다
@@ -1977,7 +1987,7 @@ function updateWeapons(dt) {
 function updateShots(dt) {
   const a = shots.a, ea = enemies.a;
   for (let i = shots.n - 1; i >= 0; i--) {
-    const p = a[i]; SRC = p.src || '';
+    const p = a[i]; SRC = p.src || ''; SUB = !!p.sub;
     const ox = p.x, oy = p.y, mx = p.vx * dt, my = p.vy * dt, ml2 = mx * mx + my * my;
     p.x += mx; p.y += my; p.life -= dt;
     let rm = p.life <= 0 || p.x < -60 || p.x > W + 60 || p.y < -60 || p.y > H + 60;
@@ -2001,7 +2011,7 @@ function updateShots(dt) {
     }
     if (rm) { p.h0 = p.h1 = p.h2 = null; poolFree(shots, i); }
   }
-  SRC = '';
+  SRC = ''; SUB = false;
 }
 
 function updateBombs(dt) {
@@ -2045,6 +2055,9 @@ function updateBombs(dt) {
     if (b.ign > 0) {                                          // 네이팜: 폭발에 닿는 적 모두에게 먼저 불을 붙인다 (그 폭발로 죽으면 곧바로 옮겨붙는다)
       for (let j = 0, n = enemies.n; j < n; j++) { const q = ea[j]; if (q.dead) continue; const qx = q.x - b.x, qy = q.y - b.y, rr = b.rad + q.r * 0.6; if (qx * qx + qy * qy < rr * rr) ignite(q, b.ign, b.burnT); }
     }
+    const bev = b.own && (b.own.type === 'nuke' || b.own.type === 'emp') ? b.own.ev | 0 : 0;
+    if (bev >= 6 && b.own.type === 'nuke') { for (let j = 0, n = enemies.n; j < n; j++) { const q = ea[j]; if (q.dead || q.r > 20) continue; const qx = b.x - q.x, qy = b.y - q.y; if (qx * qx + qy * qy < b.rad * b.rad * 2.2) { q.x += qx * 0.45; q.y += qy * 0.45; } } ring(b.x, b.y, b.rad * 1.45, 30, 0.25, '#ffb86b', 4); }
+    if (bev >= 10 && b.own.type === 'nuke') for (let k = 0; k < 6; k++) evoBlast(0.25 + k * 0.05, b.x + Math.cos(k * TAU / 6) * 230, b.y + Math.sin(k * TAU / 6) * 230, 105, b.dmg * 0.35, '#ffb86b');
     if (synW() === 'bomb') clearBullets(b.x, b.y, b.rad);      // 둥둥이: 폭발이 적 탄환을 지운다
     blast(b.x, b.y, b.rad, b.dmg, b.mul || 2, C_BOMB);         // 보스·엘리트에게 2배 (핵탄두만 3배)
     if (b.fire > 0) {                                         // 네이팜: 새 불바다가 생기면 가장 오래된 것이 꺼진다. 공격 속도 3레벨 미만 1개, 3레벨부터 2개, 5레벨 3개
@@ -2060,7 +2073,7 @@ function updateBombs(dt) {
         const dx = e.x - b.x, dy = e.y - b.y, rr = b.rad + e.r * 0.6;
         if (dx * dx + dy * dy < rr * rr) stunEnemy(e, 1.5);
       }
-      zapFrom(b.x, b.y, null, b.rad + 80, 200, 8, 30, 2.4);
+      if (bev >= 10) zapFrom(b.x, b.y, null, b.rad + 80, 240, 18, b.dmg * 0.28, 3); else zapFrom(b.x, b.y, null, b.rad + 80, 200, 8, 30, 2.4);
       ring(b.x, b.y, 10, b.rad * 1.7, 0.35, '#9fe8ff', 4);
     }
     if (b.mis) {
@@ -2109,7 +2122,7 @@ function updateEBullets(dt) {
  * ==================================================================== */
 function updatePickups(dt) {
   const hx = G.hx, hy = G.hy;
-  const mr = BASE_MAGNET * (1 + 0.3 * G.pas.magnet) * wormK('mag'), mr2 = mr * mr;
+  const mr = BASE_MAGNET * (1 + 0.3 * pv('magnet')) * wormK('mag'), mr2 = mr * mr;
   if (G.gemComboT > 0) { G.gemComboT -= dt; if (G.gemComboT <= 0) G.gemCombo = 0; }
   const a = gems.a, mx = Math.max(14, W - 14), my = Math.max(14, H - 14);
   for (let i = gems.n - 1; i >= 0; i--) {
@@ -2219,7 +2232,7 @@ function stepWorld(dt) {
   updateCamera(dt, false);
   updateSpawner(dt);
   if (!G.demo && !G.dead && !G.cleared) updateBigEvent(dt);
-  stepSyn(dt);
+  stepSyn(dt); stepEvo(dt);
   updateWeapons(dt);
   updateShots(dt);
   updateRangs(dt);
@@ -2287,17 +2300,18 @@ function cardInfo(c) {
     return { tag: '새 무기 마디', name: w.name, color: w.color, lvl: 'NEW → Lv.1' + (own ? '  (보유 ' + own + '개' + ((G.sets[c.w] || !SETS_KNOWN[c.w]) ? '' : ' · ' + SET_N + '개면 꼬리 조합') + ')' : ''),
       d1: w.desc, d2: w.info(w.lv[1]), d3: '마디 추가: 이동 -1%, 회전 -2%', d4: fuseHint(c.w, -1), icon: 'w', key: c.w, ilv: 1 };
   }
+  if (c.kind === 'evo') return evoCard(c);
   if (c.kind === 'up') {
     const s = G.segs[c.idx], w = WEAPONS[s.type];
     const nl = c.to5 ? MAX_LV : Math.min(MAX_LV, s.lv + (c.step || 1));      // 5레벨 등업권이면 곧바로 Lv.5, 1차 강화부터의 레벨업 카드는 두 단계
-    return { tag: c.to5 ? '★ 5레벨 등업권' : (c.n > 1 ? '마디 강화  같은 마디 ' + c.n + '개 가운데 하나' : '마디 강화  ' + (c.idx + 1) + '번째 마디'), name: w.name, color: w.color, lvl: 'Lv.' + s.lv + ' → Lv.' + nl,
+    return { tag: c.to5 ? '★ +3 강화권' : (c.n > 1 ? '마디 강화  같은 마디 ' + c.n + '개 가운데 하나' : '마디 강화  ' + (c.idx + 1) + '번째 마디'), name: w.name, color: w.color, lvl: 'Lv.' + s.lv + ' → Lv.' + nl,
       d1: w.desc, d2: w.info(w.lv[nl]), d3: '', d4: fuseHint(s.type, c.idx), icon: 'w', key: s.type, ilv: nl };
   }
   if (c.kind === 'fuse') {
     const a = G.segs[c.i], b = G.segs[c.j], w = WEAPONS[c.key];
     return { tag: (a.type === b.type ? '★ 초월' : '★ 융합') + ' · ' + ROLE[c.key], name: w.name, color: w.color,
       lvl: WEAPONS[a.type].name + ' Lv.' + a.lv + ' + ' + WEAPONS[b.type].name + ' Lv.' + b.lv,
-      d1: w.desc, d2: w.info(), d3: '', d4: '두 마디가 하나로 합쳐진다 (추가 강화 불가)' + (hiddenNote('fuse', c.key) ? ' · ' + hiddenNote('fuse', c.key) : ''), icon: 'w', key: c.key, ilv: 5 };
+      d1: w.desc, d2: w.info(), d3: '', d4: '두 마디가 하나로 합쳐진다. 합친 뒤에도 계속 진화한다' + (hiddenNote('fuse', c.key) ? ' · ' + hiddenNote('fuse', c.key) : ''), icon: 'w', key: c.key, ilv: 5 };
   }
   if (c.kind === 'perk') {
     const p = PERKS[c.key];
@@ -2310,20 +2324,21 @@ function cardInfo(c) {
   }
   if (c.kind === 'pas') {
     const p = PASSIVES[c.p], lv = G.pas[c.p], nl = c.to5 ? MAX_LV : Math.min(MAX_LV, lv + (c.step || 1));
-    const txt = (c.p === 'maxhp' && G.phase >= 1) ? '최대 HP +' + (nl * 20) + ' (강화 단계에서는 즉시 회복 없음)' : p.info(nl);
-    return { tag: c.to5 ? '★ 5레벨 등업권' : '패시브', name: p.name, color: p.color, lvl: 'Lv.' + lv + ' → Lv.' + nl,
+    const txt = (c.p === 'maxhp' && G.phase >= 1) ? '최대 HP +' + (PVT[nl] * 20) + ' (강화 단계에서는 즉시 회복 없음)' : p.info(nl);
+    return { tag: c.to5 ? '★ +3 강화권' : '패시브', name: p.name, color: p.color, lvl: 'Lv.' + lv + ' → Lv.' + nl,
       d1: '', d2: txt, d3: '', d4: hiddenNote('pas', c.p), icon: 'p', key: c.p, ilv: nl };
   }
   if (c.kind === 'bonus') return { tag: '보너스', name: '전리품', color: '#ffe36b', lvl: '', d1: '', d2: '점수 +1,000', d3: '', d4: '', icon: 'h', key: 'bonus', ilv: 1 };
   return { tag: '회복', name: '응급 치료', color: '#6dffa8', lvl: '', d1: '', d2: 'HP를 30 회복한다.', d3: '', d4: '', icon: 'h', key: 'heal', ilv: 1 };
 }
 
-function cardStep() { return (G.mode === 'rank' && !G.demo && G.t >= 0) ? 2 : 1; }      // 1.8: 처음부터 두 단계 (레벨업 횟수를 줄이고 한 장의 값을 키웠다). 레벨업 카드로 오르는 단계 수: 2차 강화부터는 두 단계 (상자의 +1과 5레벨 등업권은 따로다). 처음에는 1차 강화부터였다
+function cardStep() { return (G.mode === 'rank' && !G.demo && G.t >= 0) ? 1 : 1; }      // 1.10: 한 장에 한 단계, 최대 3레벨 (카드 장수는 1.9의 1→3→5와 같다). 레벨업 카드로 오르는 단계 수: 2차 강화부터는 두 단계 (상자의 +1과 5레벨 등업권은 따로다). 처음에는 1차 강화부터였다
 function rollCards() {
   const segs = G.segs, owned = Object.create(null);
   let nTypes = 0;
   for (let i = 0; i < segs.length; i++) { if (!owned[segs[i].type]) { owned[segs[i].type] = true; nTypes++; } }
-  const news = [], ups = [], pass = [];
+  const news = [], ups = [], pass = [], evos = [];
+  for (let i = 0; i < segs.length; i++) if (WEAPONS[segs[i].type].fused) evos.push({ kind: 'evo', idx: i, step: 1, wt: segs[i] === G.focus ? 3 : 1 });
   if (segs.length < maxSegs()) {
     for (let i = 0; i < WKEYS.length; i++) if (!isBanned('w:' + WKEYS[i])) news.push({ kind: 'new', w: WKEYS[i], wt: WKEYS[i] === synW() ? 4 : (owned[WKEYS[i]] ? 1 : 2.6) });   // 봉인한 무기는 나오지 않는다
   }
@@ -2356,11 +2371,15 @@ function rollCards() {
   }
   let guard = 0;
   while (out.length < 3 && guard++ < 40) {
-    const wn = news.length ? 3 : 0, wu = ups.length ? (G.fusions === 0 ? FIRST_FUSE.cat : 3) : 0, wp = pass.length ? 2 : 0;
-    const tot = wn + wu + wp;
+    const wn = news.length ? 3 : 0, wu = ups.length ? (G.fusions === 0 ? FIRST_FUSE.cat : 3) : 0, wp = pass.length ? 2 : 0, we = evos.length && !out.some(function (c) { return c.kind === 'evo'; }) ? 2.5 : 0;
+    const tot = wn + wu + wp + we;
     if (tot <= 0) break;
     const r = Math.random() * tot;
-    if (r < wn) take(news); else if (r < wn + wu) take(ups); else take(pass);
+    if (r < wn) take(news); else if (r < wn + wu) take(ups); else if (r < wn + wu + wp) take(pass); else take(evos);
+  }
+  while (out.length < 3 && evos.length) take(evos);      // 다른 것이 없으면 진화 카드로 채운다
+  if (G.focus && segs.indexOf(G.focus) >= 0 && !out.some(function (c) { return c.kind === 'evo' && segs[c.idx] === G.focus; })) {      // 지난번에 진화시킨 무기는 늘 한 칸을 차지한다: 한 무기를 깊게 팔 수 있게
+    let q = out.findIndex(function (c) { return c.kind === 'evo'; }); if (q < 0) q = out.length - 1; out[q] = { kind: 'evo', idx: segs.indexOf(G.focus), step: 1, wt: 1 };
   }
   while (out.length < 3) out.push({ kind: G.phase >= 1 ? 'bonus' : 'heal', wt: 1 });   // 1차 강화 뒤로는 레벨업 회복이 없다
   // 융합·초월: 최대 레벨 마디가 둘 있으면 낮은 확률로 카드 한 장이 융합 카드로 바뀐다 (4번째에는 반드시)
@@ -2475,6 +2494,8 @@ function pickCard(i) {
     const s = G.segs[c.idx];
     if (s && s.lv < MAX_LV && !WEAPONS[s.type].fused) { s.lv = c.to5 ? MAX_LV : Math.min(MAX_LV, s.lv + (c.step || 1)); s.pop = 0.35; s.glow = c.to5 ? 2 : 1.5; }
     tgt = s || null;
+  } else if (c.kind === 'evo') {
+    tgt = G.segs[c.idx] || null; if (tgt) evoGain(tgt, c.step || 1);
   } else if (c.kind === 'fuse') {
     const a = G.segs[c.i], b = G.segs[c.j];
     if (a && b && c.i < c.j && a.lv >= FUSE_LV && b.lv >= FUSE_LV && recipeOf(a.type, b.type) === c.key) {
@@ -2500,8 +2521,8 @@ function pickCard(i) {
   } else if (c.kind === 'pas') {
     if (G.pas[c.p] < MAX_LV) {
       const gain = c.to5 ? MAX_LV - G.pas[c.p] : Math.min(c.step || 1, MAX_LV - G.pas[c.p]);   // 5레벨 등업권이면 한 번에 Lv.5까지, 1차 강화부터의 레벨업 카드는 두 단계
-      G.pas[c.p] += gain;
-      if (c.p === 'maxhp') { G.maxHp += (G.perks.phoenix ? 10 : 20) * gain; if (G.phase < 1) G.hp = Math.min(G.maxHp, G.hp + 20 * gain); }   // 1차 강화 뒤로는 즉시 회복 없음. 불사조를 골랐으면 최대 HP는 절반만 오른다
+      const pg0 = PVT[G.pas[c.p]]; G.pas[c.p] += gain; const pg = PVT[G.pas[c.p]] - pg0;
+      if (c.p === 'maxhp') { G.maxHp += (G.perks.phoenix ? 10 : 20) * pg; if (G.phase < 1) G.hp = Math.min(G.maxHp, G.hp + 20 * pg); }   // 1차 강화 뒤로는 즉시 회복 없음. 불사조를 골랐으면 최대 HP는 절반만 오른다
     }
   } else if (c.kind === 'bonus') {
     G.bonus += 1000;
@@ -2784,12 +2805,12 @@ function update(rdt) {
  *   방패 계열의 구체와 화염 계열의 영역은 모두 머리를 중심으로 한다.
  *   합친 마디는 더 강화할 수 없지만 뱀이 한 마디 짧아진다.
  * ==================================================================== */
-const GAME_VERSION = '1.9.0';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
+const GAME_VERSION = '1.10.0';                        // 1.7: 시즌 3. 1.7.1: 타이틀의 패치 요약 창. 1.7.2: 레벨업·피버 템포, 산타 고리 축소, 눈꽃 자리 확대. 1.7.3: 보스 체력이 멈춰 보이던 것 수정, 지옥 엘리트 완화
 const SHOW_VERSION = GAME_VERSION.split('.').slice(0, 2).join('.');   // 화면과 패치 노트에는 큰 버전만 보인다. 작은 수정은 그 버전 항목에 합쳐 적는다
 const CONT_COINS = 3;                             // 랭크 모드 한 판에 쓸 수 있는 이어하기 횟수
 const NOTES_URL = 'patchnotes.html';              // 같은 폴더에 함께 올리는 패치 노트 페이지
 function openNotes() { location.href = NOTES_URL; }   // 타이틀에서만 열리므로 같은 탭에서 이동한다 (노트 페이지에 돌아오는 버튼이 있다)
-const FUSE_LV = 5;
+const FUSE_LV = 3;
 // 첫 융합 보정: 첫 융합은 sureAt초(3분)부터 나오고, 그 뒤로는 조건이 되는 즉시 융합 카드가 나온다.
 // 첫 융합 전에는 레벨 높은 두 마디의 강화 카드가 조금 더 자주 나온다(top, cat). 두 번째 융합부터는 보정이 없다.
 const FIRST_FUSE = { top: 2.2, cat: 3.6, sureAt: 120 }, UP_PITY = 10;
@@ -2853,7 +2874,89 @@ function hiddenNote(kind, key) {                     // 카드에 붙는 히든 
   }
   return note;
 }
-function segSt(s) { return fv(s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[s.lv]); }     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
+/* ==== 1.10 진화: 합친 무기(융합·초월·히든)도 계속 강화한다 ====
+   s.ev: 강화 단계. 10까지는 공격력 +6%씩, 그 뒤로는 +3%씩 끝없이. 3·6·10단계에서 효과가 하나씩 붙는다. 히든은 원래 무기의 단계와 효과를 이어받는다 */
+const EVO_AT = [3, 6, 10], EVO_DMG = ['dmg', 'dps', 'zdmg', 'zdps', 'link', 'boom', 'ign', 'pulseDmg', 'reflect'], EVC = Object.create(null);
+const EVO = {"gatling": ["한 줄기를 더 쏜다", "열 번 쏠 때마다 굵은 관통침을 날린다", "기관침에 죽은 적에게서 침 넷이 튀어 나간다"], "inferno": ["지나간 자리에 불길이 남는다", "타 죽은 적이 둘레에 불을 옮긴다", "4초마다 불의 파동이 퍼져 나간다"], "storm": ["연쇄가 끝난 자리가 폭발한다", "번개에 맞은 적이 느려진다", "열 번 칠 때마다 낙뢰 다섯이 떨어진다"], "cross": ["두 방향 더 던진다", "돌아올 때 적을 끌고 온다", "끝에서 잠시 멈춰 돌며 벤다"], "bastion": ["고리마다 구체가 하나씩 늘어난다", "탄 셋을 막을 때마다 충격파가 퍼진다", "5초마다 구체가 멀리 튀어 나갔다 돌아온다"], "nuke": ["방사능이 더 오래, 더 독하게 남는다", "터지기 직전 적을 끌어모은다", "터진 자리에서 작은 폭탄 여섯이 갈라진다"], "dragon": ["침을 하나 더 쏜다", "폭발이 더 멀리 불을 옮긴다", "보스·엘리트의 화상이 다섯 번까지 겹친다"], "railgun": ["30초 대신 22초마다 쏟아진다", "폭풍 뒤 5초 동안 칼날비가 이어진다", "적을 잡을수록 다음 폭풍이 빨라진다"], "plasma": ["감전이 열네 마리까지 번진다", "느려진 적이 모든 무기에 20% 더 아파한다", "5초마다 폭풍이 크게 퍼져 나간다"], "sunring": ["불덩이가 여덟 개로 늘어난다", "불덩이가 지나간 자리에 불길이 남는다", "2.5초마다 불덩이가 보스·엘리트에게 날아간다"], "emp": ["폭발 범위가 넓어진다", "기절한 적이 모든 무기에 25% 더 아파한다", "폭발이 적 열여덟 마리에게 전기를 옮긴다"], "prism": ["울타리가 세모에서 네모가 된다", "탄을 지워도 울타리가 꺼지지 않는다", "4초마다 울타리가 넓게 펼쳐진다"], "orbital": ["세 번 더 튕긴다", "첫 포탄이 보스·엘리트를 노린다", "마지막 포탄이 크게 터진다"]};
+function evoK(n) { return 1 + 0.06 * Math.min(n, 10) + 0.03 * Math.max(0, n - 10); }
+function evSt(s) {
+  const b = s.aw ? HIDDEN[s.type].st : WEAPONS[s.type].lv[Math.min(s.lv, WEAPONS[s.type].lv.length - 1)], n = s.ev | 0;
+  if (!n || !WEAPONS[s.type].fused) return b;
+  const key = s.type + (s.aw ? 'h' : '') + n; let o = EVC[key]; if (o) return o;
+  o = EVC[key] = {}; for (const k in b) o[k] = b[k];
+  const q = evoK(n); EVO_DMG.forEach(function (k) { if (typeof o[k] === 'number') o[k] *= q; });
+  const t = s.type;
+  if (n >= 3) {
+    if (t === 'gatling' || t === 'dragon') o.shots++; else if (t === 'cross') { if (o.n) o.n += 2; } else if (t === 'bastion') o.orbs++; else if (t === 'nuke') { o.rz += 2; o.zdps *= 1.4; }
+    else if (t === 'railgun') o.cd -= 8; else if (t === 'plasma') o.chain += 6; else if (t === 'sunring') o.orbs += 2; else if (t === 'emp') o.rad *= 1.33; else if (t === 'orbital') o.hops += 3;
+  }
+  if (n >= 6 && t === 'prism') o.down = 0;
+  return o;
+}
+function segSt(s) { return fv(evSt(s)); }
+function evoTop(t) { let m = null; for (let i = 0; i < G.segs.length; i++) { const q = G.segs[i]; if (q.type === t && (!m || (q.ev | 0) > (m.ev | 0))) m = q; } return m; }      // 그 무기 가운데 가장 많이 키운 마디
+function evoLv(t) { const m = evoTop(t); return m ? m.ev | 0 : 0; }
+function evoTok(n) { if (G.evTok < n) return false; G.evTok -= n; return true; }      // 죽은 적에게서 나오는 효과가 한꺼번에 쏟아지지 않게 초당 수를 묶는다
+function evoWave(x, y, max, dmg, col) { if (G.waves.length < 10) G.waves.push({ x: x, y: y, r: 24, max: max, dmg: dmg, src: SRC, col: col, hs: new Set() }); }
+function evoBlast(t, x, y, rad, dmg, col) { if (G.late.length < 60) G.late.push({ t: t, x: x, y: y, rad: rad, dmg: dmg, src: SRC, col: col }); }
+function evoSky(x, y, rad, dmg) {
+  const bo = bolts.n < bolts.cap ? bolts.a[bolts.n++] : bolts.a[(Math.random() * bolts.cap) | 0];
+  bo.pts[0] = x + rand(-30, 30); bo.pts[1] = y - 420; bo.pts[2] = x + rand(-14, 14); bo.pts[3] = y - 200; bo.pts[4] = x; bo.pts[5] = y; bo.n = 3; bo.max = bo.life = 0.22; bo.w = 4; bo.seed = Math.random() * 1000;
+  blast(x, y, rad, dmg, 1.5, C_BOLT); ring(x, y, 10, rad, 0.25, C_BOLT, 3);
+}
+let SUB = false;                                     // 효과가 만든 것이 또 효과를 부르지 않게 한다
+function evoKill(e) {
+  if (SUB || e.r > 40) return;
+  if (SRC === 'gatling' && evoLv('gatling') >= 10 && evoTok(1)) {
+    const st = segSt(evoTop('gatling')), a0 = Math.random() * TAU;
+    for (let k = 0; k < 4; k++) { const p = poolGet(shots); if (!p) break; const a = a0 + k * TAU / 4; p.x = e.x; p.y = e.y; p.vx = Math.cos(a) * 560; p.vy = Math.sin(a) * 560; p.dmg = st.dmg * 1.2; p.r = 5; p.pierce = 1; p.life = 0.45; p.zap = 0; p.ign = 0; p.h0 = e; p.h1 = p.h2 = null; p.src = SRC; p.sub = 1; }
+  } else if (SRC === 'inferno' && evoLv('inferno') >= 6 && evoTok(1)) {
+    const d = segSt(evoTop('inferno')).dps * 0.4, a = enemies.a; ring(e.x, e.y, 6, 110, 0.25, C_FLAME, 2);
+    for (let i = 0, n = enemies.n; i < n; i++) { const o = a[i]; if (o.dead) continue; const dx = o.x - e.x, dy = o.y - e.y; if (dx * dx + dy * dy < 110 * 110) ignite(o, d, 2); }
+  }
+}
+function evoStep(s, st, dt, wdt) {                   // 시간마다 나오는 효과
+  const n = s.ev, t = s.type, hx = G.hx, hy = G.hy; s.e1 = (s.e1 || 0) + dt; s.e2 = (s.e2 || 0) + dt;
+  if (t === 'inferno') {
+    if (n >= 3 && s.e1 >= 0.35) { s.e1 = 0; addZone(0, hx, hy, 62, 0, 0, 2, st.dps * 0.3, s, 6); }
+    if (n >= 10 && s.e2 >= 4) { s.e2 = 0; evoWave(hx, hy, 480, st.dps * 1.0, '#ff8a2e'); SFX.burn(); }
+  } else if (t === 'plasma') { if (n >= 10 && s.e2 >= 5) { s.e2 = 0; evoWave(hx, hy, 500, st.dps * 1.3, '#b48cff'); SFX.zap(); } }
+  else if (t === 'bastion') {
+    if (n >= 6 && G.blkB >= 3) { G.blkB -= 3; if (G.waves.length < 5) evoWave(hx, hy, 300, st.dmg * 1.3, '#7df3ff'); }
+    s.xk = n >= 10 && s.e2 >= 5 ? 1 + 1.15 * Math.sin(Math.min(1, (s.e2 - 5) / 1.2) * Math.PI) : 1; if (s.e2 >= 6.2) s.e2 = 0;
+  } else if (t === 'prism') { s.xk = n >= 10 && s.e2 >= 4 ? 1 + 0.95 * Math.sin(Math.min(1, (s.e2 - 4) / 1.2) * Math.PI) : 1; if (s.e2 >= 5.2) s.e2 = 0; }
+  else if (t === 'sunring') {
+    const a = s.orbA + Math.floor(Math.random() * st.orbs) * TAU / st.orbs, R = orbRad(s, st, false), ox = hx + Math.cos(a) * R, oy = hy + Math.sin(a) * R;
+    if (n >= 6 && s.e1 >= 0.3) { s.e1 = 0; addZone(0, ox, oy, 46, 0, 0, 1.6, st.dps * 0.5, s, 6); }
+    if (n >= 10 && s.e2 >= 2.5) { const b = nearestBig(hx, hy, 760); if (b) { s.e2 = 0; fireShot(ox, oy, b, 680, st.dmg * 9, 15, 3, 0); const p = shots.a[shots.n - 1]; if (p) { p.ign = st.dps * 0.5; p.life = 1.5; } SFX.shoot(); } }
+  } else if (t === 'railgun') {
+    const k0 = s.ek === undefined ? G.kills : s.ek; if (n >= 10) s.cd -= Math.min(0.5, (G.kills - k0) * 0.006); s.ek = G.kills;
+    if (n >= 6 && s.rain > 0) { s.rain -= dt; if (s.e1 >= 0.22) { s.e1 = 0; for (let k = 0; k < 3; k++) { const e = randEnemyNear(hx, hy, 620); if (e) { blast(e.x, e.y, 62, st.dmg * 0.11, 1, '#ff9bd0'); ring(e.x, e.y, 6, 62, 0.2, '#ff9bd0', 3); } } } }
+  }
+}
+function stepEvo(dt) {                               // 파동과 늦게 터지는 폭발
+  G.evTok = Math.min(14, G.evTok + 14 * dt); const a = enemies.a;
+  for (let i = G.waves.length - 1; i >= 0; i--) {
+    const w = G.waves[i]; w.r += 620 * dt; SRC = w.src; if (w.r > w.max) { G.waves.splice(i, 1); continue; }
+    for (let j = 0, n = enemies.n; j < n; j++) { const e = a[j]; if (e.dead || w.hs.has(e.uid)) continue; const dx = e.x - w.x, dy = e.y - w.y, d = Math.sqrt(dx * dx + dy * dy) || 1; if (Math.abs(d - w.r) < 18 + e.r) { w.hs.add(e.uid); hitEnemy(e, w.dmg, w.col, dx / d * 120, dy / d * 120); } }
+  }
+  for (let i = G.late.length - 1; i >= 0; i--) { const q = G.late[i]; q.t -= dt; if (q.t > 0) continue; G.late.splice(i, 1); SRC = q.src; blast(q.x, q.y, q.rad, q.dmg, 2, q.col); ring(q.x, q.y, 8, q.rad, 0.28, q.col, 4); burst(q.x, q.y, q.col, 8, 220, 3, 0.35); }
+  SRC = ''; if (DEV) stepDummy();
+}
+function drawEvo() {
+  if (!G.waves || !G.waves.length) return; worldT(); ctx.globalAlpha = 1;
+  for (const w of G.waves) { const f = 1 - w.r / w.max; ctx.strokeStyle = w.col; ctx.globalAlpha = 0.25 + 0.35 * f; ctx.lineWidth = 14; ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
+}
+function evoNext(n) { for (let i = 0; i < 3; i++) if (n < EVO_AT[i]) return i; return -1; }
+function evoGain(s, n) {                             // n단계 올린다. 새 효과가 붙으면 알린다
+  const a = s.ev | 0; s.ev = a + n; s.glow = 2; s.pop = 0.35; G.focus = s;
+  for (let i = 0; i < 3; i++) if (a < EVO_AT[i] && s.ev >= EVO_AT[i]) { toast(EVO[s.type][i] + '!', '#ffe36b'); ring(s.x, s.y, 10, 170, 0.5, '#ffe36b', 5); SFX.fuse(); G.evoLog.push(s.type + EVO_AT[i] + '@' + Math.round(G.t)); }
+}
+function evoCard(c) {
+  const s = G.segs[c.idx], a = s.ev | 0, b = a + (c.step || 1), nm = s.aw ? HIDDEN[s.type].name : WEAPONS[s.type].name, got = []; for (let i = 0; i < 3; i++) if (a < EVO_AT[i] && b >= EVO_AT[i]) got.push(EVO[s.type][i]);
+  const k = evoNext(b);
+  return { tag: c.to5 ? '★ +3 강화권' : '무기 진화', name: nm, color: s.aw ? HIDDEN[s.type].color : WEAPONS[s.type].color, lvl: '+' + a + ' → +' + b, d1: got.length ? '새 효과: ' + got.join(' / ') : '공격력이 오른다', d2: '공격력 +' + Math.round((evoK(a) - 1) * 100) + '% → +' + Math.round((evoK(b) - 1) * 100) + '%', d3: '', d4: k >= 0 ? '+' + EVO_AT[k] + '에서: ' + EVO[s.type][k] : '', icon: 'w', key: s.type, ilv: 3 };
+}     // 마디가 지금 쓰는 수치 (각성했으면 히든 수치)
 function hiddenReady() {                             // 각성할 수 있는 마디의 번호 (없으면 -1)
   for (let i = 0; i < G.segs.length; i++) { const s = G.segs[i], h = HIDDEN[s.type]; if (h && !s.aw && G.pas[h.pas] >= MAX_LV) return i; }
   return -1;
@@ -2876,12 +2979,14 @@ function reflectShot(x, y, dmg) {                    // 절대 결계: 막은 �
 /* 점화침: 불붙은 적은 계속 타고, 타던 적이 죽으면 폭발해 주변에 불이 옮겨붙는다 */
 function ignite(e, dps, dur) {
   if (e.dead) return;
+  if (e.burnT <= 0) e.stb = 0;
+  if (e.r > 25 && SRC === 'dragon' && evoLv('dragon') >= 10) { e.stb = Math.min(5, (e.stb || 0) + 1); dps *= 1 + 0.35 * e.stb; }      // 점화침 10단계: 큰 적의 화상이 겹친다
   e.burnD = e.burnT > 0 ? Math.max(e.burnD, dps) : dps;
   if (e.burnT < dur) e.burnT = dur;
   e.burnS = SRC || 'dragon';
 }
 function burnBlast(e) {
-  const st = fv(WEAPONS.dragon.lv[1]), R = st.boomR + e.r * 0.5, a = enemies.a;
+  const top = evoTop('dragon'), st = top ? segSt(top) : fv(WEAPONS.dragon.lv[1]), R = st.boomR * (top && top.ev >= 6 ? 1.5 : 1) + e.r * 0.5, a = enemies.a;
   e.burnT = 0;
   burst(e.x, e.y, '#ff7a1e', 10, 240, 3, 0.4);
   ring(e.x, e.y, 8, R, 0.25, '#ffb13c', 3);
@@ -3005,7 +3110,7 @@ function hopTarget(x, y, px, py) {                   // 튕겨 갈 곳: 방금 �
   return HOP;
 }
 POOLS.push(zones, strikes);
-const PX3 = [0, 0, 0], PY3 = [0, 0, 0];
+const PX3 = [0, 0, 0, 0], PY3 = [0, 0, 0, 0];
 
 function nearestBig(x, y, range) {
   let bestE = null, bd = range * range;
@@ -3031,7 +3136,7 @@ function fireShot(x, y, e, spd, dmg, size, pierce, zap) {
   const ang = Math.atan2(dy + e.vy * lead, dx + e.vx * lead);
   p.x = x; p.y = y; p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd;
   p.dmg = dmg; p.r = size; p.pierce = pierce; p.life = 420 / spd + 0.3; p.zap = zap;
-  p.h0 = p.h1 = p.h2 = null; p.src = SRC;
+  p.h0 = p.h1 = p.h2 = null; p.src = SRC; p.sub = 0;
 }
 function beamShot(x, y, dx, dy, len, w, dmg) {
   beamScan(x, y, dx, dy, len, w, dmg);
@@ -3090,7 +3195,7 @@ function orbSweep(ox, oy, orbR, dmg, color) {
       burst(b.x, b.y, color, 5, 130, 2.2, 0.25);
       SFX.block();
       poolFree(ebullets, j);
-      acts++; synBlock(1);
+      acts++; synBlock(1); if (SRC === 'bastion') G.blkB++;
     }
   }
   for (let j = 0, n = enemies.n; j < n; j++) {
@@ -3165,13 +3270,13 @@ function updateFused(s, st, dt, wdt) {
         if (s.t2 <= 0) {
           const ea2 = enemies.a;
           for (let q = 0, n = enemies.n; q < n; q++) { const o = ea2[q]; if (!o.dead && o.kind !== 'block' && inView(o.x, o.y, 40)) hitEnemy(o, st.dmg * (o.r > 25 ? st.big : 1), '#ff9bd0', 0, 0); }
-          addShake(9); SFX.bigKill();
+          addShake(9); SFX.bigKill(); s.rain = 5;
         }
       }
       s.cd -= dt;                                    // 공격 속도와 상관없이 흐른다
       if (s.cd <= 0) {
         if (anyEnemyNear(G.hx, G.hy, 700)) {
-          s.cd = Math.max(12, st.cd - 2 * G.setLog.length); s.t2 = 0.3; G.candyT = 0.9; s.glow = 1;      // 꼬리 조합 하나마다 2초씩 빨라진다 (아홉 개 모두면 12초)
+          s.cd = Math.max(10, st.cd - 2 * G.setLog.length); s.t2 = 0.3; G.candyT = 0.9; s.glow = 1;      // 꼬리 조합 하나마다 2초씩 빨라진다 (아홉 개 모두면 12초)
           clearBullets(G.hx, G.hy, 1100);
           G.flash = Math.max(G.flash, 0.25); SFX.rang();      // 알림 문구는 띄우지 않는다 (30초마다 떠서 번거로웠다)
         } else s.cd = 0.3;
@@ -3198,7 +3303,7 @@ function updateFused(s, st, dt, wdt) {
           }
         }
         if (!s.fly && anyEnemyNear(G.hx, G.hy, 640)) {
-          const n = SPLIT_N[s.stage], T = st.T0 + (st.T1 - st.T0) * s.stage / (SPLIT_N.length - 1), D = st.dist;
+          const n = SPLIT_N[s.stage] + (s.ev >= 3 ? 2 : 0), T = st.T0 + (st.T1 - st.T0) * s.stage / (SPLIT_N.length - 1), D = st.dist;
           let mx = G.hx + Math.cos(G.ha) * D, my = G.hy + Math.sin(G.ha) * D;      // 받을 자리: 지금 가는 방향으로 조금 앞 (그대로 가면 1초쯤 뒤에 스친다)
           if (mx < 70 || mx > W - 70 || my < 70 || my > H - 70) { mx = G.hx - Math.cos(G.ha) * D; my = G.hy - Math.sin(G.ha) * D; }      // 그쪽이 벽이면 반대쪽에 생긴다
           mx = clamp(mx, 70, W - 70); my = clamp(my, 70, H - 70);
@@ -3292,17 +3397,18 @@ function updateFused(s, st, dt, wdt) {
       break;
     }
     case 'prism': {
+      const PN = s.ev >= 3 ? 4 : 3;
       s.orbA += st.rot * wdt; if (s.orbA > TAU) s.orbA -= TAU;
-      for (let k = 0; k < 3; k++) {
-        const a = s.orbA + k * TAU / 3;
+      for (let k = 0; k < PN; k++) {
+        const a = s.orbA + k * TAU / PN;
         PX3[k] = hx + Math.cos(a) * R1; PY3[k] = hy + Math.sin(a) * R1;
         orbSweep(PX3[k], PY3[k], st.orbR, st.dmg, C_LASER);
       }
       const ba = ebullets.a;
-      for (let k = 0; k < 3; k++) {                         // 구체를 잇는 광선
-        const lk = k === 0 ? 'm0' : (k === 1 ? 'm1' : 'm2');
+      for (let k = 0; k < PN; k++) {                         // 구체를 잇는 광선
+        const lk = k === 0 ? 'm0' : (k === 1 ? 'm1' : (k === 2 ? 'm2' : 'm3'));
         if (s[lk] > 0) { s[lk] -= dt; continue; }           // 탄을 지운 직후에는 꺼져 있다
-        const x1 = PX3[k], y1 = PY3[k], vx = PX3[(k + 1) % 3] - x1, vy = PY3[(k + 1) % 3] - y1, l2 = vx * vx + vy * vy || 1;
+        const x1 = PX3[k], y1 = PY3[k], vx = PX3[(k + 1) % PN] - x1, vy = PY3[(k + 1) % PN] - y1, l2 = vx * vx + vy * vy || 1;
         for (let j = 0, n = enemies.n; j < n; j++) {
           const e = ea[j];
           if (e.dead || e.tCd > 0) continue;
@@ -3368,10 +3474,10 @@ function updateFused(s, st, dt, wdt) {
     case 'orbital': {
       s.cd -= wdt;
       if (s.cd <= 0) {
-        const tg = randEnemyNear(s.x, s.y, 560);
+        const tg = (s.ev >= 6 && nearestBig(s.x, s.y, 720)) || randEnemyNear(s.x, s.y, 560);
         const k = tg ? poolGet(strikes) : null;
         if (k) {
-          k.x = tg.x; k.y = tg.y; k.px = tg.x; k.py = tg.y - 520; k.src = SRC; k.max = k.t = st.delay; k.rad = (st.rad0 || st.rad) * synRad(SRC); k.rad2 = st.rad * synRad(SRC); k.dmg = st.dmg; k.tgt = tg; k.tgtUid = tg.uid; k.hop = st.hops; k.hopT = st.hopT; k.big = st.big;
+          k.x = tg.x; k.y = tg.y; k.px = tg.x; k.py = tg.y - 520; k.src = SRC; k.max = k.t = st.delay; k.rad = (st.rad0 || st.rad) * synRad(SRC); k.rad2 = st.rad * synRad(SRC); k.dmg = st.dmg; k.ev = s.ev | 0; k.tgt = tg; k.tgtUid = tg.uid; k.hop = st.hops; k.hopT = st.hopT; k.big = st.big;
           s.cd += st.cd; if (s.cd <= 0) s.cd = st.cd * 0.5;
           s.glow = 1; SFX.drop();
         } else s.cd = 0.25;
@@ -3433,7 +3539,8 @@ function updateFusedFx(dt) {
     if (k.t > 0) continue;
     SRC = k.src || '';
     if (synW() === 'bomb') clearBullets(k.x, k.y, k.rad);
-    blast(k.x, k.y, k.rad, k.dmg, k.big || 3, '#ffd9f6');
+    if (k.hop <= 0 && k.ev >= 10) { blast(k.x, k.y, k.rad * 1.8, k.dmg * 2.2, k.big || 3, '#ffd9f6'); ring(k.x, k.y, 20, k.rad * 1.8, 0.4, '#ff9be8', 7); addShake(5); }
+    else blast(k.x, k.y, k.rad, k.dmg, k.big || 3, '#ffd9f6');
     ring(k.x, k.y, 10, k.rad, 0.32, '#ff9be8', 5);
     burst(k.x, k.y, '#ffd9f6', 16, 300, 3.2, 0.45);
     addShake(3); SFX.boom();
@@ -3631,7 +3738,7 @@ function drawSnows() {
 const boxes = makePool(4, () => ({ x: 0, y: 0, t: 0 }));
 POOLS.push(hazards, boxes, snows);
 const BOX_ODDS = [0.445, 0.445, 0.10, 0.01];         // 상자 보상 확률: 패시브 +1, 무기 +1, 5레벨 등업권, 점수 유지 코인 (직전 값: 42% · 42% · 피버 스택 15% · 1%)
-const BOX_NAMES = ['패시브 +1', '무기 +1', '5레벨 등업권', '점수 유지 코인'], BOX_COLS = ['#7dffe0', '#ffe36b', '#ff7df5', '#ffb13c'];
+const BOX_NAMES = ['패시브 +1', '무기 +1', '+3 강화권', '점수 유지 코인'], BOX_COLS = ['#7dffe0', '#ffe36b', '#ff7df5', '#ffb13c'];
 const LR = { x: 0, y: 0, w: 0, h: 0 };               // 레벨업 화면의 리롤 버튼 자리
 
 /* ---- 위험 지대: 바닥에 원이 차오른 뒤 터진다 ---- */
@@ -4043,7 +4150,7 @@ function dropBox(x, y) {
   const b = poolGet(boxes);
   if (!b) return;
   b.x = clamp(x, 30, W - 30); b.y = clamp(y, 30, H - 30); b.t = 0;
-  G.nextBox = G.t + (G.phase >= 3 ? rand(50, 100) : rand(34, 66)) * (1 - 0.06 * G.pas.luck);   // 다음 상자는 50~100초 뒤 (직전 값 60~120초. 편의 특성이면 더 빨리, 행운 패시브만큼 더 빨리)
+  G.nextBox = G.t + (G.phase >= 3 ? rand(50, 100) : rand(34, 66)) * (1 - 0.06 * pv('luck'));   // 다음 상자는 50~100초 뒤 (직전 값 60~120초. 편의 특성이면 더 빨리, 행운 패시브만큼 더 빨리)
   ring(b.x, b.y, 8, 60, 0.5, '#ffe36b', 4);
 }
 function maybeBox(e) {                               // 정해 둔 시각이 지난 뒤 처음 잡은 잡몹이 상자를 떨군다
@@ -4089,6 +4196,7 @@ function finishBox() {
   state = 'play'; stateT = 0; G.safe = Math.max(G.safe, 0.6);
   if (pick === 2) {                                  // 5레벨 등업권: 가진 무기(융합 전)나 패시브 하나를 골라 바로 Lv.5로 올린다
     const tk = [], grp = Object.create(null);
+    for (let i = 0; i < G.segs.length; i++) if (WEAPONS[G.segs[i].type].fused) tk.push({ kind: 'evo', idx: i, step: 3, to5: 1, wt: 1 });
     for (let i = 0; i < G.segs.length; i++) {
       const sg = G.segs[i];
       if (WEAPONS[sg.type].fused || sg.lv >= MAX_LV) continue;
@@ -4097,7 +4205,7 @@ function finishBox() {
       grp[gk] = { kind: 'up', idx: i, n: 1, to5: 1, wt: 1 }; tk.push(grp[gk]);
     }
     for (let i = 0; i < PKEYS.length; i++) if (G.pas[PKEYS[i]] > 0 && G.pas[PKEYS[i]] < MAX_LV) tk.push({ kind: 'pas', p: PKEYS[i], to5: 1, wt: 1 });      // 패시브는 이미 고른 것만
-    if (tk.length) { boxCards(tk, '바로 Lv.' + MAX_LV + '로 올릴 것을 하나 고르세요', '5레벨 등업권!'); return; }
+    if (tk.length) { boxCards(tk, '세 단계를 한꺼번에 올릴 것을 하나 고르세요', '+3 강화권!'); return; }
     G.bonus += 3000; setBanner('올릴 것이 없어 점수 +3,000', '#ffe36b');      // 올릴 것이 하나도 없으면 점수 (전에는 피버 스택을 줬다)
     ring(G.hx, G.hy, 10, 200, 0.5, '#ffe36b', 5); SFX.fuse();
     return;
@@ -4127,6 +4235,7 @@ function finishBox() {
       grp[gk] = { kind: 'up', idx: i, n: 1, wt: 1 }; ups.push(grp[gk]);
     }
     ups.sort(function (a, b) { return G.segs[b.idx].lv - G.segs[a.idx].lv || a.idx - b.idx; });      // 레벨 높은 마디부터
+    for (let i = 0; i < G.segs.length && out.length < 8; i++) if (WEAPONS[G.segs[i].type].fused) out.push({ kind: 'evo', idx: i, step: 1, wt: 1 });
     for (let k = 0; k < ups.length && out.length < 12; k++) out.push(ups[k]);
     if (out.length) { boxCards(out, '강화하거나 합칠 마디를 고르세요'); return; }
   } else {                                           // 패시브 +1: 올릴 패시브를 직접 고른다
@@ -4174,7 +4283,7 @@ function fv(st) {                                    // 피버 중에는 무기�
 }
 function orbRad(s, st, second) {                     // 궤도 반경 (피버 중에는 함께 커진다)
   const base = second ? s.orb2 : s.orb;
-  return base ? base * (G.fever > 0 ? FEVER_SCALE : 1) : ((second ? st.orbit2 : st.orbit) || 0);
+  return (base ? base * (G.fever > 0 ? FEVER_SCALE : 1) : ((second ? st.orbit2 : st.orbit) || 0)) * (s.xk || 1);
 }
 function bodyScale() {                               // 피버 중 몸집 배율: 시작과 끝에 부드럽게 커지고 줄어든다
   if (!(G.fever > 0)) return 1;
@@ -4242,7 +4351,7 @@ function stepFeverGauge(dt) {
   if (!(G.comboT > 0) || G.combo < 5) return;        // 처치가 이어지는 동안에만 찬다
   const ramp = FV_SLOW + (FV_FILL - FV_SLOW) * Math.min(1, G.combo / FV_COMBO);      // 한 스택에 걸리는 초: 연속이 짧으면 45초, 2,000연속부터 28초 (열광 Lv.5면 17.5초). 직전 값은 75초와 48초. 맞아도 게이지는 줄지 않는다
   const hellK = (G.mode === 'rank' && !G.demo && G.phase >= 3) ? HELL_FV : 1;      // 지옥: 게이지가 4분의 1 빠르기로 찬다 (2,000연속에 112초, 열광 Lv.5면 70초에 한 스택. 전에는 지옥에서 오히려 더 빨리 찼다)
-  G.fvG += dt / ramp * hellK * (1 + 0.12 * G.pas.fervor) * (1 + (G.sunFv || 0));      // 작은 태양(히든): +30%
+  G.fvG += dt / ramp * hellK * (1 + 0.12 * pv('fervor')) * (1 + (G.sunFv || 0));      // 작은 태양(히든): +30%
   if (G.fvG >= 1) { G.fvG -= 1; fvAdd(1); }
 }
 function useFever() {                                // 모아 둔 스택을 모두 써서 피버를 켠다
@@ -4875,12 +4984,13 @@ function guideLines() {                              // 강화 단계와 그 밖
     out.push({ h: names[i] + '  ' + t + '부터', t: '적 체력 ' + p.hp + '배 · 피해 ' + p.dmg + '배 · 경험치 ' + p.xp + '배 · 처치 ' + p.pts + '점 · 엘리트 ' + el[i] + (i === 3 ? ' · 1분마다 체력 +20%, 피해 +8%' : '') });
   }
   out.push({ h: '점수', t: '융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 꼬리가 ' + LONG_N + '마디 이상인 채로 버틴 1분마다 최종 점수 +1%(12마디 +1.5%, 13마디 +2%, 14마디 +2.5%), 최대 +25%' });
-  out.push({ h: '레벨업', t: 'Lv.' + XP_KNEE + '부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다' });
+  out.push({ h: '레벨업', t: 'Lv.' + XP_KNEE + '부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다' });
   out.push({ h: '융합·초월', t: '최대 레벨(Lv.' + FUSE_LV + ') 마디 둘을 합친다. 첫 융합은 ' + gateText() + '부터 나온다' });
+  out.push({ h: '진화', t: '합친 무기도 끝없이 강화한다. +3, +6, +10에서 효과가 하나씩 붙고, 히든이 되면 단계와 효과를 이어받는다. 지난번에 진화시킨 무기의 카드는 늘 나온다' });
   out.push({ h: '피버', t: '처치를 이어 가는 동안 게이지가 찬다. 연속 처치가 길수록 빨리 차서 2,000연속이면 28초에 한 스택(처음에는 45초). F 키나 화면의 표시를 눌러 모아 둔 스택을 써서 켠다. 스택 하나에 2초, 기본 세 스택에 강화 단계마다 한 칸씩 늘어난다. 피버 중에는 무적이다. 지옥에서는 게이지가 훨씬 천천히 차고 피버로 얻는 경험치도 줄어든다' });
   out.push({ h: '보스', t: '3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 마리 가운데 하나. 언제나 때릴 수 있고, 큰 기술을 받아치면 5초 동안 무너져 피해를 1.5배로 받는다. 제한 시간 안에 못 잡으면 지옥 전에는 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다' });
   out.push({ h: '회복', t: '1차 강화(' + fmtTime(PHASE_T[0]) + ')부터 일반 몬스터는 회복을 떨구지 않는다. 엘리트, 보스, 폭격 대피, 카드 포기(HP +5)로 회복한다. 지옥에서는 회복량이 절반이고 1분마다 5%p씩 더 줄어, 10분 뒤에는 회복되지 않는다' });
-  out.push({ h: '랜덤 상자', t: '패시브 +1 44.5% · 무기 +1 44.5% · 5레벨 등업권 10%(가진 것 하나를 바로 Lv.5로) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다' });
+  out.push({ h: '랜덤 상자', t: '패시브 +1 44.5% · 무기 +1 44.5% · +3 강화권 10%(무기나 패시브 하나를 세 단계 올림) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다' });
   out.push({ h: '리롤과 밴', t: '리롤권은 엘리트 1장, 보스 2장. 밴은 리롤권 ' + BAN_COST + '장으로 무기 한 종류를 봉인(판당 ' + BAN_MAX + '종)' });
   out.push({ h: '단계 특성', t: '강화 단계에 들어갈 때마다 여덟 가지 특성 가운데 무작위로 세 장이 나오고 하나를 고른다' });
   return out;
@@ -4900,7 +5010,7 @@ function drawGuide() {
   ctx.lineWidth = 2; ctx.strokeStyle = '#7dffe0'; ctx.stroke();
   const top = py + 54 * s, bot = py + ph - 54 * s, rowH = (wide ? 30 : 46) * s, per = Math.max(3, Math.floor((bot - top) / rowH));
   const pages = [];                                  // 화면 높이에 맞춰 쪽을 나눈다
-  const secs = [['초월 (같은 무기 둘)', G_.tr], ['융합 (다른 무기 둘)', G_.fu], ['숨겨진 조합 (베이스 무기 + 패시브 Lv.5)', G_.hid]];
+  const secs = [['초월 (같은 무기 둘)', G_.tr], ['융합 (다른 무기 둘)', G_.fu], ['숨겨진 조합 (베이스 무기 + 패시브 Lv.3)', G_.hid]];
   for (let k = 0; k < secs.length; k++) for (let i = 0; i < secs[k][1].length; i += per) pages.push({ title: secs[k][0], rows: secs[k][1].slice(i, i + per) });
   pages.push({ title: '꼬리 조합', lines: dexSetLines() });
   pages.push({ title: '패시브', lines: dexPasLines() });
@@ -5001,7 +5111,7 @@ const PERK_KEYS = ['surv', 'pow', 'score', 'guard', 'sniper', 'frost', 'phoenix'
 const PERKS = {
   surv: { name: '생존', color: '#6dffa8', good: ['10초마다 HP 1 회복', '엘리트가 떨구는 회복 2배'], bad: '마디 길이에 따른 이동·회전 감소 1.5배' },
   pow: { name: '화력', color: '#ff7a3d', good: ['주는 피해 +25%', '피버 시간 1.5배'], bad: '받는 피해 +25%' },
-  score: { name: '점수', color: '#ffe36b', good: ['처치 점수 +20%', '아슬아슬 회피 점수 2배'], bad: '머리 20% · 몸통 50% 커짐' },
+  score: { name: '점수', color: '#ffe36b', good: ['처치 점수 +20%', '아슬아슬 피버 충전 2배'], bad: '머리 20% · 몸통 50% 커짐' },
   util: { name: '편의', color: '#8fd0ff', good: ['상자가 더 자주 나옴(40~80초)', '레벨업마다 무료 리롤 1회 · 30초마다 경험치 전부 끌어오기'], bad: '경험치 획득 -20%' },
   guard: { name: '수호', color: '#9fe8ff', good: ['20초마다 피해 한 번을 막는 보호막'], bad: '주는 피해 -10%' },
   zerk: { name: '광전사', color: '#ff4d6a', good: ['HP가 절반 이하일 때 주는 피해 +40%'], bad: '회복 아이템 효과 -30%' },
@@ -5092,7 +5202,7 @@ function drawPerkIcon(key, r, col) {                 // 카드 아이콘 (원점
   else { ctx.fillRect(-q * 0.85, -q * 0.6, q * 1.7, q * 1.2); ctx.fillStyle = '#0a1024'; ctx.fillRect(-q * 0.85, -q * 0.12, q * 1.7, q * 0.2); ctx.fillRect(-q * 0.14, -q * 0.6, q * 0.28, q * 1.2); }
 }
 
-const NEWS = { date: '12/30' };                       // 패치 노트 버튼에 적는 최근 업데이트 날짜
+const NEWS = { date: '1/2' };                       // 패치 노트 버튼에 적는 최근 업데이트 날짜
 
 /* ---- 사망 원인: 결과 화면에 마지막 일격, 피해를 많이 준 원인, 피하는 요령을 보여 준다 ---- */
 const DEATH = {
@@ -5546,8 +5656,8 @@ function drawInk() {                                 // 먹물: 머리 둘레만
 function startPractice(v) {
   selSave(); startGame(); G.prac = v + 1; G.t = 200; G.nextBoss = 201; G.bigT = G.nextBox = 1e9; G.nextElite = 1e9;
   const w = synW() || 'sting', tr = recipeOf(w, w), oth = WKEYS.filter(function (k) { return k !== w; }).map(function (k) { return recipeOf(w, k); }).filter(Boolean);
-  G.segs.length = 0; [tr, tr].concat(oth, [w]).slice(0, 6).forEach(function (k, i) { const sg = makeSeg(k); sg.pop = 1; sg.lv = WEAPONS[k].fused ? 1 : 5; sg.cd = 0.3 + i * 0.1; G.segs.push(sg); });
-  G.pas.maxhp = 3; G.pas.haste = 3; G.maxHp += 60; G.hp = G.maxHp; G.level = 26; G.bigDps = 1300; placeSegs();
+  G.segs.length = 0; [tr, tr].concat(oth, [w]).slice(0, 6).forEach(function (k, i) { const sg = makeSeg(k); sg.pop = 1; sg.lv = WEAPONS[k].fused ? 1 : MAX_LV; sg.ev = WEAPONS[k].fused ? 3 : 0; sg.cd = 0.3 + i * 0.1; G.segs.push(sg); });
+  G.pas.maxhp = 2; G.pas.haste = 2; G.maxHp += 80; G.hp = G.maxHp; G.level = 26; G.bigDps = 1300; placeSegs();
 }
 function updateBossAny(e, dt, dx, dy, d) {
   if (e.intro > 0) { e.intro -= dt; e.vx = 0; e.vy = 0; return; }      // 등장 연출 중에는 가만히 있는다 (제한 시간도 흐르지 않는다)
@@ -6056,7 +6166,7 @@ function runRecord(end) {                              // 한 판의 기록. end
   return { rid: G.rid, mode: G.mode, end: end, t: Math.round(G.t * 10) / 10, score: calcScore(end === 'clear'), lv: G.level, kills: G.kills, len: segs.length,
     boss: G.bossKills, ph: G.phase, fus: G.fusions, fz: fz.join(','), ft: G.fuseLog.join(','), segs: base.join(','), pas: pas.join(','),
     hits: 'b' + h.b + ',c' + h.c + ',e' + h.e + ',s' + h.s + ',w' + h.w + ',z' + h.z + ',x' + h.x + ',l' + h.l + ',o' + h.o + ',m' + h.m + ',k' + h.k + ',f' + h.f + ',t' + (h.t || 0), by: G.lastHit || '', dm: dm.join(','),
-    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), pk: G.perkLog.join('+'), px: G.phxAt || 0, pxb: G.phxBy || '', pxs: G.perks.phoenix || 0, lhp: Math.round(G.lastHp || 0), kg: G.keepGot, kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, wm: (WORMS[G.worm] || WORMS[0]).id, ld: loadCode(), st: G.setLog.join('+'), wd: Object.keys(G.wDmg).map(function (k) { return k + Math.round(G.wDmg[k]); }).join(','), ct: G.catAll, cm: G.catMiss, bb: G.brk, sk: G.skipN,
+    bx: G.boxN, fv: G.feverN, rr: G.rerollUsed, hid: G.hiddenN, bn: G.bans.join('+'), pk: G.perkLog.join('+'), px: G.phxAt || 0, pxb: G.phxBy || '', pxs: G.perks.phoenix || 0, lhp: Math.round(G.lastHp || 0), kg: G.keepGot, kc: G.keepUsed, ev: G.evOk + '/' + G.evCount, conts: G.conts, wm: (WORMS[G.worm] || WORMS[0]).id, ld: loadCode(), st: G.setLog.join('+'), wd: Object.keys(G.wDmg).map(function (k) { return k + Math.round(G.wDmg[k]); }).join(','), ct: G.catAll, cm: G.catMiss, bb: G.brk, ev: G.evoLog.join(','), evs: G.segs.filter(function (q) { return q.ev > 0; }).map(function (q) { return q.type + q.ev; }).join(','), gf: Math.round(G.gzFv || 0), gz: G.grazes, sk: G.skipN,
     stt: G.setAt.join('+'), bs: bl.join('+'), fvs: Math.round(G.fvSec), fvx: G.fvBox, fvb: G.fvBoss, fvf: Math.round(G.fvFull), fvl: G.fvS, cb: G.comboMax, pl: G.phLv.join('+'), el: G.elK + '/' + G.eliteN,
     bp: 'p' + bp[0] + 'w' + bp[1] + 'f' + bp[2] + 'c' + bp[3], fd: G.fuseDecl, mhp: G.maxHp, lg: LANG, dx: dexFound(), bk: G.basic, n: LB.nick || '', m: ('ontouchstart' in window) ? 1 : 0 };
 }
@@ -6327,7 +6437,7 @@ function drawRankResult() {
     ['처치 수', fmtNum(r.kills) + '마리 (최대 ' + r.combo + '연속)'],
     ['레벨 / 뱀 길이', 'Lv.' + r.level + ' / ' + r.len + '마디'],
     ['보스 처치 / 융합·초월', r.bossKills + '회 / ' + r.fusions + '회'],
-    ['아슬아슬 회피', r.grazes + '회, 최대 ' + r.gzBest + '연속 (+' + fmtNum(r.gzScore) + '점)'],
+    ['아슬아슬 회피', r.grazes + '회, 최대 ' + r.gzBest + '연속'],
     dth ? ['마지막 일격', dth[0]] : null,
     dth ? ['받은 피해', deathTop(r.dmgBy, 3)] : null,
     (r.extra && r.reg) ? ['랭킹 등록 / 보너스 포함', fmtNum(r.reg.score) + ' / ' + fmtNum(r.score) + '점'] : ['점수', fmtNum(r.score) + '점']
@@ -7048,13 +7158,13 @@ function drawOrbs() {
       case 'sunring': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#ff8a2e', '#fff1d0', 1); break;
       case 'lrod': drawOrbSet(st.orbs, R, st.orbR, s.orbA, '#ffe84d', '#ffffff', 1); break;
       case 'prism': {
-        worldT();
+        worldT(); const PN = s.ev >= 3 ? 4 : 3;
         ctx.globalCompositeOperation = LITE;
         ctx.lineJoin = 'round';
         ctx.lineCap = 'round';
-        for (let k = 0; k < 3; k++) {                          // 광선 하나씩: 탄을 지워 꺼진 광선은 흐리게
-          const a = s.orbA + k * TAU / 3, a2 = s.orbA + (k + 1) * TAU / 3;
-          const off = (k === 0 ? s.m0 : (k === 1 ? s.m1 : s.m2)) > 0;
+        for (let k = 0; k < PN; k++) {                          // 광선 하나씩: 탄을 지워 꺼진 광선은 흐리게
+          const a = s.orbA + k * TAU / PN, a2 = s.orbA + (k + 1) * TAU / PN;
+          const off = (k === 0 ? s.m0 : (k === 1 ? s.m1 : (k === 2 ? s.m2 : s.m3 || 0))) > 0;
           ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); ctx.lineTo(cx + Math.cos(a2) * R, cy + Math.sin(a2) * R);
           if (FEAT.xmas) {                                     // 사탕 결계: 줄무늬 지팡이로 엮은 울타리
             ctx.globalCompositeOperation = 'source-over';
@@ -7067,7 +7177,7 @@ function drawOrbs() {
           }
         }
         ctx.globalCompositeOperation = 'source-over';
-        drawOrbSet(3, R, st.orbR, s.orbA, FEAT.xmas ? '#ff5d6c' : '#ff9bd0', '#ffffff', 1);
+        drawOrbSet(PN, R, st.orbR, s.orbA, FEAT.xmas ? '#ff5d6c' : '#ff9bd0', '#ffffff', 1);
         break;
       }
       case 'mines': {
@@ -7512,9 +7622,10 @@ function drawHUD() {
       ctx.restore();
       const pw = sz * 0.11, pg = sz * 0.045, tw = MAX_LV * pw + (MAX_LV - 1) * pg;
       for (let k = 0; k < MAX_LV; k++) {            // 레벨 눈금
-        ctx.fillStyle = w.fused ? '#fff4c2' : (k < sg.lv ? w.color : 'rgba(255,255,255,0.14)');
+        ctx.fillStyle = w.fused ? (sg.ev >= EVO_AT[k] ? '#fff4c2' : 'rgba(255,255,255,0.14)') : (k < sg.lv ? w.color : 'rgba(255,255,255,0.14)');
         ctx.fillRect(x0 + (sz - tw) / 2 + k * (pw + pg), y0 + sz * 0.8, pw, Math.max(2, sz * 0.09));
       }
+      if (w.fused && sg.ev > 0) { ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.font = F(10, 800); ctx.fillStyle = '#ffe36b'; ctx.fillText('+' + sg.ev, x0 + sz - 2 * s, y0 + 7 * s); }
     }
   }
 
@@ -8026,7 +8137,7 @@ function drawResult() {
     ['처치 수', fmtNum(r.kills) + '마리 (최대 ' + r.combo + '연속)'],
     ['도달 레벨', 'Lv.' + r.level],
     ['최종 뱀 길이', r.len + '마디'],
-    ['아슬아슬 회피', r.grazes + '회, 최대 ' + r.gzBest + '연속 (+' + fmtNum(r.gzScore) + '점)'],
+    ['아슬아슬 회피', r.grazes + '회, 최대 ' + r.gzBest + '연속'],
     ['점수', fmtNum(r.score) + '점'],
     ['최고 기록', best ? fmtNum(best.score) + '점 (생존 ' + fmtTime(best.time) + ')' : '-']
   ];
@@ -8623,7 +8734,7 @@ const SPLIT_N = [3, 4, 6, 8, 10, 12, 16, 20];              // 분열 지팡이: 
 function throwSplit(x, y, ang, range, dmg, T, mx, my, r, seg) {      // 분열 지팡이 한 자루: 절반의 시간 동안 날아갔다가, 나머지 절반 동안 받을 자리(mx, my)로 돌아온다. 그 전에 받을 자리를 지나갔으면(seg.got) 머리로 돌아온다
   const b = poolGet(rangs);
   if (!b) return;
-  b.seg = seg || null; b.src = SRC;
+  b.seg = seg || null; b.src = SRC; b.ev = (seg && seg.ev) | 0; b.hold = 0; b.hT = 0;
   b.kind = 3; b.r = r || 18; b.x = b.sx = x; b.y = b.sy = y; b.dx = Math.cos(ang); b.dy = Math.sin(ang); b.fa = ang;
   b.fx = x + b.dx * range; b.fy = y + b.dy * range; b.mx = mx; b.my = my; b.T = T; b.t = 0; b.dmg = dmg; b.back = false; b.own = null; b.hs.clear(); b.spin = Math.random() * TAU;
 }
@@ -8631,7 +8742,7 @@ POOLS.push(rangs);
 function throwRang(x, y, ang, range, dmg, own, r, kind, fast) {      // r: 크기 (기본 15). kind: 0 도는 지팡이, 1 곧게 나는 창, 2 불붙은 지팡이. fast: 나가는 시간 배수 (작을수록 빠르다)
   const b = poolGet(rangs);
   if (!b) return;
-  b.r = r || 15; b.kind = kind || 0; b.fa = ang; b.src = SRC;
+  b.r = r || 15; b.kind = kind || 0; b.fa = ang; b.src = SRC; b.ev = own && own.type === 'cross' ? own.ev | 0 : 0; b.hold = 0; b.hT = 0;
   b.x = b.sx = x; b.y = b.sy = y; b.dx = Math.cos(ang); b.dy = Math.sin(ang); b.t = 0; b.out = (0.3 + range / 900) * (fast || 1); b.range = range; b.dmg = dmg; b.back = false; b.own = own; b.hs.clear(); b.spin = Math.random() * TAU;
 }
 function nearAngle(x, y, range, def) {               // 가장 가까운 적이 있는 방향 (없으면 def)
@@ -8669,6 +8780,7 @@ function updateRangs(dt) {
     if (b.kind === 3) {                              // 분열 지팡이: 정해진 시간에 맞춰 나갔다가 받을 자리로 돌아온다
       const u = b.t / b.T;
       if (u >= 1) { b.seg = null; poolFree(rangs, i); continue; }
+      if (b.ev >= 10 && u > 0.36 && u < 0.64) { b.hT -= dt; if (b.hT <= 0) { b.hT = 0.14; b.hs.clear(); } }
       if (u < 0.5) { const k = u * 2, ez = 1 - (1 - k) * (1 - k); b.x = b.sx + (b.fx - b.sx) * ez; b.y = b.sy + (b.fy - b.sy) * ez; }
       else {
         if (!b.back) { b.back = true; b.hs.clear(); }
@@ -8678,7 +8790,8 @@ function updateRangs(dt) {
     } else if (!b.back) {                            // 나갈 때: 갈수록 느려진다
       const k = Math.min(1, b.t / b.out), ez = 1 - (1 - k) * (1 - k);
       b.x = b.sx + b.dx * b.range * ez; b.y = b.sy + b.dy * b.range * ez;
-      if (k >= 1) { b.back = true; b.hs.clear(); b.t = 0; }       // 돌아올 때는 한 번 더 벨 수 있다
+      if (k >= 1 && b.ev >= 10 && b.hold >= 0) { if (b.hold === 0) b.hold = 0.55; b.hold -= dt; b.hT -= dt; if (b.hT <= 0) { b.hT = 0.14; b.hs.clear(); } if (b.hold <= 0) b.hold = -1; }      // 10단계: 끝에서 멈춰 돌며 벤다
+      else if (k >= 1) { b.back = true; b.hs.clear(); b.t = 0; }       // 돌아올 때는 한 번 더 벨 수 있다
     } else {                                         // 돌아올 때: 던진 마디(없어졌으면 머리)를 향해 점점 빨라진다
       const o = b.own, live = o && G.segs.indexOf(o) >= 0, tx = live ? o.x : G.hx, ty = live ? o.y : G.hy;
       const ox = tx - b.x, oy = ty - b.y, d = Math.sqrt(ox * ox + oy * oy) || 1, sp = 380 + b.t * 900;
@@ -8690,12 +8803,14 @@ function updateRangs(dt) {
       const e = ea[j];
       if (e.dead) continue;
       const ex = e.x - b.x, ey = e.y - b.y, rr = b.r + e.r;
+      if (b.back && b.ev >= 6 && e.r <= 20 && ex * ex + ey * ey < 9000) { const kk = Math.min(1, 6 * dt); e.x -= ex * kk; e.y -= ey * kk; }
       if (ex * ex + ey * ey < rr * rr && !b.hs.has(e.uid)) { b.hs.add(e.uid); hitEnemy(e, b.dmg, C_RANG, b.dx * 60, b.dy * 60); }
     }
   }
   SRC = '';
 }
 function drawRangs() {
+  drawEvo();
   if (G && !G.demo) {                                // 분열 지팡이가 돌아올 자리
     let any = false;
     for (let i = 0; i <= G.segs.length; i++) {
@@ -8775,7 +8890,7 @@ const SETS = {
   odd: { name: '홀수 박자', desc: '3초마다 충격파가 주변의 적을 밀쳐 낸다' },      // 타이틀에 늘어선 무기의 첫째·셋째·다섯째(침·번개·방패)를 모두 Lv.3 이상으로
   even: { name: '짝수 박자', desc: '4초마다 가까운 적 둘에게 폭발이 터진다' }     // 둘째·넷째·여섯째(화염·지팡이·폭탄)를 모두 Lv.3 이상으로
 };
-const PAR_LV = 3, PAR_PUSH_R = 200, PAR_POP_R = 95, PAR_ODD = ['sting', 'bolt', 'shield'], PAR_EVEN = ['flame', 'laser', 'bomb'];
+const PAR_LV = 2, PAR_PUSH_R = 200, PAR_POP_R = 95, PAR_ODD = ['sting', 'bolt', 'shield'], PAR_EVEN = ['flame', 'laser', 'bomb'];
 const SET_KEYS = ['sting', 'flame', 'bolt', 'laser', 'shield', 'bomb', 'rainbow', 'odd', 'even'];
 const SET_AIM = { x: 0, y: 0, vx: 0, vy: 0 }, SET_OWN = {};
 const BASIC_SCORE = 1, SET_SCORE = 0, RAINBOW_SCORE = 0;         // 보상 2: 조합 하나마다 처치 점수 +15% (무지개는 +25%). 판이 끝날 때까지 이어진다 (직전 값 +6%, +10%)
@@ -9247,9 +9362,10 @@ const EN_RULES = [
   [/^(.+) (\d+\/\d+)$/, function (m) { return ltDo(m[1]) + ' ' + m[2]; }],
   [/^(.+) (\d+(?:\.\d+)?%?)$/, function (m) { return ltDo(m[1]) + ' ' + m[2]; }]
 ];
+Object.assign(EN, {"한 줄기를 더 쏜다": "Fires one more stream", "열 번 쏠 때마다 굵은 관통침을 날린다": "Every 10th volley adds a heavy piercing sting", "기관침에 죽은 적에게서 침 넷이 튀어 나간다": "Enemies it kills burst into four stings", "지나간 자리에 불길이 남는다": "Leaves fire where you pass", "타 죽은 적이 둘레에 불을 옮긴다": "Burning kills spread the fire", "4초마다 불의 파동이 퍼져 나간다": "A wave of fire every 4s", "연쇄가 끝난 자리가 폭발한다": "The last link of the chain explodes", "번개에 맞은 적이 느려진다": "Lightning slows enemies", "열 번 칠 때마다 낙뢰 다섯이 떨어진다": "Every 10th strike calls five bolts", "두 방향 더 던진다": "Two more directions", "돌아올 때 적을 끌고 온다": "Drags enemies back with it", "끝에서 잠시 멈춰 돌며 벤다": "Hovers and slashes at full range", "고리마다 구체가 하나씩 늘어난다": "One more orb per ring", "탄 셋을 막을 때마다 충격파가 퍼진다": "A shockwave for every 3 bullets blocked", "5초마다 구체가 멀리 튀어 나갔다 돌아온다": "Orbs lunge outward every 5s", "방사능이 더 오래, 더 독하게 남는다": "Longer, stronger fallout", "터지기 직전 적을 끌어모은다": "Pulls enemies in before the blast", "터진 자리에서 작은 폭탄 여섯이 갈라진다": "Splits into six small bombs", "침을 하나 더 쏜다": "Fires one more sting", "폭발이 더 멀리 불을 옮긴다": "Explosions spread fire further", "보스·엘리트의 화상이 다섯 번까지 겹친다": "Burn stacks up to 5 on bosses and elites", "30초 대신 22초마다 쏟아진다": "Every 22s instead of 30s", "폭풍 뒤 5초 동안 칼날비가 이어진다": "Blades keep raining for 5s after the storm", "적을 잡을수록 다음 폭풍이 빨라진다": "Kills hasten the next storm", "감전이 열네 마리까지 번진다": "Shock chains to 14", "느려진 적이 모든 무기에 20% 더 아파한다": "Slowed enemies take 20% more from everything", "5초마다 폭풍이 크게 퍼져 나간다": "The storm surges outward every 5s", "불덩이가 여덟 개로 늘어난다": "Two more fireballs", "불덩이가 지나간 자리에 불길이 남는다": "Fireballs leave fire behind", "2.5초마다 불덩이가 보스·엘리트에게 날아간다": "Hurls a fireball at a boss or elite every 2.5s", "폭발 범위가 넓어진다": "Bigger blast", "기절한 적이 모든 무기에 25% 더 아파한다": "Stunned enemies take 25% more from everything", "폭발이 적 열여덟 마리에게 전기를 옮긴다": "The blast arcs to 18 enemies", "울타리가 세모에서 네모가 된다": "The fence becomes a square", "탄을 지워도 울타리가 꺼지지 않는다": "The fence never goes dark", "4초마다 울타리가 넓게 펼쳐진다": "The fence expands every 4s", "세 번 더 튕긴다": "Three more bounces", "첫 포탄이 보스·엘리트를 노린다": "The first shell targets bosses and elites", "마지막 포탄이 크게 터진다": "The last shell makes a huge blast", "무기 진화": "Evolve weapon", "★ +3 강화권": "★ +3 upgrade", "+3 강화권": "+3 upgrade", "+3 강화권!": "+3 upgrade!", "세 단계를 한꺼번에 올릴 것을 하나 고르세요": "Choose one thing to raise by three", "공격력이 오른다": "More damage", "두 마디가 하나로 합쳐진다. 합친 뒤에도 계속 진화한다": "Two segments merge into one. It keeps evolving afterwards", "진화": "Evolution", "합친 무기도 끝없이 강화한다. +3, +6, +10에서 효과가 하나씩 붙고, 히든이 되면 단계와 효과를 이어받는다. 지난번에 진화시킨 무기의 카드는 늘 나온다": "Merged weapons keep levelling without a limit. +3, +6 and +10 each add an effect, and hidden forms inherit them. The weapon you evolved last always appears among the cards", "아슬아슬 피버 충전 2배": "Close calls charge Fever x2", "패시브 +1 44.5% · 무기 +1 44.5% · +3 강화권 10%(무기나 패시브 하나를 세 단계 올림) · 점수 유지 코인 1%(죽어도 그 자리에서 부활, 점수 이어짐). 보스를 잡으면 상자 셋이 떨어진다": "Passive +1 44.5% · Weapon +1 44.5% · +3 upgrade 10% (raises one weapon or passive by three) · Keep-score coin 1% (revive on the spot, score continues). Bosses drop three boxes", "Lv.36부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다": "Leveling slows sharply from Lv.36, so choose what to grow. No level-ups during boss fights; when nothing is left to raise you just get 1,000 points", "숨겨진 조합 (베이스 무기 + 패시브 Lv.3)": "Hidden combos (base weapon + passive Lv.3)", "한 줄기를 더 쏜다!": "Fires one more stream!", "열 번 쏠 때마다 굵은 관통침을 날린다!": "Every 10th volley adds a heavy piercing sting!", "기관침에 죽은 적에게서 침 넷이 튀어 나간다!": "Enemies it kills burst into four stings!", "지나간 자리에 불길이 남는다!": "Leaves fire where you pass!", "타 죽은 적이 둘레에 불을 옮긴다!": "Burning kills spread the fire!", "4초마다 불의 파동이 퍼져 나간다!": "A wave of fire every 4s!", "연쇄가 끝난 자리가 폭발한다!": "The last link of the chain explodes!", "번개에 맞은 적이 느려진다!": "Lightning slows enemies!", "열 번 칠 때마다 낙뢰 다섯이 떨어진다!": "Every 10th strike calls five bolts!", "두 방향 더 던진다!": "Two more directions!", "돌아올 때 적을 끌고 온다!": "Drags enemies back with it!", "끝에서 잠시 멈춰 돌며 벤다!": "Hovers and slashes at full range!", "고리마다 구체가 하나씩 늘어난다!": "One more orb per ring!", "탄 셋을 막을 때마다 충격파가 퍼진다!": "A shockwave for every 3 bullets blocked!", "5초마다 구체가 멀리 튀어 나갔다 돌아온다!": "Orbs lunge outward every 5s!", "방사능이 더 오래, 더 독하게 남는다!": "Longer, stronger fallout!", "터지기 직전 적을 끌어모은다!": "Pulls enemies in before the blast!", "터진 자리에서 작은 폭탄 여섯이 갈라진다!": "Splits into six small bombs!", "침을 하나 더 쏜다!": "Fires one more sting!", "폭발이 더 멀리 불을 옮긴다!": "Explosions spread fire further!", "보스·엘리트의 화상이 다섯 번까지 겹친다!": "Burn stacks up to 5 on bosses and elites!", "30초 대신 22초마다 쏟아진다!": "Every 22s instead of 30s!", "폭풍 뒤 5초 동안 칼날비가 이어진다!": "Blades keep raining for 5s after the storm!", "적을 잡을수록 다음 폭풍이 빨라진다!": "Kills hasten the next storm!", "감전이 열네 마리까지 번진다!": "Shock chains to 14!", "느려진 적이 모든 무기에 20% 더 아파한다!": "Slowed enemies take 20% more from everything!", "5초마다 폭풍이 크게 퍼져 나간다!": "The storm surges outward every 5s!", "불덩이가 여덟 개로 늘어난다!": "Two more fireballs!", "불덩이가 지나간 자리에 불길이 남는다!": "Fireballs leave fire behind!", "2.5초마다 불덩이가 보스·엘리트에게 날아간다!": "Hurls a fireball at a boss or elite every 2.5s!", "폭발 범위가 넓어진다!": "Bigger blast!", "기절한 적이 모든 무기에 25% 더 아파한다!": "Stunned enemies take 25% more from everything!", "폭발이 적 열여덟 마리에게 전기를 옮긴다!": "The blast arcs to 18 enemies!", "울타리가 세모에서 네모가 된다!": "The fence becomes a square!", "탄을 지워도 울타리가 꺼지지 않는다!": "The fence never goes dark!", "4초마다 울타리가 넓게 펼쳐진다!": "The fence expands every 4s!", "세 번 더 튕긴다!": "Three more bounces!", "첫 포탄이 보스·엘리트를 노린다!": "The first shell targets bosses and elites!", "마지막 포탄이 크게 터진다!": "The last shell makes a huge blast!"});
 Object.assign(EN, {"들이마신다! 먹이를 잔뜩 먹여라": "It inhales! Feed it plenty", "배탈이 났다! 지금 몰아쳐라!": "Stomachache! Strike now!", "다리가 내리꽂힌다! 박힌 다리를 끊어라": "Tentacles slam down! Cut the ones stuck in the floor", "다리 넷을 끊었다! 지금 몰아쳐라!": "Four tentacles cut! Strike now!", "뒤집혔다! 지금 몰아쳐라!": "Flipped over! Strike now!", "전기 그물! 꺼졌을 때 지나가 작은 해파리를 모두 잡아라": "Electric net! Cross while it is off and kill every small jellyfish", "전기가 거꾸로 흘렀다! 지금 몰아쳐라!": "The current backfired! Strike now!", "무너졌다! 피해 1.5배": "Broken! x1.5 damage", "들이마실 때 먹이를 잔뜩 먹이면 배탈이 난다": "Overfeed it while it inhales and it gets a stomachache", "바닥에 박힌 다리 넷을 끊어라": "Cut four tentacles stuck in the floor", "게를 중심으로 한 바퀴 감으면 뒤집힌다": "Circle all the way around the crab to flip it", "전기가 꺼진 사이에 작은 해파리를 모두 잡아라": "Kill every small jellyfish while the current is off", "문어 다리": "Tentacle", "띠 모양 그림자가 보이면 옆으로 비키세요. 박힌 다리는 때려서 끊을 수 있습니다": "Step aside when you see a band-shaped shadow. Stuck tentacles can be cut", "전기 그물": "Electric net", "그물이 꺼졌을 때 지나가세요. 작은 해파리를 잡으면 그 줄이 끊깁니다": "Cross while the net is off. Killing a small jellyfish cuts its lines", "보스 연습 (기록되지 않음)": "Boss practice (not recorded)", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 마리 가운데 하나. 언제나 때릴 수 있고, 큰 기술을 받아치면 5초 동안 무너져 피해를 1.5배로 받는다. 제한 시간 안에 못 잡으면 지옥 전에는 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses can always be hit; counter their big move to break them for 5s of x1.5 damage. Unbeaten bosses flee before Hell and enrage after 90s in Hell. Level-ups wait until the fight ends"});
-Object.assign(EN, {"돌격 상어": "Charging Shark", "포격 소라게": "Cannon Crab", "광선 아귀": "Beam Angler", "행진 가재": "Marching Lobster", "고래왕": "Whale King", "문어왕": "Octopus King", "왕게": "King Crab", "해파리 여왕": "Jellyfish Queen", "거대 개복치 출현! 잡으면 상자": "A giant sunfish appears! Beat it for a box", "거대 개복치 처치! 상자 획득": "Giant sunfish down! Box earned", "곰치": "Moray", "곰치는 해치울 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The moray cannot be killed. Slip out through the green gap as it comes around", "곰치 고리 한가운데 폭발": "Moray ring blast", "곰치가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the moray closes in, the centre explodes. Hug the edge or leave through the green gap", "곰치의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the moray's ring. Leave through the green gap", "곰치가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The moray tightens again! Leave through the green gap to hit the boss", "보호막! 지금 보여 주는 무늬를 기억해 같은 무늬의 자리로 들어가라": "Barrier! Remember the pattern shown and enter the matching spot"}, {"부메랑: 표시된 자리를 지나가 받으면 개수와 부메랑 피해가 늘어난다 (최대 7개, +48%). 놓치면 줄어든다": "Boomerang: pass through the marked spot to catch it for more boomerangs and damage (up to 7, +48%). Miss and it drops", "졸개 행진! 초록 통로로 피하라": "Minion march! Take the green lane", "열차": "Train", "열차 한가운데 폭발": "Train centre blast", "열차가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes in, the centre explodes. Hug the edge or leave through the green gap", "4초마다 가까운 적 둘에게 폭발이 터진다": "Two blasts hit nearby enemies every 4s", "…부메랑을 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…They say wind circles a snake with many boomerangs…", "…부메랑 마디가 넷이면… 회오리가 인다던데…": "…With four boomerang segments… a whirlwind rises, they say…", "…둘째, 넷째, 여섯째 무기를 모두 3까지 키우면… 폭발이 쌍으로 터진다던데…": "…Raise the 2nd, 4th and 6th weapons to 3… and blasts come in pairs, they say…", "…칼날 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…The blade ward returns bullets… for a stubborn snake, they say…", "…칼날 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Blade ward with Grit at 5… and the absolute ward rises, they say…", "…십자 부메랑은 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…Thrown by a swift snake… the cross boomerang splits with every catch, they say…", "…십자 부메랑에 이동 속도를 5까지… 그러면 분열 부메랑이 된다던데…": "…Cross boomerang with Speed at 5… and it learns to split, they say…", "보호막! 결계 안에서 구슬에 닿지 말고 사이로 지나가라": "Barrier! Stay inside the ward and slip between the orbs", "보호막! 선이 다 그어지면 졸개들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Barrier! Minions charge once the lines are drawn. Move to a clear spot", "구슬이 방어를 다 깎았다! 지금 몰아쳐라": "The orbs broke its guard! Strike now", "얼음 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the ice cage? Break every block. The boss is immune meanwhile", "수호 구체를 부수고, 졸개 행진은 통로로 피하라": "Break the guard orbs, and dodge the minion march through the lane", "지금은 랭킹이 닫혀 있어 이 기기에만 기록했습니다": "Ranking is closed, so this was saved on this device only", "지난 시즌 우승자": "Last season's winners", "폭발 반경 350, 피해 180 (보스·엘리트 3배). 방사능 지대 4초(초당 42)": "Radius 350, 180 dmg (x3 to bosses/elites). Fallout 4s (42/s)", "22마리 연쇄, 피해 68, 빠른 주기": "Chains to 22, 68 dmg, rapid", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 62": "7 blasts every 1.3s: first radius 175, then 125, 62 dmg", "40마리 연쇄, 피해 40": "Chains to 40, 40 dmg"}, {"화면: 어둡게": "Display: Dark", "화면: 밝게": "Display: Light", "화면: 자동": "Display: Auto", "화면: 어둡게 (B)": "Display: Dark (B)", "화면: 밝게 (B)": "Display: Light (B)", "화면: 자동 (B)": "Display: Auto (B)", "최대 20개, 거리 520, 피해 330": "Up to 20 blades, range 520, 330 dmg", "분열 부메랑": "Splitting Boomerang", "보호막! 보스 뒤에 늘어선 순서대로 같은 구슬을 먹어라": "Barrier! Collect the orbs in the order shown behind the boss", "열차의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the train ring. Leave through the green gap", "고리 안에서는 보스가 안 맞는다! 초록 틈으로 나가라": "Immune inside the ring! Leave through the green gap", "고리 밖이다! 지금 보스를 때려라": "You are outside! Hit the boss now", "2발씩 초고속 연사, 피해 32, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "Rapid pairs, 32 dmg, pierces 3. One stream targets bosses and elites first", "4방향, 거리 400, 피해 115 (오갈 때 한 번씩)": "4 directions, range 400, 115 dmg (each way)", "구체 8개(두 겹), 피해 130": "8 orbs (two rings), 130 dmg", "폭발 반경 350, 피해 210 (보스·엘리트 3배). 방사능 지대 4초(초당 50)": "Radius 350, 210 dmg (x3 to bosses/elites). Fallout 4s (50/s)", "2발 연사, 피해 64, 3초 동안 초당 160 화상. 타 죽으면 폭발(반경 85, 피해 120)": "2 shots, 64 dmg, burns 160/s for 3s. Burning kills explode (radius 85, 120 dmg)", "반경 215, 초당 피해 310": "Radius 215, 310 dmg/s", "반경 175, 초당 피해 165, 이동 속도 -45%": "Radius 175, 165 dmg/s, slows 45%", "불덩이 6개(피해 110) + 고리 안 초당 200": "6 fireballs (110 dmg) + 200/s inside the ring", "반경 150, 피해 240(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, 240 dmg (x2 to bosses/elites), clears bullets, stuns 1.5s", "울타리에 닿는 적 피해 100, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "100 dmg on touch, erases bullets. A side goes dark briefly after erasing one", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 96": "7 blasts every 1.3s: first radius 175, then 125, 96 dmg", "반경 265, 초당 피해 380": "Radius 265, 380 dmg/s", "고유: 적을 끌어당기고 5초마다 붕괴(피해 500)": "Unique: pulls enemies in and collapses every 5s (500 dmg)", "40마리 연쇄, 피해 46": "Chains to 40, 46 dmg", "고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)": "Unique: 3 strikes around your head every 0.9s (120 dmg, faster with attack speed)", "구체 15개(세 겹), 피해 170": "15 orbs (three rings), 170 dmg", "고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "Unique: heal 1 HP per 12 kills (max 10/min)", "최대 20자루, 거리 520, 피해 330": "Up to 20 canes, range 520, 330 dmg", "고유: 받을 때마다 늘어난다(3→4→6→…→20)": "Unique: grows each catch (3→4→6→…→20)", "보스·엘리트에게 주는 피해 +25%": "+25% damage to bosses and elites", "침: 같은 적을 이어서 맞힐수록 피해 증가 (한 발에 +4%, 최대 +40%)": "Sting: repeated hits on one enemy deal more (+4% each, up to +40%)", "폭탄: 폭발 범위 +25%, 폭발이 적 탄환을 지운다": "Bomb: blast radius +25%, blasts erase enemy bullets", "이동 속도 -4%": "Move speed -4%", "번개: 맞지 않고 달릴수록 빨라진다 (8초에 최대 +50%), 큰 적에게 피해 +60%": "Bolt: faster the longer you go unhit (up to +50% over 8s), +60% dmg to big enemies", "최대 HP -5": "Max HP -5", "방패: 구체 피해 두 배, 탄 세 발을 막을 때마다 HP 1 회복 (1분에 최대 20), 받는 피해 -15%": "Shield: orb damage x2, heal 1 HP per 3 bullets blocked (max 20/min), damage taken -15%", "화염: 불에 쓰러진 적의 경험치 +40%, 자석 범위 +25%": "Flame: enemies killed by fire give +40% XP, magnet range +25%", "받는 피해 +10%": "Damage taken +10%", "받돌이": "Catcher", "부메랑: 돌아오는 부메랑을 머리로 받으면 피해 증가 (하나에 +8%, 최대 +48%)": "Boomerang: catch returning boomerangs with your head for more damage (+8% each, up to +48%)", "25초(지옥 45초)마다 피해 한 번을 막는다": "Blocks one hit every 25s (45s in Hell)", "완성하면 그 무기의 마디가 한 단계 오르고, 조합의 효과가 판이 끝날 때까지 이어진다": "Completing one raises those segments by a level, and its effect lasts the whole run", "융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 꼬리가 11마디 이상인 채로 버틴 1분마다 최종 점수 +1%(12마디 +1.5%, 13마디 +2%, 14마디 +2.5%), 최대 +25%": "Fusion or transcend 20,000, hidden 50,000, boss 5,000. Each minute with 11+ segments adds +1% to the final score (12: +1.5%, 13: +2%, 14: +2.5%), up to +25%", "Lv.36부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다": "Leveling slows sharply from Lv.36, so choose what to grow. Upgrade cards raise two levels at once. No level-ups during boss fights; when nothing is left to raise you just get 1,000 points", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses take 40% less damage and have three bars. Losing a bar raises a barrier; break it yourself to stagger them for 6s with no reduction. Map events stop during boss fights, and so do monsters before Hell. Before Hell an unbeaten boss flees; in Hell it enrages after 90s. Level-ups wait until the fight ends", "강화 단계에 들어갈 때마다 여덟 가지 특성 가운데 무작위로 세 장이 나오고 하나를 고른다": "At each phase, three of eight perks are offered at random; pick one", "캐릭터 고르기": "Choose a character", "전담 무기 두 마디로 시작 · 그 무기와 융합의 피해 +15%": "Starts with two segments of its weapon · +15% dmg for it and its fusions", "마디 Lv +1": "Segment Lv +1"});      // 1.8에서 바뀐 문구
-EN_RULES.unshift([/^삼킨 먹이 (\d+) \/ (\d+)$/, 'Fed $1 / $2'], [/^끊은 다리 (\d+) \/ 4$/, 'Tentacles cut $1 / 4'], [/^한 바퀴 감기 (\d+)%$/, 'Circle it $1%'], [/^남은 해파리 (\d+)$/, 'Jellyfish left $1'], [/^구슬이 방어를 깎았다! 피해 감소 40% → (\d+)%$/, 'The orbs cracked its guard! Damage cut 40% → $1%'], [/^빌드 (.+) · 시험판$/, 'Build $1 · test'], [/^아슬아슬! \+(\d+)$/, 'Close call! +$1'], [/^아슬아슬 ×(\d+) \+(\d+)$/, 'Close call x$1 +$2']);
+Object.assign(EN, {"돌격 상어": "Charging Shark", "포격 소라게": "Cannon Crab", "광선 아귀": "Beam Angler", "행진 가재": "Marching Lobster", "고래왕": "Whale King", "문어왕": "Octopus King", "왕게": "King Crab", "해파리 여왕": "Jellyfish Queen", "거대 개복치 출현! 잡으면 상자": "A giant sunfish appears! Beat it for a box", "거대 개복치 처치! 상자 획득": "Giant sunfish down! Box earned", "곰치": "Moray", "곰치는 해치울 수 없습니다. 초록 틈이 돌아올 때 그 사이로 빠져나가세요": "The moray cannot be killed. Slip out through the green gap as it comes around", "곰치 고리 한가운데 폭발": "Moray ring blast", "곰치가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the moray closes in, the centre explodes. Hug the edge or leave through the green gap", "곰치의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the moray's ring. Leave through the green gap", "곰치가 다시 조여 온다! 초록 틈으로 나가야 때릴 수 있다": "The moray tightens again! Leave through the green gap to hit the boss", "보호막! 지금 보여 주는 무늬를 기억해 같은 무늬의 자리로 들어가라": "Barrier! Remember the pattern shown and enter the matching spot"}, {"부메랑: 표시된 자리를 지나가 받으면 개수와 부메랑 피해가 늘어난다 (최대 7개, +48%). 놓치면 줄어든다": "Boomerang: pass through the marked spot to catch it for more boomerangs and damage (up to 7, +48%). Miss and it drops", "졸개 행진! 초록 통로로 피하라": "Minion march! Take the green lane", "열차": "Train", "열차 한가운데 폭발": "Train centre blast", "열차가 다 조이면 한가운데가 터집니다. 가장자리로 비키거나 초록 틈으로 나가세요": "When the train closes in, the centre explodes. Hug the edge or leave through the green gap", "4초마다 가까운 적 둘에게 폭발이 터진다": "Two blasts hit nearby enemies every 4s", "…부메랑을 여럿 든 뱀 둘레에는… 바람이 돈다던데…": "…They say wind circles a snake with many boomerangs…", "…부메랑 마디가 넷이면… 회오리가 인다던데…": "…With four boomerang segments… a whirlwind rises, they say…", "…둘째, 넷째, 여섯째 무기를 모두 3까지 키우면… 폭발이 쌍으로 터진다던데…": "…Raise the 2nd, 4th and 6th weapons to 3… and blasts come in pairs, they say…", "…칼날 결계는 끈질긴 뱀에게… 탄을 되돌려 준다던데…": "…The blade ward returns bullets… for a stubborn snake, they say…", "…칼날 결계에 끈기를 5까지… 그러면 절대 결계가 선다던데…": "…Blade ward with Grit at 5… and the absolute ward rises, they say…", "…십자 부메랑은 발 빠른 뱀이 던지면… 받을 때마다 갈라져 늘어난다던데…": "…Thrown by a swift snake… the cross boomerang splits with every catch, they say…", "…십자 부메랑에 이동 속도를 5까지… 그러면 분열 부메랑이 된다던데…": "…Cross boomerang with Speed at 5… and it learns to split, they say…", "보호막! 결계 안에서 구슬에 닿지 말고 사이로 지나가라": "Barrier! Stay inside the ward and slip between the orbs", "보호막! 선이 다 그어지면 졸개들이 한꺼번에 돌격한다. 빈 곳으로 비켜라": "Barrier! Minions charge once the lines are drawn. Move to a clear spot", "구슬이 방어를 다 깎았다! 지금 몰아쳐라": "The orbs broke its guard! Strike now", "얼음 감옥에 갇히면 블록을 모두 부숴라. 그동안 보스는 맞지 않는다": "Trapped in the ice cage? Break every block. The boss is immune meanwhile", "수호 구체를 부수고, 졸개 행진은 통로로 피하라": "Break the guard orbs, and dodge the minion march through the lane", "지금은 랭킹이 닫혀 있어 이 기기에만 기록했습니다": "Ranking is closed, so this was saved on this device only", "지난 시즌 우승자": "Last season's winners", "폭발 반경 350, 피해 180 (보스·엘리트 3배). 방사능 지대 4초(초당 42)": "Radius 350, 180 dmg (x3 to bosses/elites). Fallout 4s (42/s)", "22마리 연쇄, 피해 68, 빠른 주기": "Chains to 22, 68 dmg, rapid", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 62": "7 blasts every 1.3s: first radius 175, then 125, 62 dmg", "40마리 연쇄, 피해 40": "Chains to 40, 40 dmg"}, {"어둡게 바꾸기": "Go dark", "밝게 바꾸기": "Go light", "어둡게 바꾸기 (B)": "Go dark (B)", "밝게 바꾸기 (B)": "Go light (B)", "최대 20개, 거리 520, 피해 330": "Up to 20 blades, range 520, 330 dmg", "분열 부메랑": "Splitting Boomerang", "보호막! 보스 뒤에 늘어선 순서대로 같은 구슬을 먹어라": "Barrier! Collect the orbs in the order shown behind the boss", "열차의 고리 안에서는 보스가 맞지 않는다. 초록 틈으로 나가라": "The boss is immune while you are inside the train ring. Leave through the green gap", "고리 안에서는 보스가 안 맞는다! 초록 틈으로 나가라": "Immune inside the ring! Leave through the green gap", "고리 밖이다! 지금 보스를 때려라": "You are outside! Hit the boss now", "2발씩 초고속 연사, 피해 32, 3마리 관통. 한 줄기는 보스·엘리트를 먼저 겨눈다": "Rapid pairs, 32 dmg, pierces 3. One stream targets bosses and elites first", "4방향, 거리 400, 피해 115 (오갈 때 한 번씩)": "4 directions, range 400, 115 dmg (each way)", "구체 8개(두 겹), 피해 130": "8 orbs (two rings), 130 dmg", "폭발 반경 350, 피해 210 (보스·엘리트 3배). 방사능 지대 4초(초당 50)": "Radius 350, 210 dmg (x3 to bosses/elites). Fallout 4s (50/s)", "2발 연사, 피해 64, 3초 동안 초당 160 화상. 타 죽으면 폭발(반경 85, 피해 120)": "2 shots, 64 dmg, burns 160/s for 3s. Burning kills explode (radius 85, 120 dmg)", "반경 215, 초당 피해 310": "Radius 215, 310 dmg/s", "반경 175, 초당 피해 165, 이동 속도 -45%": "Radius 175, 165 dmg/s, slows 45%", "불덩이 6개(피해 110) + 고리 안 초당 200": "6 fireballs (110 dmg) + 200/s inside the ring", "반경 150, 피해 240(보스·엘리트 2배), 탄 제거, 기절 1.5초": "Radius 150, 240 dmg (x2 to bosses/elites), clears bullets, stuns 1.5s", "울타리에 닿는 적 피해 100, 닿는 탄 소멸. 탄을 지운 울타리는 잠깐 꺼진다": "100 dmg on touch, erases bullets. A side goes dark briefly after erasing one", "1.3초마다 일곱 번 폭발: 첫 폭발 반경 175, 이어지는 폭발 125, 피해 96": "7 blasts every 1.3s: first radius 175, then 125, 96 dmg", "반경 265, 초당 피해 380": "Radius 265, 380 dmg/s", "고유: 적을 끌어당기고 5초마다 붕괴(피해 500)": "Unique: pulls enemies in and collapses every 5s (500 dmg)", "40마리 연쇄, 피해 46": "Chains to 40, 46 dmg", "고유: 0.9초마다 머리 둘레에 낙뢰 셋(피해 120, 공격 속도가 빠를수록 자주)": "Unique: 3 strikes around your head every 0.9s (120 dmg, faster with attack speed)", "구체 15개(세 겹), 피해 170": "15 orbs (three rings), 170 dmg", "고유: 12마리를 벨 때마다 HP 1 회복(1분에 최대 10)": "Unique: heal 1 HP per 12 kills (max 10/min)", "최대 20자루, 거리 520, 피해 330": "Up to 20 canes, range 520, 330 dmg", "고유: 받을 때마다 늘어난다(3→4→6→…→20)": "Unique: grows each catch (3→4→6→…→20)", "보스·엘리트에게 주는 피해 +25%": "+25% damage to bosses and elites", "침: 같은 적을 이어서 맞힐수록 피해 증가 (한 발에 +4%, 최대 +40%)": "Sting: repeated hits on one enemy deal more (+4% each, up to +40%)", "폭탄: 폭발 범위 +25%, 폭발이 적 탄환을 지운다": "Bomb: blast radius +25%, blasts erase enemy bullets", "이동 속도 -4%": "Move speed -4%", "번개: 맞지 않고 달릴수록 빨라진다 (8초에 최대 +50%), 큰 적에게 피해 +60%": "Bolt: faster the longer you go unhit (up to +50% over 8s), +60% dmg to big enemies", "최대 HP -5": "Max HP -5", "방패: 구체 피해 두 배, 탄 세 발을 막을 때마다 HP 1 회복 (1분에 최대 20), 받는 피해 -15%": "Shield: orb damage x2, heal 1 HP per 3 bullets blocked (max 20/min), damage taken -15%", "화염: 불에 쓰러진 적의 경험치 +40%, 자석 범위 +25%": "Flame: enemies killed by fire give +40% XP, magnet range +25%", "받는 피해 +10%": "Damage taken +10%", "받돌이": "Catcher", "부메랑: 돌아오는 부메랑을 머리로 받으면 피해 증가 (하나에 +8%, 최대 +48%)": "Boomerang: catch returning boomerangs with your head for more damage (+8% each, up to +48%)", "25초(지옥 45초)마다 피해 한 번을 막는다": "Blocks one hit every 25s (45s in Hell)", "완성하면 그 무기의 마디가 한 단계 오르고, 조합의 효과가 판이 끝날 때까지 이어진다": "Completing one raises those segments by a level, and its effect lasts the whole run", "융합·초월 하나 20,000점, 히든 하나 50,000점, 보스 하나 5,000점. 꼬리가 11마디 이상인 채로 버틴 1분마다 최종 점수 +1%(12마디 +1.5%, 13마디 +2%, 14마디 +2.5%), 최대 +25%": "Fusion or transcend 20,000, hidden 50,000, boss 5,000. Each minute with 11+ segments adds +1% to the final score (12: +1.5%, 13: +2%, 14: +2.5%), up to +25%", "Lv.36부터는 레벨업이 눈에 띄게 느려진다: 지옥 전에 전부 완성할 수는 없으니 골라서 키워야 한다. 강화 카드가 한 번에 두 단계씩 오른다. 보스전 중에는 레벨업이 뜨지 않고, 더 올릴 것이 없으면 카드 화면 없이 점수 1,000점만 받는다": "Leveling slows sharply from Lv.36, so choose what to grow. Upgrade cards raise two levels at once. No level-ups during boss fights; when nothing is left to raise you just get 1,000 points", "3분에 처음, 그 뒤 2분마다(지옥은 2분 30초마다) 네 종류 가운데 하나. 평소에는 받는 피해가 40% 줄고, 체력은 세 칸이다. 한 칸이 깎이면 보호막이 서는데, 직접 풀면 6초 동안 그로기(피해 감소 없음)에 빠진다. 보스전에는 맵 패턴이 멈추고, 지옥 전에는 몬스터도 멈춘다. 지옥 전에는 제한 시간 안에 못 잡으면 달아나고, 지옥에서는 90초 뒤 격노한다. 보스전 중에는 레벨업이 뜨지 않고, 끝난 뒤에 몰아서 고른다": "First at 3:00, then every 2 min (2.5 min in Hell), one of four. Bosses take 40% less damage and have three bars. Losing a bar raises a barrier; break it yourself to stagger them for 6s with no reduction. Map events stop during boss fights, and so do monsters before Hell. Before Hell an unbeaten boss flees; in Hell it enrages after 90s. Level-ups wait until the fight ends", "강화 단계에 들어갈 때마다 여덟 가지 특성 가운데 무작위로 세 장이 나오고 하나를 고른다": "At each phase, three of eight perks are offered at random; pick one", "캐릭터 고르기": "Choose a character", "전담 무기 두 마디로 시작 · 그 무기와 융합의 피해 +15%": "Starts with two segments of its weapon · +15% dmg for it and its fusions", "마디 Lv +1": "Segment Lv +1"});      // 1.8에서 바뀐 문구
+EN_RULES.unshift([/^새 효과: (.+)$/, function (m) { return 'New: ' + m[1].split(' / ').map(ltDo).join(' / '); }], [/^\+(\d+)에서: (.+)$/, function (m) { return 'At +' + m[1] + ': ' + ltDo(m[2]); }], [/^공격력 \+(\d+)% → \+(\d+)%$/, 'Damage +$1% → +$2%'], [/^아슬아슬! 피버 \+(\d+)%$/, 'Close call! Fever +$1%'], [/^아슬아슬 ×(\d+) 피버 \+(\d+)%$/, 'Close call x$1 Fever +$2%'], [/^최대 HP \+(\d+), 고르는 즉시 그만큼 회복$/, 'Max HP +$1, heals the same amount'], [/^삼킨 먹이 (\d+) \/ (\d+)$/, 'Fed $1 / $2'], [/^끊은 다리 (\d+) \/ 4$/, 'Tentacles cut $1 / 4'], [/^한 바퀴 감기 (\d+)%$/, 'Circle it $1%'], [/^남은 해파리 (\d+)$/, 'Jellyfish left $1'], [/^구슬이 방어를 깎았다! 피해 감소 40% → (\d+)%$/, 'The orbs cracked its guard! Damage cut 40% → $1%'], [/^빌드 (.+) · 시험판$/, 'Build $1 · test'], [/^아슬아슬! \+(\d+)$/, 'Close call! +$1'], [/^아슬아슬 ×(\d+) \+(\d+)$/, 'Close call x$1 +$2']);
 function setLang(l) {
   LANG = l === 'en' ? 'en' : 'ko';
   lsSet(LANG_KEY, LANG);
@@ -10705,15 +10821,15 @@ function devAdd(key, lv) {                           // 마디 하나를 단다 
   if (!devNeedPlay()) return null;
   while (G.segs.length >= maxSegs()) G.segs.pop();
   const s = makeSeg(key);
-  s.pop = 1; s.lv = WEAPONS[key].fused ? 1 : (lv || 1); s.cd = 0.3;
+  s.pop = 1; s.lv = WEAPONS[key].fused ? 1 : (lv || 1); s.cd = 0.3; if (WEAPONS[key].fused) s.ev = G.devEv | 0;
   G.segs.push(s); placeSegs(); devFx(s, WEAPONS[key].color);
   devSay(WEAPONS[key].name + (WEAPONS[key].fused ? '' : ' Lv.' + s.lv) + ' 추가 (마디 ' + G.segs.length + '개)');
   return s;
 }
 function devPas(p, quiet) {                          // 패시브 한 단계 (실제 카드와 같은 처리)
   if (!devNeedPlay() || G.pas[p] >= MAX_LV) return;
-  G.pas[p]++;
-  if (p === 'maxhp') { G.maxHp += G.perks.phoenix ? 10 : 20; G.hp = Math.min(G.maxHp, G.hp + 20); }
+  const pg0 = PVT[G.pas[p]]; G.pas[p]++;
+  if (p === 'maxhp') { G.maxHp += (G.perks.phoenix ? 10 : 20) * (PVT[G.pas[p]] - pg0); G.hp = Math.min(G.maxHp, G.hp + 20); }
   if (!quiet) devSay(PASSIVES[p].name + ' Lv.' + G.pas[p]);
 }
 function devPasAll(on) {
@@ -10721,7 +10837,7 @@ function devPasAll(on) {
   for (let i = 0; i < PKEYS.length; i++) {
     const k = PKEYS[i];
     if (on) { while (G.pas[k] < MAX_LV) devPas(k, true); }
-    else { if (k === 'maxhp') { G.maxHp -= (G.perks.phoenix ? 10 : 20) * G.pas[k]; G.hp = Math.min(G.hp, G.maxHp); } G.pas[k] = 0; }
+    else { if (k === 'maxhp') { G.maxHp -= (G.perks.phoenix ? 10 : 20) * PVT[G.pas[k]]; G.hp = Math.min(G.hp, G.maxHp); } G.pas[k] = 0; }
   }
   devSay(on ? '패시브 전부 Lv.' + MAX_LV : '패시브 전부 0');
 }
@@ -10758,6 +10874,26 @@ function devDo(what, arg) {
   else if (what === 'clear') { G.segs.length = 1; placeSegs(); devSay('첫 마디만 남김'); }
   else if (what === 'segup') { for (let i = 0; i < G.segs.length; i++) if (!WEAPONS[G.segs[i].type].fused) G.segs[i].lv = MAX_LV; devSay('기본 무기 마디 전부 Lv.' + MAX_LV); }
 }
+function devEvo(n, add) {                            // 합친 무기의 진화 단계를 맞추거나 올린다
+  if (!devNeedPlay()) return; let c = 0;
+  for (let i = 0; i < G.segs.length; i++) { const q = G.segs[i]; if (!WEAPONS[q.type].fused) continue; c++; if (add) evoGain(q, n); else { q.ev = n; q.xk = 1; q.e1 = q.e2 = 0; devFx(q, WEAPONS[q.type].color); } }
+  if (!add) G.devEv = n; devSay(c ? '합친 무기 ' + c + '개: ' + (add ? '+' + n + ' 진화' : '+' + n + '단계') + (add ? '' : ' (새로 다는 무기도 +' + n + ')') : '합친 무기가 없습니다. 새로 다는 무기는 +' + (add ? 0 : n) + '로 시작');
+}
+function devOnly(key) {                              // 이 무기 하나만 남기고 효과를 본다
+  if (!devNeedPlay()) return; const ev = G.devEv | 0; G.segs.length = 0; zones.n = 0; G.waves.length = 0; G.late.length = 0;
+  const q = makeSeg(key); q.pop = 1; q.ev = ev; q.cd = 0.3; G.segs.push(q); placeSegs(); devSay(WEAPONS[key].name + ' +' + ev + ' 하나만: ' + (ev >= 3 ? EVO[key].filter(function (x, i) { return ev >= EVO_AT[i]; }).join(' / ') : '효과 없음'));
+}
+function devDummy() {                                // 허수아비: 머리 둘레를 따라다닌다. 절반은 안 죽고, 절반은 잡히면 다시 나온다. 켜 둔 동안은 레벨업이 뜨지 않는다
+  if (!devNeedPlay()) return; G.devDum = !G.devDum;
+  if (!G.devDum) for (let i = 0; i < enemies.n; i++) if (enemies.a[i].dum) enemies.a[i].dead = true;
+  devSay(G.devDum ? '허수아비 켜짐 (절반은 안 죽음, 레벨업 안 뜸)' : '허수아비 꺼짐');
+}
+function stepDummy() {
+  if (G.devCalm) { G.nextElite = Math.max(G.nextElite, G.t + 20); G.nextBoss = Math.max(G.nextBoss, G.t + 20); G.bigT = Math.max(G.bigT, G.t + 20); G.packT = Math.max(G.packT, 5); }
+  if (!G.devDum) return; G.xp = 0; let c = 0; const a = enemies.a, put = function (e) { const q = G.ha + rand(-2.2, 2.2), v = rand(110, 400); e.x = clamp(G.hx + Math.cos(q) * v, 30, W - 30); e.y = clamp(G.hy + Math.sin(q) * v, 30, H - 30); };
+  for (let i = 0, n = enemies.n; i < n; i++) { const e = a[i]; if (e.dead || !e.dum) continue; c++; e.vx = e.vy = 0; const dx = e.x - G.hx, dy = e.y - G.hy; if (dx * dx + dy * dy > 470 * 470) put(e); }
+  for (; c < 30; c++) { const k = c % 2, e = spawnEnemy(c % 10 === 9 ? 'tank' : 'basic', G.hx, G.hy); if (!e) break; e.dum = 1; e.spd = 0; e.dmg = 0; e.xp = 0; e.hp = e.maxHp = k ? 90000 : 60; put(e); }
+}
 function devPanelInit() {
   const mk = function (tag, css, txt) { const el = document.createElement(tag); el.style.cssText = css; if (txt) el.textContent = txt; return el; };
   const panel = mk('div', 'position:fixed;right:8px;top:56px;width:276px;max-width:calc(100vw - 16px);max-height:calc(100vh - 110px);overflow:auto;background:rgba(8,12,28,0.95);border:1px solid #ff5d6c;border-radius:10px;padding:8px 8px 10px;font:12px/1.35 system-ui,sans-serif;color:#dfe8ff;z-index:60;display:none;box-sizing:border-box;-webkit-user-select:none;user-select:none');
@@ -10775,16 +10911,20 @@ function devPanelInit() {
     b.addEventListener('click', function () { try { fn(); } catch (err) { devSay('오류: ' + err.message); } b.blur(); try { canvas.focus(); } catch (e) { /* 무시 */ } });
     row.appendChild(b);
   };
-  sec('히든 무기 (베이스 + 패시브 Lv.5 + 각성)');
+  sec('진화 단계 (합친 무기 전부)');
+  [0, 3, 6, 10, 20].forEach(function (n) { btn('+' + n, function () { devEvo(n, false); }, '#ffe36b'); }); btn('한 단계 올리기', function () { devEvo(1, true); }); btn('허수아비', function () { devDummy(); }); btn('적 안 나오게', function () { if (!devNeedPlay()) return; G.devCalm = !G.devCalm; devSay(G.devCalm ? '적이 나오지 않습니다' : '적이 다시 나옵니다'); });
+  sec('이 무기 하나만 보기 (위 단계로)');
+  for (const k in EVO) (function (k) { btn(WEAPONS[k].name, function () { devOnly(k); }, WEAPONS[k].color); })(k);
+  sec('히든 무기 (베이스 + 패시브 Lv.3 + 각성)');
   for (const k in HIDDEN) (function (k) { btn(HIDDEN[k].name, function () { devHidden(k); }, HIDDEN[k].color); })(k);
   sec('초월·융합 무기 달기');
   for (const k in WEAPONS) if (fuseLive(k)) (function (k) { btn(WEAPONS[k].name, function () { devAdd(k, 1); }, WEAPONS[k].color); })(k);
-  sec('기본 무기 달기 (Lv.5)');
+  sec('기본 무기 달기 (Lv.3)');
   for (let i = 0; i < WKEYS.length; i++) (function (k) { btn(WEAPONS[k].name, function () { devAdd(k, MAX_LV); }, WEAPONS[k].color); })(WKEYS[i]);
   sec('마디');
-  btn('맨 뒤 마디 빼기', function () { devDo('pop'); }); btn('첫 마디만 남기기', function () { devDo('clear'); }); btn('기본 무기 전부 Lv.5', function () { devDo('segup'); });
+  btn('맨 뒤 마디 빼기', function () { devDo('pop'); }); btn('첫 마디만 남기기', function () { devDo('clear'); }); btn('기본 무기 전부 Lv.3', function () { devDo('segup'); });
   sec('패시브');
-  btn('전부 Lv.5', function () { devPasAll(true); }, '#ffe36b'); btn('전부 0', function () { devPasAll(false); });
+  btn('전부 Lv.3', function () { devPasAll(true); }, '#ffe36b'); btn('전부 0', function () { devPasAll(false); });
   for (let i = 0; i < PKEYS.length; i++) (function (k) { btn(PASSIVES[k].short + ' +1', function () { devPas(k); }, PASSIVES[k].color); })(PKEYS[i]);
   sec('꼬리 조합 (누르면 완성, 다시 누르면 해제)');
   for (const k in SETS) (function (k) { btn(SETS[k].name, function () { devSet(k); }); })(k);
